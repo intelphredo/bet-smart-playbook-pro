@@ -143,24 +143,24 @@ def _summary_cards(data) -> Table:
         ("Newly introduced", len(data.get("new", [])),
          colors.HexColor("#B3261E") if data.get("new") else colors.HexColor("#2E8B57")),
     ]
-    cells = []
-    for label, count, color in counts:
-        cells.append([
-            Paragraph(
-                f'<font size="24" color="#{color.hexval()[2:]}"><b>{count}</b></font>',
-                S["body"],
-            ),
-            Paragraph(f'<font color="#{MUTED.hexval()[2:]}">{label}</font>', S["muted"]),
-        ])
+    big = ParagraphStyle("big", fontName=FONT_BOLD, fontSize=26, leading=32,
+                         alignment=1)
+    lab = ParagraphStyle("lab", fontName=FONT, fontSize=9.5, leading=13,
+                         alignment=1, textColor=MUTED)
     row = [
-        Table([[c[0]], [c[1]]], colWidths=[CONTENT_WIDTH / 3 - 8],
-              style=TableStyle([
-                  ("ALIGN", (0, 0), (-1, -1), "CENTER"),
-                  ("TOPPADDING", (0, 0), (-1, -1), 2),
-                  ("BOTTOMPADDING", (0, 0), (-1, -1), 2),
-              ]))
-        for c in cells
+        Table(
+            [[Paragraph(f'<font color="#{color.hexval()[2:]}">{count}</font>', big)],
+             [Paragraph(label, lab)]],
+            colWidths=[CONTENT_WIDTH / 3 - 8],
+            style=TableStyle([
+                ("ALIGN", (0, 0), (-1, -1), "CENTER"),
+                ("TOPPADDING", (0, 0), (-1, -1), 0),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 0),
+            ]),
+        )
+        for label, count, color in counts
     ]
+
     return Table(
         [row],
         colWidths=[CONTENT_WIDTH / 3] * 3,
