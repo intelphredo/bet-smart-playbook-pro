@@ -297,7 +297,7 @@ def build(data: dict, output: Path) -> Path:
     flow += _section("Newly introduced findings", new_items,
                      empty_note="None — no regressions were detected in this scan.")
 
-    flow.append(KeepTogether([
+    flow += [
         Paragraph("Scanner coverage", S["h2"]),
         _scanner_table(data.get("scanners", {})),
         Spacer(1, 10),
@@ -307,7 +307,8 @@ def build(data: dict, output: Path) -> Path:
             "manual review or penetration testing.",
             S["muted"],
         ),
-    ]))
+    ]
+
 
     doc.build(flow, onFirstPage=_footer, onLaterPages=_footer)
     return output
