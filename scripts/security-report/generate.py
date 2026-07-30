@@ -225,7 +225,17 @@ def _section(title: str, items, show_status=False, empty_note="No items."):
     return flow
 
 
+SCANNER_LABELS = {
+    "supabase": "Backend database & auth linter",
+    "supabase_lov": "Lovable backend policy scanner",
+    "app_mcp": "Application code scanner",
+    "connector_security_scan": "Connector credential scanner",
+    "dependencies": "Dependency vulnerability scanner",
+}
+
+
 def _scanner_table(scanners: dict) -> Table:
+
     rows = [[Paragraph("Scanner", S["cellhead"]), Paragraph("Result", S["cellhead"])]]
     for name, status in scanners.items():
         ok = str(status).lower() == "success"
