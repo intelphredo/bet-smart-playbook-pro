@@ -132,7 +132,7 @@ def _sev_chip(severity: str) -> Paragraph:
     sev = (severity or "info").lower()
     color = SEVERITY_COLORS.get(sev, MUTED)
     return Paragraph(
-        f'<font color="{color.hexval()[2:]}"><b>{sev.upper()}</b></font>', S["cell"]
+        f'<font color="#{color.hexval()[2:]}"><b>{sev.upper()}</b></font>', S["cell"]
     )
 
 
@@ -147,10 +147,10 @@ def _summary_cards(data) -> Table:
     for label, count, color in counts:
         cells.append([
             Paragraph(
-                f'<font size="24" color="{color.hexval()[2:]}"><b>{count}</b></font>',
+                f'<font size="24" color="#{color.hexval()[2:]}"><b>{count}</b></font>',
                 S["body"],
             ),
-            Paragraph(f'<font color="{MUTED.hexval()[2:]}">{label}</font>', S["muted"]),
+            Paragraph(f'<font color="#{MUTED.hexval()[2:]}">{label}</font>', S["muted"]),
         ])
     row = [
         Table([[c[0]], [c[1]]], colWidths=[CONTENT_WIDTH / 3 - 8],
@@ -189,7 +189,7 @@ def _findings_table(items, show_status: bool) -> Table:
             _sev_chip(item.get("severity", "info")),
             Paragraph(
                 f'<b>{item.get("title", "")}</b><br/>'
-                f'<font size="7.5" color="{MUTED.hexval()[2:]}">{item.get("id", "")}</font>',
+                f'<font size="7.5" color="#{MUTED.hexval()[2:]}">{item.get("id", "")}</font>',
                 S["cell"],
             ),
             Paragraph(item.get("detail", ""), S["cell"]),
@@ -233,7 +233,7 @@ def _scanner_table(scanners: dict) -> Table:
         rows.append([
             Paragraph(name.replace("_", " ").title(), S["cell"]),
             Paragraph(
-                f'<font color="{color.hexval()[2:]}"><b>'
+                f'<font color="#{color.hexval()[2:]}"><b>'
                 f'{"Completed" if ok else "Failed"}</b></font>',
                 S["cell"],
             ),
