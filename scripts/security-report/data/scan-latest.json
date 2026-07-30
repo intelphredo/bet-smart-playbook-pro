@@ -1,0 +1,85 @@
+{
+  "scanned_at": "2026-07-30T04:10:31Z",
+  "scanners": {
+    "supabase": "success",
+    "supabase_lov": "success",
+    "app_mcp": "success",
+    "connector_security_scan": "success",
+    "dependencies": "success"
+  },
+  "fixed": [
+    {
+      "id": "algorithm_predictions_authenticated_write",
+      "title": "Authenticated users could write algorithm predictions",
+      "severity": "high",
+      "detail": "RLS write policies on algorithm_predictions restricted to service_role."
+    },
+    {
+      "id": "scheduled_job_logs_authenticated_read",
+      "title": "Authenticated users could read scheduled job logs",
+      "severity": "medium",
+      "detail": "scheduled_job_logs read access restricted to service_role."
+    },
+    {
+      "id": "SUPA_public_bucket_allows_listing",
+      "title": "Public avatars bucket allowed listing all files",
+      "severity": "medium",
+      "detail": "Storage policy replaced with owner-scoped access; cross-user listing blocked."
+    },
+    {
+      "id": "SUPA_anon_security_definer_function_executable",
+      "title": "Anonymous role could execute SECURITY DEFINER functions",
+      "severity": "high",
+      "detail": "EXECUTE revoked from PUBLIC and anon on 14 internal privileged functions."
+    },
+    {
+      "id": "security_definer_functions",
+      "title": "Overly broad SECURITY DEFINER grants",
+      "severity": "high",
+      "detail": "Grants narrowed to authenticated/service_role only where required."
+    },
+    {
+      "id": "SUPA_auth_leaked_password_protection",
+      "title": "Leaked password protection disabled",
+      "severity": "medium",
+      "detail": "HIBP password check enabled on the auth provider."
+    },
+    {
+      "id": "vulnerable_dependencies_critical",
+      "title": "Critical vulnerabilities in dependencies",
+      "severity": "critical",
+      "detail": "vitest, jspdf and @percy/cli upgraded; lockfiles regenerated."
+    }
+  ],
+  "remaining": [
+    {
+      "id": "SUPA_authenticated_security_definer_function_executable",
+      "title": "Signed-in users can execute SECURITY DEFINER functions (x5)",
+      "severity": "warn",
+      "status": "Accepted",
+      "detail": "get_user_preferences, update_user_preference, increment_usage, get_daily_usage and get_clv_leaderboard require authenticated EXECUTE and each enforce auth.uid() checks internally."
+    },
+    {
+      "id": "clv_leaderboard_exposure",
+      "title": "CLV leaderboard exposes aggregate user performance",
+      "severity": "info",
+      "status": "Accepted",
+      "detail": "Display names are anonymised to a single initial; only aggregate metrics are returned."
+    },
+    {
+      "id": "edge_functions_auth",
+      "title": "Some edge functions are publicly callable",
+      "severity": "info",
+      "status": "Accepted",
+      "detail": "Reviewed: these are intentional public read endpoints with rate limiting and no sensitive data."
+    },
+    {
+      "id": "SUPA_extension_in_public",
+      "title": "Extension installed in public schema",
+      "severity": "warn",
+      "status": "Not actionable",
+      "detail": "pg_net / pg_cron placement is managed by the platform and cannot be relocated."
+    }
+  ],
+  "new": []
+}
