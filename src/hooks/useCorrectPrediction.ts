@@ -122,7 +122,7 @@ export const useCorrectPrediction = () => {
 
       const { error } = await supabase
         .from("algorithm_predictions")
-        .update(finalUpdate)
+        .update(finalUpdate as never)
         .eq("id", id);
 
       if (error) {
