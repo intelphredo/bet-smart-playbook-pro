@@ -210,7 +210,7 @@ describe('SmartScoreCard', () => {
       const match = createMockMatch();
       const { getByText, findByText } = render(<SmartScoreCard match={match} />);
       
-      const card = getByText('LAL vs BOS').closest('[class*="cursor-pointer"]');
+      const card = getByText('LAL vs BOS').closest<HTMLElement>('[class*="cursor-pointer"]');
       
       await act(async () => {
         card?.click();
@@ -224,7 +224,7 @@ describe('SmartScoreCard', () => {
       const match = createMockMatch();
       const { getByText, findByText, getAllByText } = render(<SmartScoreCard match={match} />);
       
-      const card = getByText('LAL vs BOS').closest('[class*="cursor-pointer"]');
+      const card = getByText('LAL vs BOS').closest<HTMLElement>('[class*="cursor-pointer"]');
       
       await act(async () => {
         card?.click();
@@ -242,7 +242,7 @@ describe('SmartScoreCard', () => {
       const match = createMockMatch();
       const { getByText, findByText } = render(<SmartScoreCard match={match} />);
       
-      const card = getByText('LAL vs BOS').closest('[class*="cursor-pointer"]');
+      const card = getByText('LAL vs BOS').closest<HTMLElement>('[class*="cursor-pointer"]');
       
       await act(async () => {
         card?.click();
@@ -260,7 +260,7 @@ describe('SmartScoreCard', () => {
       });
       const { getByText, findByText } = render(<SmartScoreCard match={match} showArbitrageAlert={true} />);
       
-      const card = getByText('LAL vs BOS').closest('[class*="cursor-pointer"]');
+      const card = getByText('LAL vs BOS').closest<HTMLElement>('[class*="cursor-pointer"]');
       
       await act(async () => {
         card?.click();
