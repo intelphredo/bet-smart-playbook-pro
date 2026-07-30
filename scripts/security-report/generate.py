@@ -231,7 +231,7 @@ def _scanner_table(scanners: dict) -> Table:
         ok = str(status).lower() == "success"
         color = colors.HexColor("#2E8B57") if ok else colors.HexColor("#B3261E")
         rows.append([
-            Paragraph(name.replace("_", " ").title(), S["cell"]),
+            Paragraph(SCANNER_LABELS.get(name, name.replace("_", " ").title()), S["cell"]),
             Paragraph(
                 f'<font color="#{color.hexval()[2:]}"><b>'
                 f'{"Completed" if ok else "Failed"}</b></font>',
