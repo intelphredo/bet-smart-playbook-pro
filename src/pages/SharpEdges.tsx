@@ -12,7 +12,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useSharpEdges } from "@/hooks/useSharpEdges";
 import { League } from "@/types/sports";
 
-const LEAGUES: League[] = ["NFL", "NBA", "NHL", "MLB", "NCAAF", "NCAAB", "EPL", "MLS"];
+const LEAGUES: League[] = ["NFL", "NBA", "NHL", "NCAAF", "NCAAB", "MLB"];
 const MIN_EDGES = [1, 2, 3, 5];
 
 export default function SharpEdges() {

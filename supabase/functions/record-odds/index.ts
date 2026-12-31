@@ -2,6 +2,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { checkRateLimit, rateLimitResponse, RATE_LIMITS } from "../_shared/rate-limiter.ts";
 import { fetchWithRetry } from "../_shared/fetch-utils.ts";
+import { ACTIVE_LEAGUES, SPORT_KEYS } from "../_shared/sport-keys.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -16,17 +17,6 @@ const ODDS_API_BASE_URL = "https://api.the-odds-api.com/v4";
 const RECORD_INTERVAL_MINUTES = Number(Deno.env.get("ODDS_RECORD_INTERVAL_MINUTES") || 0);
 const BOOKMAKERS = (Deno.env.get("ODDS_BOOKMAKERS") || "fanduel,draftkings,betmgm,betrivers,espnbet")
   .split(",").map((b) => b.trim()).filter((b) => b && b !== "pinnacle").join(",");
-const ONLY_LEAGUES = (Deno.env.get("ODDS_LEAGUES") || "").split(",").map((l) => l.trim()).filter(Boolean);
-
-const SPORT_KEYS: Record<string, string> = {
-  NFL: "americanfootball_nfl",
-  NBA: "basketball_nba",
-  MLB: "baseball_mlb",
-  NHL: "icehockey_nhl",
-  SOCCER: "soccer_epl",
-  NCAAF: "americanfootball_ncaaf",
-  NCAAB: "basketball_ncaab",
-};
 
 interface OddsRecord {
   match_id: string;
@@ -83,8 +73,8 @@ Deno.serve(async (req) => {
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
     const url = new URL(req.url);
-    const requested = url.searchParams.get("leagues")?.split(",") || Object.keys(SPORT_KEYS);
-    const leagues = ONLY_LEAGUES.length ? requested.filter((l) => ONLY_LEAGUES.includes(l)) : requested;
+    const requested = url.searchParams.get("leagues")?.split(",") || ACTIVE_LEAGUES;
+    const leagues = requested.filter((l) => ACTIVE_LEAGUES.includes(l));
 
     const skip = (message: string) =>
       new Response(JSON.stringify({ success: true, recordsInserted: 0, skipped: true, message }), {

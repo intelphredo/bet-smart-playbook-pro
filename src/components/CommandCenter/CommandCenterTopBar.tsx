@@ -15,7 +15,7 @@ interface CommandCenterTopBarProps {
   liveCount: number;
   upcomingCount: number;
   hotPicksCount: number;
-  sharpSignals: number;
+  sharpEdgeCount: number;
   selectedLeague: string;
   onLeagueChange: (league: string) => void;
   hasLiveGames: boolean;
@@ -32,7 +32,7 @@ export const CommandCenterTopBar = memo(function CommandCenterTopBar({
   liveCount,
   upcomingCount,
   hotPicksCount,
-  sharpSignals,
+  sharpEdgeCount,
   selectedLeague,
   onLeagueChange,
   hasLiveGames,
@@ -80,11 +80,11 @@ export const CommandCenterTopBar = memo(function CommandCenterTopBar({
               </div>
             )}
 
-            {/* Sharp signals */}
-            {sharpSignals > 0 && (
+            {/* Prices beating Pinnacle by 2% or more */}
+            {sharpEdgeCount > 0 && (
               <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-medium bg-purple-500/10 text-purple-500">
                 <DollarSign className="h-3.5 w-3.5" />
-                <span>Sharp: {sharpSignals}</span>
+                <span>Sharp edges: {sharpEdgeCount}</span>
               </div>
             )}
           </div>
