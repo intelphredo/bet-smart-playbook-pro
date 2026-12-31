@@ -351,40 +351,6 @@ export type Database = {
         }
         Relationships: []
       }
-      profiles: {
-        Row: {
-          avatar_url: string | null
-          created_at: string
-          email: string | null
-          full_name: string | null
-          id: string
-          preferences: Json | null
-          subscription_status: string
-          updated_at: string
-        }
-        ComputedFields: never
-        Insert: {
-          avatar_url?: string | null
-          created_at?: string
-          email?: string | null
-          full_name?: string | null
-          id: string
-          preferences?: Json | null
-          subscription_status?: string
-          updated_at?: string
-        }
-        Update: {
-          avatar_url?: string | null
-          created_at?: string
-          email?: string | null
-          full_name?: string | null
-          id?: string
-          preferences?: Json | null
-          subscription_status?: string
-          updated_at?: string
-        }
-        Relationships: []
-      }
       opening_odds: {
         Row: {
           away_price: number | null
@@ -404,6 +370,7 @@ export type Database = {
           total: number | null
           under_price: number | null
         }
+        ComputedFields: never
         Insert: {
           away_price?: number | null
           away_spread_price?: number | null
@@ -439,6 +406,40 @@ export type Database = {
           over_price?: number | null
           total?: number | null
           under_price?: number | null
+        }
+        Relationships: []
+      }
+      profiles: {
+        Row: {
+          avatar_url: string | null
+          created_at: string
+          email: string | null
+          full_name: string | null
+          id: string
+          preferences: Json | null
+          subscription_status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          avatar_url?: string | null
+          created_at?: string
+          email?: string | null
+          full_name?: string | null
+          id: string
+          preferences?: Json | null
+          subscription_status?: string
+          updated_at?: string
+        }
+        Update: {
+          avatar_url?: string | null
+          created_at?: string
+          email?: string | null
+          full_name?: string | null
+          id?: string
+          preferences?: Json | null
+          subscription_status?: string
+          updated_at?: string
         }
         Relationships: []
       }
@@ -1295,6 +1296,7 @@ export type Database = {
         Args: { p_user_id: string }
         Returns: undefined
       }
+      save_opening_odds: { Args: { p_rows: Json }; Returns: undefined }
       trigger_grade_predictions: {
         Args: Record<PropertyKey, never>
         Returns: undefined
