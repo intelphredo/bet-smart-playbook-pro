@@ -1,3 +1,4 @@
+import { kellyFractionAt, toDecimalOdds } from "@/utils/betting/realOdds";
 import { createKnownWinRates } from "@/utils/betting/knownWinRates";
 import { useQueries } from '@tanstack/react-query';
 import { getAlgorithmNameFromId } from '@/utils/predictions/algorithms';
@@ -66,17 +67,13 @@ function runMonteCarloForStrategy(
           break;
         case 'kelly':
           const confidence = bet.confidence / 100;
-          const edge = confidence - 0.5238;
-          if (edge > 0) {
-            const kellyFraction = (edge / 0.4762) * (stakeAmount / 100);
-            stake = Math.min(bankroll * kellyFraction, bankroll * 0.25);
-          }
+          stake = Math.min(bankroll * kellyFractionAt(confidence, bet.odds) * (stakeAmount / 100), bankroll * 0.25);
           break;
       }
 
       if (stake <= 0 || stake > bankroll) continue;
 
-      const profit = bet.result === 'won' ? stake * 0.9091 : -stake;
+      const profit = bet.result === 'won' ? stake * (toDecimalOdds(bet.odds) - 1) : -stake;
       bankroll += profit;
 
       if (bankroll > peakBankroll) peakBankroll = bankroll;
@@ -141,6 +138,7 @@ async function runBacktestForStrategy(
   // Simulate
   let bankroll = startingBankroll;
   let totalStaked = 0;
+  let assumedPrices = 0;
   const betHistory: BacktestBet[] = [];
   const profitByDayMap = new Map<string, { profit: number; bets: number }>();
   let peakBankroll = startingBankroll;
@@ -230,6 +228,7 @@ async function runBacktestForStrategy(
 
     if (!selectedPred || (selectedPred.confidence || 0) < minConfidence) continue;
 
+    const odds = selectedPred.odds_at_prediction ?? -110;
     let stake = 0;
     switch (stakeType) {
       case 'flat':
@@ -240,19 +239,15 @@ async function runBacktestForStrategy(
         break;
       case 'kelly':
         const confidence = (selectedPred.confidence || 50) / 100;
-        const edge = confidence - 0.5238;
-        if (edge > 0) {
-          const kellyFraction = (edge / 0.4762) * (stakeAmount / 100);
-          stake = Math.min(bankroll * kellyFraction, bankroll * 0.25);
-        }
+        stake = Math.min(bankroll * kellyFractionAt(confidence, odds) * (stakeAmount / 100), bankroll * 0.25);
         break;
     }
 
     if (stake <= 0 || stake > bankroll) continue;
+    if (!selectedPred.odds_at_prediction) assumedPrices++;
 
-    const odds = -110;
     const isWin = selectedPred.status === 'won';
-    const profit = isWin ? stake * 0.9091 : -stake;
+    const profit = isWin ? stake * (toDecimalOdds(odds) - 1) : -stake;
 
     bankroll += profit;
     totalStaked += stake;
@@ -343,6 +338,7 @@ async function runBacktestForStrategy(
     avgBetSize: totalBets > 0 ? totalStaked / totalBets : 0,
     profitByDay,
     betHistory,
+    betsWithRealPrice: betHistory.length - assumedPrices,
     filtersApplied: {
       homeAwayFilter: 'all',
       excludeBackToBack: false,

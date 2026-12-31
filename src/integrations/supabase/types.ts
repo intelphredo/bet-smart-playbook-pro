@@ -32,6 +32,7 @@ export type Database = {
           key_factor: string | null
           league: string | null
           match_id: string
+          odds_at_prediction: number | null
           match_title: string | null
           predicted_at: string
           prediction: string | null
@@ -59,6 +60,7 @@ export type Database = {
           key_factor?: string | null
           league?: string | null
           match_id: string
+          odds_at_prediction?: number | null
           match_title?: string | null
           predicted_at?: string
           prediction?: string | null
@@ -86,6 +88,7 @@ export type Database = {
           key_factor?: string | null
           league?: string | null
           match_id?: string
+          odds_at_prediction?: number | null
           match_title?: string | null
           predicted_at?: string
           prediction?: string | null
@@ -705,7 +708,15 @@ export type Database = {
       user_bets: {
         Row: {
           bet_type: string
+          away_team: string | null
+          closing_captured_at: string | null
+          closing_line: number | null
           closing_odds: number | null
+          game_start_time: string | null
+          home_team: string | null
+          line: number | null
+          odds_event_id: string | null
+          selection_side: string | null
           clv_percentage: number | null
           created_at: string | null
           game_started_at: string | null
@@ -733,7 +744,15 @@ export type Database = {
         }
         Insert: {
           bet_type: string
+          away_team?: string | null
+          closing_captured_at?: string | null
+          closing_line?: number | null
           closing_odds?: number | null
+          game_start_time?: string | null
+          home_team?: string | null
+          line?: number | null
+          odds_event_id?: string | null
+          selection_side?: string | null
           clv_percentage?: number | null
           created_at?: string | null
           game_started_at?: string | null
@@ -761,7 +780,15 @@ export type Database = {
         }
         Update: {
           bet_type?: string
+          away_team?: string | null
+          closing_captured_at?: string | null
+          closing_line?: number | null
           closing_odds?: number | null
+          game_start_time?: string | null
+          home_team?: string | null
+          line?: number | null
+          odds_event_id?: string | null
+          selection_side?: string | null
           clv_percentage?: number | null
           created_at?: string | null
           game_started_at?: string | null

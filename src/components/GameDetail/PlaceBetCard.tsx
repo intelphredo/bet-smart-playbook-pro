@@ -5,7 +5,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import TeamLogo from "@/components/match/TeamLogo";
 import AddToBetSlipButton from "@/components/BetSlip/AddToBetSlipButton";
 import { League, Match } from "@/types/sports";
-import { BetType } from "@/types/betting";
+import { BetTracking, BetType } from "@/types/betting";
 import { Ticket, Target, TrendingUp } from "lucide-react";
 import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
@@ -19,8 +19,8 @@ interface PlaceBetCardProps {
 const PlaceBetCard: React.FC<PlaceBetCardProps> = ({ match, league }) => {
   const [selectedBetType, setSelectedBetType] = useState<BetType>("moneyline");
 
-  const isFinished = match.status === "finished";
-  if (isFinished) return null;
+  // Closing prices only exist for bets logged before the start
+  if (match.status === "finished" || match.status === "live") return null;
 
   const matchTitle = `${match.homeTeam?.name || "Home"} vs ${match.awayTeam?.name || "Away"}`;
   const bestOdds = match.liveOdds?.[0] || {
@@ -33,6 +33,15 @@ const PlaceBetCard: React.FC<PlaceBetCardProps> = ({ match, league }) => {
 
   const spreadData = match.liveOdds?.[0]?.spread;
   const totalsData = match.liveOdds?.[0]?.totals;
+  const sportsbook = match.liveOdds?.[0]?.sportsbook.name;
+  const track = (side: BetTracking["side"], line?: number): BetTracking => ({
+    side,
+    line,
+    oddsEventId: match.oddsEventId ?? (match.liveOdds?.length ? match.id : undefined),
+    homeTeam: match.homeTeam.name,
+    awayTeam: match.awayTeam.name,
+    startTime: match.startTime,
+  });
 
   return (
     <motion.div
@@ -44,7 +53,7 @@ const PlaceBetCard: React.FC<PlaceBetCardProps> = ({ match, league }) => {
         <CardHeader className="pb-3">
           <CardTitle className="flex items-center gap-2 text-lg">
             <Ticket className="h-5 w-5 text-primary" />
-            Place Your Bet
+            Track a Bet
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -59,6 +68,8 @@ const PlaceBetCard: React.FC<PlaceBetCardProps> = ({ match, league }) => {
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                 <BetOptionCard
                   matchId={match.id}
+                  tracking={track("home")}
+                  sportsbook={sportsbook}
                   matchTitle={matchTitle}
                   league={match.league}
                   betType="moneyline"
@@ -73,6 +84,8 @@ const PlaceBetCard: React.FC<PlaceBetCardProps> = ({ match, league }) => {
                 {bestOdds.draw && (
                   <BetOptionCard
                     matchId={match.id}
+                    tracking={track("draw")}
+                    sportsbook={sportsbook}
                     matchTitle={matchTitle}
                     league={match.league}
                     betType="moneyline"
@@ -83,6 +96,8 @@ const PlaceBetCard: React.FC<PlaceBetCardProps> = ({ match, league }) => {
                 )}
                 <BetOptionCard
                   matchId={match.id}
+                  tracking={track("away")}
+                  sportsbook={sportsbook}
                   matchTitle={matchTitle}
                   league={match.league}
                   betType="moneyline"
@@ -102,6 +117,8 @@ const PlaceBetCard: React.FC<PlaceBetCardProps> = ({ match, league }) => {
                 <div className="grid grid-cols-2 gap-3">
                   <BetOptionCard
                     matchId={match.id}
+                    tracking={track("home", spreadData.homeSpread)}
+                    sportsbook={sportsbook}
                     matchTitle={matchTitle}
                     league={match.league}
                     betType="spread"
@@ -113,6 +130,8 @@ const PlaceBetCard: React.FC<PlaceBetCardProps> = ({ match, league }) => {
                   />
                   <BetOptionCard
                     matchId={match.id}
+                    tracking={track("away", spreadData.awaySpread)}
+                    sportsbook={sportsbook}
                     matchTitle={matchTitle}
                     league={match.league}
                     betType="spread"
@@ -135,6 +154,8 @@ const PlaceBetCard: React.FC<PlaceBetCardProps> = ({ match, league }) => {
                 <div className="grid grid-cols-2 gap-3">
                   <BetOptionCard
                     matchId={match.id}
+                    tracking={track("over", totalsData.total)}
+                    sportsbook={sportsbook}
                     matchTitle={matchTitle}
                     league={match.league}
                     betType="total"
@@ -145,6 +166,8 @@ const PlaceBetCard: React.FC<PlaceBetCardProps> = ({ match, league }) => {
                   />
                   <BetOptionCard
                     matchId={match.id}
+                    tracking={track("under", totalsData.total)}
+                    sportsbook={sportsbook}
                     matchTitle={matchTitle}
                     league={match.league}
                     betType="total"
@@ -196,11 +219,13 @@ interface BetOptionCardProps {
   icon?: React.ReactNode;
   isRecommended?: boolean;
   confidence?: number;
+  tracking: BetTracking;
+  sportsbook?: string;
 }
 
 const BetOptionCard: React.FC<BetOptionCardProps> = ({
   matchId, matchTitle, league, betType, selection, odds,
-  teamName, leagueType, label, icon, isRecommended, confidence,
+  teamName, leagueType, label, icon, isRecommended, confidence, tracking, sportsbook,
 }) => {
   const { formatOdds } = useOddsFormat();
   return (
@@ -243,6 +268,8 @@ const BetOptionCard: React.FC<BetOptionCardProps> = ({
         selection={selection}
         odds={odds}
         modelConfidence={confidence}
+        tracking={tracking}
+        sportsbook={sportsbook}
         className="w-full"
       />
     </div>

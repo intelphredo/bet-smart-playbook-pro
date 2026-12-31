@@ -98,13 +98,13 @@ describe('CookieConsent', () => {
   it('shows settings panel when Customize is clicked', async () => {
     vi.useRealTimers();
     const user = userEvent.setup();
-    const { getByRole, getByText } = renderWithRouter(<CookieConsent />);
+    const { getByRole, getByText, findByText } = renderWithRouter(<CookieConsent />);
     
     await new Promise(resolve => setTimeout(resolve, 1200));
     
     await user.click(getByRole('button', { name: /Customize/i }));
     
-    expect(getByText('Cookie Preferences')).toBeInTheDocument();
+    expect(await findByText('Cookie Preferences')).toBeInTheDocument();
     expect(getByText('Necessary Cookies')).toBeInTheDocument();
     expect(getByText('Analytics Cookies')).toBeInTheDocument();
     expect(getByText('Marketing Cookies')).toBeInTheDocument();

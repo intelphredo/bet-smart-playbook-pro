@@ -195,7 +195,7 @@ export function useRealtimeOddsUpdates(matchId?: string) {
     if (!matchId) return;
 
     const channel = supabase
-      .channel(`odds-${matchId}`)
+      .channel(`odds-${matchId}-${crypto.randomUUID()}`)
       .on(
         'postgres_changes',
         {

@@ -202,7 +202,7 @@ const AlgorithmsSection = () => {
 
   useEffect(() => {
     const channel = supabase
-      .channel('algorithm-updates')
+      .channel(`algorithm-updates-${crypto.randomUUID()}`)
       .on(
         'postgres_changes',
         {

@@ -1,6 +1,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { checkRateLimit, rateLimitResponse, RATE_LIMITS } from "../_shared/rate-limiter.ts";
 import { fetchWithRetry } from "../_shared/fetch-utils.ts";
+import { SPORT_KEYS } from "../_shared/sport-keys.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -22,30 +23,6 @@ const ALL_LEAGUES = (Deno.env.get("ODDS_LEAGUES") || "").split(",").map((l) => l
 // Visitors share one upstream call for a few minutes instead of each spending credits
 const CACHE_TTL_MS = 5 * 60 * 1000;
 const cache = new Map<string, { at: number; body: string }>();
-
-const SPORT_KEYS: Record<string, string> = {
-  NFL: "americanfootball_nfl",
-  NCAAF: "americanfootball_ncaaf",
-  CFL: "americanfootball_cfl",
-  XFL: "americanfootball_xfl",
-  NBA: "basketball_nba",
-  NCAAB: "basketball_ncaab",
-  WNBA: "basketball_wnba",
-  MLB: "baseball_mlb",
-  NHL: "icehockey_nhl",
-  SOCCER: "soccer_epl",
-  EPL: "soccer_epl",
-  LA_LIGA: "soccer_spain_la_liga",
-  SERIE_A: "soccer_italy_serie_a",
-  BUNDESLIGA: "soccer_germany_bundesliga",
-  LIGUE_1: "soccer_france_ligue_one",
-  MLS: "soccer_usa_mls",
-  CHAMPIONS_LEAGUE: "soccer_uefa_champs_league",
-  UFC: "mma_mixed_martial_arts",
-  ATP: "tennis_atp_aus_open",
-  WTA: "tennis_wta_aus_open",
-  PGA: "golf_pga_championship",
-};
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {

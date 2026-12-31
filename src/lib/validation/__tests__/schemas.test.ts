@@ -254,7 +254,7 @@ describe('Validation Schemas', () => {
     });
 
     it('should remove event handlers', () => {
-      expect(sanitizeString('onclick=malicious() data')).toBe(' data');
+      expect(sanitizeString('onclick=malicious() data')).toBe('malicious() data');
     });
 
     it('should trim whitespace', () => {

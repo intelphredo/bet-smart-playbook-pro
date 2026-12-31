@@ -4,6 +4,7 @@ import NavBar from "@/components/NavBar";
 import PageFooter from "@/components/PageFooter";
 import AppBreadcrumb from "@/components/layout/AppBreadcrumb";
 import { PredictionDisclaimer } from "@/components/legal";
+import { ClosingLineRecord } from "@/components/SharpEdges/ClosingLineRecord";
 import { SharpEdgeCard } from "@/components/SharpEdges/SharpEdgeCard";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -53,6 +54,8 @@ export default function SharpEdges() {
             </span>
           )}
         </div>
+
+        <ClosingLineRecord />
 
         {isLoading && (
           <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">

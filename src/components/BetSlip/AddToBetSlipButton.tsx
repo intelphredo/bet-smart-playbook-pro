@@ -1,7 +1,7 @@
 import { Button } from '@/components/ui/button';
 import { Plus, Check } from 'lucide-react';
 import { useBetSlip } from './BetSlipContext';
-import { BetSlipItem, BetType } from '@/types/betting';
+import { BetSlipItem, BetTracking, BetType } from '@/types/betting';
 import { cn } from '@/lib/utils';
 import { toAmericanOdds } from '@/utils/betting/realOdds';
 
@@ -16,6 +16,7 @@ interface AddToBetSlipButtonProps {
   modelConfidence?: number;
   modelEvPercentage?: number;
   kellyRecommended?: number;
+  tracking?: BetTracking;
   className?: string;
   variant?: 'default' | 'compact';
 }
@@ -31,6 +32,7 @@ export default function AddToBetSlipButton({
   modelConfidence,
   modelEvPercentage,
   kellyRecommended,
+  tracking,
   className,
   variant = 'default',
 }: AddToBetSlipButtonProps) {
@@ -56,6 +58,7 @@ export default function AddToBetSlipButton({
       modelConfidence,
       modelEvPercentage,
       kellyRecommended,
+      tracking,
     };
 
     addToBetSlip(item);

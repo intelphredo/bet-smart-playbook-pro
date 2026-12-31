@@ -1,16 +1,19 @@
 import '@testing-library/jest-dom';
 import { vi, beforeEach } from 'vitest';
 
-// Mock localStorage
+// Working in-memory localStorage
+const store = new Map<string, string>();
 const localStorageMock = {
-  getItem: vi.fn(),
-  setItem: vi.fn(),
-  removeItem: vi.fn(),
-  clear: vi.fn(),
-  length: 0,
-  key: vi.fn(),
+  getItem: (key: string) => store.get(key) ?? null,
+  setItem: (key: string, value: string) => void store.set(key, String(value)),
+  removeItem: (key: string) => void store.delete(key),
+  clear: () => store.clear(),
+  key: (index: number) => [...store.keys()][index] ?? null,
+  get length() {
+    return store.size;
+  },
 };
-global.localStorage = localStorageMock;
+Object.defineProperty(globalThis, 'localStorage', { value: localStorageMock, configurable: true });
 
 // Mock window.matchMedia
 Object.defineProperty(window, 'matchMedia', {
@@ -53,5 +56,6 @@ global.IntersectionObserver = IntersectionObserverMock as unknown as typeof Inte
 
 // Reset mocks between tests
 beforeEach(() => {
+  store.clear();
   vi.clearAllMocks();
 });

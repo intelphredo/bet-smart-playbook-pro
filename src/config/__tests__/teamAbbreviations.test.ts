@@ -193,6 +193,7 @@ describe('League team coverage', () => {
 
   it('has all 32 NHL teams', () => {
     const uniqueAbbreviations = new Set(Object.values(NHL_TEAMS));
+    uniqueAbbreviations.delete('ARI'); // moved to Utah; kept for older games
     expect(uniqueAbbreviations.size).toBe(32);
   });
 });

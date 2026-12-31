@@ -1,0 +1,179 @@
+/**
+ * Pure betting math shared by the server functions. No Deno or network calls here, so the
+ * app's test suite covers it (src/utils/betting/__tests__/betMath.test.ts).
+ */
+
+export type BetSide = "home" | "away" | "draw" | "over" | "under";
+export type BetResult = "won" | "lost" | "push";
+
+export interface TrackedBet {
+  bet_type: string;
+  selection: string;
+  selection_side?: string | null;
+  line?: number | null;
+  league?: string | null;
+}
+
+export interface FeedEvent {
+  id: string;
+  home_team: string;
+  away_team: string;
+  commence_time: string;
+  bookmakers?: Array<{
+    key: string;
+    last_update?: string;
+    markets?: Array<{ key: string; outcomes: Array<{ name: string; price: number; point?: number }> }>;
+  }>;
+}
+
+const SOCCER = new Set(["SOCCER", "EPL", "LA_LIGA", "SERIE_A", "BUNDESLIGA", "LIGUE_1", "MLS", "CHAMPIONS_LEAGUE"]);
+export const isSoccer = (league?: string | null) => SOCCER.has(league ?? "");
+
+export function toDecimal(american: number): number {
+  return american > 0 ? 1 + american / 100 : 1 + 100 / Math.abs(american);
+}
+
+export function profitOnWin(stake: number, american: number): number {
+  return Math.round(stake * (toDecimal(american) - 1) * 100) / 100;
+}
+
+export function normalizeTeam(name: string): string {
+  return name
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/\b(fc|cf|sc|afc)\b/g, "")
+    .replace(/^la clippers$/, "los angeles clippers")
+    .replace(/[^a-z0-9 ]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/** Same team. A bare nickname ("Broncos") matches the end of the full name. */
+export function sameTeam(a: string, b: string): boolean {
+  const x = normalizeTeam(a);
+  const y = normalizeTeam(b);
+  if (!x || !y) return false;
+  return x === y || x.endsWith(` ${y}`) || y.endsWith(` ${x}`);
+}
+
+/** Which side a bet is on. Null when the text doesn't clearly name one team. */
+export function betSide(bet: TrackedBet, home: string, away: string): BetSide | null {
+  if (bet.selection_side) return bet.selection_side as BetSide;
+  const text = bet.selection.toLowerCase();
+  if (bet.bet_type === "total") {
+    const over = /\bover\b/.test(text);
+    const under = /\bunder\b/.test(text);
+    return over === under ? null : over ? "over" : "under";
+  }
+  if (/^\s*draw\b/.test(text)) return "draw";
+  // Drop a trailing spread or price: "Broncos -3.5" -> "Broncos"
+  const team = bet.selection.replace(/\s*[+-]?\d+(\.\d+)?\s*$/, "").replace(/\s+win$/i, "");
+  const isHome = sameTeam(team, home) || /^home\b/i.test(team);
+  const isAway = sameTeam(team, away) || /^away\b/i.test(team);
+  return isHome === isAway ? null : isHome ? "home" : "away";
+}
+
+export function betLine(bet: TrackedBet): number | null {
+  if (bet.line !== null && bet.line !== undefined) return Number(bet.line);
+  const m = bet.bet_type === "total"
+    ? bet.selection.match(/(\d+(?:\.\d+)?)/)
+    : bet.selection.match(/([+-]\d+(?:\.\d+)?)\s*$/);
+  return m ? Number(m[1]) : null;
+}
+
+/** Grade against the final score. Null when the bet can't be read with certainty. */
+export function gradeBet(
+  bet: TrackedBet, home: string, away: string, homeScore: number, awayScore: number,
+): BetResult | null {
+  if (!Number.isFinite(homeScore) || !Number.isFinite(awayScore)) return null;
+  const side = betSide(bet, home, away);
+  if (!side) return null;
+  const byMargin = (margin: number): BetResult => (margin > 0 ? "won" : margin < 0 ? "lost" : "push");
+  const homeMargin = homeScore - awayScore;
+
+  if (bet.bet_type === "moneyline") {
+    if (side === "draw") return homeMargin === 0 ? "won" : "lost";
+    if (side !== "home" && side !== "away") return null;
+    // Soccer moneylines are three-way, so a tie loses. Elsewhere a tie is refunded.
+    if (homeMargin === 0) return isSoccer(bet.league) ? "lost" : "push";
+    return byMargin(side === "home" ? homeMargin : -homeMargin);
+  }
+  const line = betLine(bet);
+  if (line === null) return null;
+  if (bet.bet_type === "spread" && (side === "home" || side === "away")) {
+    return byMargin((side === "home" ? homeMargin : -homeMargin) + line);
+  }
+  if (bet.bet_type === "total" && (side === "over" || side === "under")) {
+    const diff = homeScore + awayScore - line;
+    return byMargin(side === "over" ? diff : -diff);
+  }
+  return null;
+}
+
+/** Fair probability per side: the lower of the proportional and power methods. */
+export function fairProbabilities(prices: number[]): number[] | null {
+  if (prices.length < 2 || prices.some((p) => !Number.isFinite(p) || p <= 1)) return null;
+  const implied = prices.map((p) => 1 / p);
+  const margin = implied.reduce((a, b) => a + b, 0);
+  if (margin < 1 || margin > 1.15) return null;
+  let lo = 0.5;
+  let hi = 3;
+  for (let i = 0; i < 60; i++) {
+    const k = (lo + hi) / 2;
+    if (implied.reduce((a, p) => a + Math.pow(p, k), 0) > 1) lo = k;
+    else hi = k;
+  }
+  const k = (lo + hi) / 2;
+  return implied.map((p) => Math.min(p / margin, Math.pow(p, k)));
+}
+
+export interface ClosingPrice {
+  /** Pinnacle's American price on the same side */
+  odds: number;
+  line: number | null;
+  /** Fair probability at the close */
+  fairProbability: number;
+}
+
+/** Pinnacle's current price on the side of this bet. */
+export function pinnaclePrice(event: FeedEvent, bet: TrackedBet): ClosingPrice | null {
+  const book = event.bookmakers?.find((b) => b.key === "pinnacle");
+  const key = { moneyline: "h2h", spread: "spreads", total: "totals" }[bet.bet_type];
+  const outcomes = book?.markets?.find((m) => m.key === key)?.outcomes;
+  const side = betSide(bet, event.home_team, event.away_team);
+  if (!outcomes || !side) return null;
+
+  const sideOf = (name: string): BetSide | null =>
+    name === event.home_team ? "home" : name === event.away_team ? "away"
+      : name === "Draw" ? "draw" : name === "Over" ? "over" : name === "Under" ? "under" : null;
+  const i = outcomes.findIndex((o) => sideOf(o.name) === side);
+  const fair = fairProbabilities(outcomes.map((o) => toDecimal(o.price)));
+  if (i < 0 || !fair) return null;
+  return { odds: outcomes[i].price, line: outcomes[i].point ?? null, fairProbability: fair[i] };
+}
+
+/**
+ * Closing line value: expected profit % of the price taken, judged by Pinnacle's fair
+ * closing probability. Null when the line itself moved, because -3 and -4.5 are
+ * different bets; the closing line is stored so the move can still be seen.
+ */
+export function closingLineValue(oddsTaken: number, line: number | null, close: ClosingPrice): number | null {
+  if ((line ?? null) !== (close.line ?? null)) return null;
+  return Math.round((toDecimal(oddsTaken) * close.fairProbability - 1) * 10000) / 100;
+}
+
+/** ESPN moved prices to odds[].moneyline.<side>.close.odds; older responses used moneyLine. */
+export function espnMoneyline(odds: unknown): { home: number; away: number } | null {
+  // deno-lint-ignore no-explicit-any
+  const o = odds as any;
+  const read = (side: "home" | "away") => {
+    const m = o?.moneyline?.[side];
+    const raw = m?.close?.odds ?? m?.current?.odds ?? m?.open?.odds ?? o?.[`${side}TeamOdds`]?.moneyLine;
+    const n = /^even$/i.test(String(raw)) ? 100 : Number(raw);
+    return Number.isFinite(n) && Math.abs(n) >= 100 ? n : null;
+  };
+  const home = read("home");
+  const away = read("away");
+  return home !== null && away !== null ? { home, away } : null;
+}

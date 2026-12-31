@@ -98,7 +98,6 @@ export function CookieConsent() {
       >
         <div className="container max-w-4xl mx-auto">
           <Card className="border-2 border-primary/20 shadow-2xl bg-card/95 backdrop-blur-sm">
-            <AnimatePresence mode="wait">
               {!showSettings ? (
                 <motion.div
                   key="banner"
@@ -261,7 +260,6 @@ export function CookieConsent() {
                   </CardContent>
                 </motion.div>
               )}
-            </AnimatePresence>
           </Card>
         </div>
       </motion.div>

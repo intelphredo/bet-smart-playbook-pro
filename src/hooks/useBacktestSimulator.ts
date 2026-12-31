@@ -1,3 +1,4 @@
+import { kellyFractionAt, toDecimalOdds } from "@/utils/betting/realOdds";
 import { createKnownWinRates } from "@/utils/betting/knownWinRates";
 import { useQuery } from '@tanstack/react-query';
 import { getAlgorithmNameFromId } from '@/utils/predictions/algorithms';
@@ -42,6 +43,8 @@ export interface BacktestResult {
   avgBetSize: number;
   profitByDay: { date: string; profit: number; cumulative: number; bankroll: number }[];
   betHistory: BacktestBet[];
+  /** Bets priced from the odds saved with the pick rather than an assumed -110 */
+  betsWithRealPrice: number;
   filtersApplied: {
     homeAwayFilter: string;
     excludeBackToBack: boolean;
@@ -109,6 +112,7 @@ export function useBacktestSimulator(options: UseBacktestSimulatorOptions) {
       // Simulate betting
       let bankroll = startingBankroll;
       let totalStaked = 0;
+      let betsWithRealPrice = 0;
       const betHistory: BacktestBet[] = [];
       const profitByDayMap = new Map<string, { profit: number; bets: number }>();
       let peakBankroll = startingBankroll;
@@ -262,6 +266,9 @@ export function useBacktestSimulator(options: UseBacktestSimulatorOptions) {
           }
         }
 
+        // Older picks have no saved price, so they fall back to -110
+        const odds = selectedPred.odds_at_prediction ?? -110;
+
         // Calculate stake
         let stake = 0;
         switch (stakeType) {
@@ -274,21 +281,15 @@ export function useBacktestSimulator(options: UseBacktestSimulatorOptions) {
           case 'kelly':
             // Simplified Kelly: confidence-based fraction
             const confidence = (selectedPred.confidence || 50) / 100;
-            const impliedOdds = 0.5238; // -110 odds implied probability
-            const edge = confidence - impliedOdds;
-            if (edge > 0) {
-              const kellyFraction = (edge / (1 - impliedOdds)) * (stakeAmount / 100); // stakeAmount is kelly multiplier
-              stake = Math.min(bankroll * kellyFraction, bankroll * 0.25); // Cap at 25%
-            }
+            stake = Math.min(bankroll * kellyFractionAt(confidence, odds) * (stakeAmount / 100), bankroll * 0.25); // Cap at 25%
             break;
         }
 
         if (stake <= 0 || stake > bankroll) continue;
+        if (selectedPred.odds_at_prediction) betsWithRealPrice++;
 
-        // Simulate result (using -110 odds, so win = +0.91 units, loss = -1 unit)
-        const odds = -110;
         const isWin = selectedPred.status === 'won';
-        const profit = isWin ? stake * 0.9091 : -stake;
+        const profit = isWin ? stake * (toDecimalOdds(odds) - 1) : -stake;
 
         bankroll += profit;
         totalStaked += stake;
@@ -389,6 +390,7 @@ export function useBacktestSimulator(options: UseBacktestSimulatorOptions) {
         avgBetSize: totalBets > 0 ? totalStaked / totalBets : 0,
         profitByDay,
         betHistory,
+        betsWithRealPrice,
         filtersApplied: {
           homeAwayFilter: situationalFilters?.homeAwayFilter || 'all',
           excludeBackToBack: situationalFilters?.excludeBackToBack || false,

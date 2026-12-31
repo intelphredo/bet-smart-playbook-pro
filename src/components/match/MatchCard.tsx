@@ -5,7 +5,7 @@ import { Card, CardHeader, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { UnifiedGame } from "@/hooks/useGames";
 import { cn } from "@/lib/utils";
-import { Star, TrendingUp, Users, Activity, Target, Clock, Zap, ChevronRight, Brain, BarChart3, Sparkles } from "lucide-react";
+import { Star, Users, Activity, Clock, Zap, ChevronRight, Brain, BarChart3, Sparkles } from "lucide-react";
 import { getPrimaryOdds, formatMoneylineOdds } from "@/utils/sportsbook";
 import { LiveOdds, Match } from "@/types/sports";
 import { useLiveScoresContext } from "@/providers/LiveScoresProvider";
@@ -113,7 +113,8 @@ export const MatchCard: React.FC<MatchCardProps> = ({ game, expanded = false }) 
   // Get updated score from live scores system (falls back to game.score)
   const score = getUpdatedScore(game.id, game.score);
   const period = getPeriod(game.id, game.score?.period);
-  const hasScore = score.home !== undefined || score.away !== undefined;
+  // Before the start the score reads 0-0, which looks like a result
+  const hasScore = (isLive || isFinished) && score !== undefined;
   const isDataStale = isStale(game.id);
   const lastUpdate = getLastUpdate(game.id);
   const hasLive = hasLiveData(game.id);
@@ -145,12 +146,6 @@ export const MatchCard: React.FC<MatchCardProps> = ({ game, expanded = false }) 
     if (conf >= 55) return 'text-cyan-500 bg-cyan-500/10 border-cyan-500/30';
     return 'text-muted-foreground bg-muted border-muted';
   };
-
-  // Quick factors based on prediction
-  const quickFactors = hasValidPrediction ? [
-    { icon: TrendingUp, label: 'Momentum', value: prediction.confidence >= 65 ? 'Strong' : 'Mixed' },
-    { icon: Target, label: 'Matchup', value: prediction.confidence >= 70 ? 'Favorable' : 'Even' },
-  ] : [];
 
   return (
     <Card variant="premium" className={cn(
@@ -300,19 +295,7 @@ export const MatchCard: React.FC<MatchCardProps> = ({ game, expanded = false }) 
                 className={cn("h-1.5", algoStyle.progressClass)}
               />
               
-              {/* Quick Factors and AI Analysis */}
-              <div className="flex items-center justify-between pt-1">
-                {quickFactors.length > 0 && (
-                  <div className="flex items-center gap-3">
-                    {quickFactors.map((factor, idx) => (
-                      <div key={idx} className="flex items-center gap-1 text-[10px] text-muted-foreground">
-                        <factor.icon className="h-3 w-3" />
-                        <span>{factor.label}:</span>
-                        <span className="font-medium text-foreground">{factor.value}</span>
-                      </div>
-                    ))}
-                  </div>
-                )}
+              <div className="flex justify-end pt-1">
                 {/* AI Analysis Button */}
                 <div onClick={(e) => e.stopPropagation()}>
                   <AIBetAnalysis 
@@ -323,8 +306,8 @@ export const MatchCard: React.FC<MatchCardProps> = ({ game, expanded = false }) 
                       awayTeam: { id: game.id + '-away', name: game.awayTeam, shortName: game.awayTeam?.slice(0, 3) || 'AWY', logo: '' },
                       startTime: game.startTime,
                       odds: {
-                        homeWin: primaryOdds?.homeWin || -110,
-                        awayWin: primaryOdds?.awayWin || -110,
+                        homeWin: primaryOdds?.homeWin || 0,
+                        awayWin: primaryOdds?.awayWin || 0,
                         draw: primaryOdds?.draw,
                       },
                       prediction: {

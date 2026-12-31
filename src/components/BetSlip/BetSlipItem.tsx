@@ -150,7 +150,7 @@ export default function BetSlipItem({ item, showLegNumber, legNumber }: BetSlipI
               Placing...
             </>
           ) : (
-            <>Place Bet{stakeNum > 0 && ` - $${stakeNum.toFixed(2)}`}</>
+            <>Track Bet{stakeNum > 0 && ` - $${stakeNum.toFixed(2)}`}</>
           )}
         </Button>
 

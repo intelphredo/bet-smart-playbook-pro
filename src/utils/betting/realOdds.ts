@@ -70,3 +70,9 @@ export function attachRealOdds(matches: Match[], listings: Match[]): Match[] {
     return { ...match, odds: found[0].odds, liveOdds: found[0].liveOdds, oddsEventId: found[0].id };
   });
 }
+
+/** Full Kelly fraction of bankroll for a win probability at an American price. */
+export function kellyFractionAt(probability: number, americanOdds: number): number {
+  const decimal = toDecimalOdds(americanOdds);
+  return decimal > 1 ? Math.max(0, (probability * decimal - 1) / (decimal - 1)) : 0;
+}

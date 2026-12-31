@@ -345,7 +345,7 @@ export const useHistoricalPredictions = (
   // Set up realtime subscription for prediction updates
   useEffect(() => {
     const channel = supabase
-      .channel('prediction-updates')
+      .channel(`prediction-updates-${crypto.randomUUID()}`)
       .on(
         'postgres_changes',
         { event: 'UPDATE', schema: 'public', table: 'algorithm_predictions' },

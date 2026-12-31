@@ -5,3 +5,10 @@ verify_jwt = false
 
 [functions.ensemble-synthesize]
 verify_jwt = false
+
+# Called by cron without a key. They take no input and only act on tracked bets that are due.
+[functions.capture-closing-odds]
+verify_jwt = false
+
+[functions.grade-bets]
+verify_jwt = false

@@ -1,4 +1,5 @@
 import { AlertTriangle } from "lucide-react";
+import AddToBetSlipButton from "@/components/BetSlip/AddToBetSlipButton";
 import { Badge } from "@/components/ui/badge";
 import { useOddsFormat } from "@/contexts/OddsFormatContext";
 import { SharpEdge } from "@/utils/betting/sharpLine";
@@ -51,6 +52,27 @@ export function SharpEdgeCard({ edge, compact = false }: { edge: SharpEdge; comp
           Max stake {edge.stakePercent.toFixed(2)}% of bankroll · Prices from {quoted}
           {edge.canPush && " · Whole-number line can push, so the true edge is a bit smaller"}
         </p>
+      )}
+      {!compact && (
+        <AddToBetSlipButton
+          className="mt-3 w-full"
+          matchId={edge.matchId}
+          matchTitle={`${edge.awayTeam} @ ${edge.homeTeam}`}
+          league={edge.league}
+          betType={edge.market}
+          selection={edge.selection}
+          odds={edge.price}
+          sportsbook={edge.book}
+          modelEvPercentage={edge.evPercent}
+          tracking={{
+            side: edge.side,
+            line: edge.line,
+            oddsEventId: edge.matchId,
+            homeTeam: edge.homeTeam,
+            awayTeam: edge.awayTeam,
+            startTime: edge.startTime,
+          }}
+        />
       )}
       {edge.suspicious && (
         <p className="mt-2 flex items-start gap-1.5 text-xs text-amber-600 dark:text-amber-400">

@@ -121,8 +121,7 @@ export function SituationalFilters({ filters, onFiltersChange }: SituationalFilt
           <div className="flex items-start gap-2 text-xs text-muted-foreground">
             <AlertTriangle className="h-3.5 w-3.5 text-yellow-500 mt-0.5 shrink-0" />
             <p>
-              Profit assumes every bet was placed at -110. Real moneyline prices vary, and
-              favorites cost more, so actual profit is likely lower than shown.
+              Picks saved before prices were recorded are assumed to be -110. Favorites cost more than that, so results that include older picks likely look better than they were.
             </p>
           </div>
         </div>

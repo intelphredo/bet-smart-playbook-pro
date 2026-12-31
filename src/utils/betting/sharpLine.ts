@@ -9,6 +9,7 @@
  * flagged when it is good under both. Lines must match exactly: -3 is never compared
  * with -3.5.
  */
+import { BetTracking } from "@/types/betting";
 import { League, LiveOdds, Match } from "@/types/sports";
 
 export const SHARP_BOOK_ID = "pinnacle";
@@ -24,6 +25,7 @@ export interface SharpEdge {
   startTime: string;
   market: SharpMarket;
   selection: string;
+  side: BetTracking["side"];
   line?: number;
   book: string;
   bookId: string;
@@ -96,6 +98,7 @@ export function fairProbabilities(prices: number[]): number[] | null {
 }
 
 interface Side {
+  side: BetTracking["side"];
   selection: string;
   line?: number;
   price: number;
@@ -108,10 +111,10 @@ function marketSides(quote: LiveOdds, match: Match): Record<SharpMarket, Side[] 
   const away = match.awayTeam.name;
 
   const moneyline: Side[] = [
-    { selection: home, price: quote.homeWin },
-    { selection: away, price: quote.awayWin },
+    { side: "home", selection: home, price: quote.homeWin },
+    { side: "away", selection: away, price: quote.awayWin },
   ];
-  if (quote.draw && quote.draw > 1) moneyline.push({ selection: "Draw", price: quote.draw });
+  if (quote.draw && quote.draw > 1) moneyline.push({ side: "draw", selection: "Draw", price: quote.draw });
 
   const s = quote.spread;
   const t = quote.totals;
@@ -120,14 +123,14 @@ function marketSides(quote: LiveOdds, match: Match): Record<SharpMarket, Side[] 
     spread:
       s && s.homeSpread === -s.awaySpread
         ? [
-            { selection: `${home} ${signed(s.homeSpread)}`, line: s.homeSpread, price: s.homeSpreadOdds },
-            { selection: `${away} ${signed(s.awaySpread)}`, line: s.awaySpread, price: s.awaySpreadOdds },
+            { side: "home", selection: `${home} ${signed(s.homeSpread)}`, line: s.homeSpread, price: s.homeSpreadOdds },
+            { side: "away", selection: `${away} ${signed(s.awaySpread)}`, line: s.awaySpread, price: s.awaySpreadOdds },
           ]
         : null,
     total: t
       ? [
-          { selection: `Over ${t.total}`, line: t.total, price: t.overOdds },
-          { selection: `Under ${t.total}`, line: t.total, price: t.underOdds },
+          { side: "over", selection: `Over ${t.total}`, line: t.total, price: t.overOdds },
+          { side: "under", selection: `Under ${t.total}`, line: t.total, price: t.underOdds },
         ]
       : null,
   };
@@ -176,6 +179,7 @@ export function findSharpEdges(matches: Match[], options: SharpEdgeOptions = {})
             startTime: match.startTime,
             market,
             selection: side.selection,
+            side: side.side,
             line: side.line,
             book: quote.sportsbook.name,
             bookId: quote.sportsbook.id,

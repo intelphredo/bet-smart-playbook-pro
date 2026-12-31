@@ -4,6 +4,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { UserBet, UserBettingStats, BetSlipItem, BetStatus } from '@/types/betting';
 import { toast } from 'sonner';
 import { isDevMode } from '@/utils/devMode';
+import { toDecimalOdds } from '@/utils/betting/realOdds';
 import { 
   StakeSchema, 
   BetSlipItemSchema,
@@ -15,18 +16,18 @@ const LOCAL_STATS_KEY = 'dev_mode_betting_stats';
 const DEFAULT_DEV_STATS: UserBettingStats = {
   id: 'dev-stats',
   user_id: 'dev-user',
-  total_bets: 12,
-  wins: 7,
-  losses: 4,
-  pushes: 1,
-  pending_bets: 3,
-  total_staked: 600,
-  total_profit: 145.50,
-  roi_percentage: 24.25,
-  avg_odds: 1.95,
-  avg_clv: 2.3,
-  current_streak: 2,
-  best_streak: 5,
+  total_bets: 0,
+  wins: 0,
+  losses: 0,
+  pushes: 0,
+  pending_bets: 0,
+  total_staked: 0,
+  total_profit: 0,
+  roi_percentage: 0,
+  avg_odds: 0,
+  avg_clv: 0,
+  current_streak: 0,
+  best_streak: 0,
   last_updated: new Date().toISOString(),
 };
 
@@ -124,7 +125,7 @@ export function useBetTracking() {
   const placeBet = useCallback(async (item: BetSlipItem, stake: number) => {
     const stakeResult = StakeSchema.safeParse(stake);
     if (!stakeResult.success) {
-      const errors = stakeResult.error.errors.map(e => e.message).join(', ');
+      const errors = stakeResult.error.issues.map(e => e.message).join(', ');
       toast.error('Invalid stake', { description: errors });
       return null;
     }
@@ -132,11 +133,11 @@ export function useBetTracking() {
     const itemResult = BetSlipItemSchema.safeParse(item);
     if (!itemResult.success) {
       toast.error('Invalid bet data', { description: 'Please check your selection and try again.' });
-      console.error('Bet validation failed:', itemResult.error.errors);
+      console.error('Bet validation failed:', itemResult.error.issues);
       return null;
     }
 
-    const potentialPayout = stake * item.odds;
+    const potentialPayout = Math.round(stake * toDecimalOdds(item.odds) * 100) / 100;
 
     if (devMode) {
       const newBet: UserBet = {
@@ -173,7 +174,7 @@ export function useBetTracking() {
     }
 
     if (!user) {
-      toast.error('Login required', { description: 'Please login to place bets.' });
+      toast.error('Login required', { description: 'Please log in to track bets.' });
       return null;
     }
 
@@ -194,13 +195,19 @@ export function useBetTracking() {
           model_confidence: item.modelConfidence,
           model_ev_percentage: item.modelEvPercentage,
           kelly_stake_recommended: item.kellyRecommended,
+          selection_side: item.tracking?.side,
+          line: item.tracking?.line,
+          odds_event_id: item.tracking?.oddsEventId,
+          home_team: item.tracking?.homeTeam,
+          away_team: item.tracking?.awayTeam,
+          game_start_time: item.tracking?.startTime,
         })
         .select()
         .single();
 
       if (error) throw error;
 
-      toast.success('Bet placed!', {
+      toast.success('Bet tracked', {
         description: `$${stake.toFixed(2)} on ${item.selection} at ${item.odds > 0 ? '+' : ''}${Math.round(item.odds)}`,
       });
 
