@@ -11,7 +11,6 @@ import { mergeGames, UnifiedGame } from "@/services/data-providers/merge";
 import { getESPNGames } from "@/services/data-providers/espn";
 import { getSportradarGames } from "@/services/data-providers/sportradar";
 import { getOddsApiGames } from "@/services/data-providers/odds-api";
-import { getMockGames } from "@/services/data-providers/mock";
 
 interface UseCachedGamesOptions {
   enabled?: boolean;
@@ -38,18 +37,16 @@ export function useCachedGames(options: UseCachedGamesOptions = {}) {
     return gameCache.swr(
       CACHE_KEY,
       async () => {
-        const [espnGames, sportradarGames, oddsApiGames, mockGames] = await Promise.all([
+        const [espnGames, sportradarGames, oddsApiGames] = await Promise.all([
           getESPNGames().catch(() => []),
           getSportradarGames().catch(() => []),
           getOddsApiGames().catch(() => []),
-          getMockGames().catch(() => []),
         ]);
 
         return mergeGames({
           espnGames,
           sportradarGames,
           oddsApiGames,
-          mockGames,
         });
       },
       {

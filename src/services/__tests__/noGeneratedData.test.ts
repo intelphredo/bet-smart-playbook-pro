@@ -3,6 +3,7 @@ import { fetchESPNEvents } from "@/services/espnApi";
 import { mapESPNEventToMatch } from "@/services/espnMappers";
 import { mapOddsApiToMatch } from "@/services/oddsApiMappers";
 import { fetchBettingTrends, fetchMatchBettingTrend, fetchTeamBettingHistory } from "@/services/bettingTrendsService";
+import { runComprehensiveAnalysis } from "@/utils/predictions/factors/comprehensiveFactors";
 import { generateStatisticalEdgePrediction } from "@/utils/predictions/algorithms/statisticalEdge";
 import { generateValuePickPrediction } from "@/utils/predictions/algorithms/valuePickFinder";
 
@@ -55,5 +56,27 @@ describe("no generated data", () => {
     }], [], "NFL");
     expect(m.odds.homeWin).toBeCloseTo(1.6667, 4);
     expect(m.odds.awayWin).toBeCloseTo(2.3, 4);
+  });
+});
+
+describe("prediction factors", () => {
+  it("uses only home field and record when nothing else is known", () => {
+    const { factors, reasoning } = runComprehensiveAnalysis(mapESPNEventToMatch(event, "NFL")!);
+    const moved = factors.filter(f => f.impact !== 0).map(f => f.name);
+    expect(moved).toEqual(["Home Court", "Season Record"]);
+    expect(reasoning.join(" ")).not.toMatch(/coach|matchup historically|back-to-back|rest|streak|HOT/i);
+  });
+  it("names both records when one team is clearly better", () => {
+    const m = mapESPNEventToMatch(event, "NFL")!;
+    m.awayTeam.record = "2-11";
+    const record = runComprehensiveAnalysis(m).factors.find(f => f.name === "Season Record")!;
+    expect(record).toMatchObject({ favoredTeam: "home", impact: 4 });
+    expect(record.description).toContain("10-3");
+  });
+  it("uses real recent results when present", () => {
+    const m = mapESPNEventToMatch(event, "NFL")!;
+    m.homeTeam.recentForm = ["W", "W", "W", "W", "W"];
+    m.awayTeam.recentForm = ["L", "L", "L", "L", "L"];
+    expect(runComprehensiveAnalysis(m).factors.find(f => f.name === "Momentum")!.impact).toBeGreaterThan(0);
   });
 });

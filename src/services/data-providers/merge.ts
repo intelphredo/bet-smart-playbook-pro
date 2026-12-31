@@ -3,7 +3,6 @@
 import { ESPNGame } from "./espn";
 import { SportradarGame } from "./sportradar";
 import { OddsApiGame } from "./odds-api";
-import { MockGame } from "./mock";
 
 export interface UnifiedGame {
   id: string;
@@ -27,14 +26,12 @@ interface MergeInput {
   espnGames: ESPNGame[];
   sportradarGames: SportradarGame[];
   oddsApiGames: OddsApiGame[];
-  mockGames: MockGame[];
 }
 
 export function mergeGames({
   espnGames,
   sportradarGames,
   oddsApiGames,
-  mockGames,
 }: MergeInput): UnifiedGame[] {
   const now = new Date().toISOString();
   const merged: UnifiedGame[] = [];
@@ -83,24 +80,6 @@ export function mergeGames({
         source: "Sportradar",
         lastUpdated: now,
         score: game.score,
-      });
-    }
-  }
-
-  // Fallback to mock if no real data
-  if (merged.length === 0) {
-    for (const game of mockGames) {
-      merged.push({
-        id: game.id,
-        homeTeam: game.homeTeam,
-        awayTeam: game.awayTeam,
-        startTime: game.startTime,
-        status: game.status,
-        odds: game.odds,
-        injuries: game.injuries,
-        league: game.league,
-        source: "Mock",
-        lastUpdated: now,
       });
     }
   }

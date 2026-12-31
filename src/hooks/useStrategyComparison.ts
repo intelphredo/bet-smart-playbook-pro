@@ -1,3 +1,4 @@
+import { createKnownWinRates } from "@/utils/betting/knownWinRates";
 import { useQueries } from '@tanstack/react-query';
 import { getAlgorithmNameFromId } from '@/utils/predictions/algorithms';
 import { subDays, startOfDay, format, parseISO } from 'date-fns';
@@ -135,17 +136,7 @@ async function runBacktestForStrategy(
     matchPredictions.get(pred.match_id)!.push(pred);
   }
 
-  // Calculate algorithm stats for best_performer
-  const algorithmStats = new Map<string, { wins: number; total: number }>();
-  for (const pred of preds) {
-    const algId = pred.algorithm_id || 'unknown';
-    if (!algorithmStats.has(algId)) {
-      algorithmStats.set(algId, { wins: 0, total: 0 });
-    }
-    const stats = algorithmStats.get(algId)!;
-    stats.total++;
-    if (pred.status === 'won') stats.wins++;
-  }
+  const winRatesAt = createKnownWinRates(preds);
 
   // Simulate
   let bankroll = startingBankroll;
@@ -164,6 +155,7 @@ async function runBacktestForStrategy(
     .sort((a, b) => new Date(a[1][0].predicted_at).getTime() - new Date(b[1][0].predicted_at).getTime());
 
   for (const [, matchPreds] of sortedMatches) {
+    const algorithmStats = winRatesAt(new Date(matchPreds[0].predicted_at).getTime());
     let selectedPred: typeof preds[0] | null = null;
     let algorithmsAgreed = 0;
 
@@ -353,9 +345,7 @@ async function runBacktestForStrategy(
     betHistory,
     filtersApplied: {
       homeAwayFilter: 'all',
-      sharpMoneyAlignment: false,
       excludeBackToBack: false,
-      conferenceGamesOnly: false,
       minAlgorithmsAgreeing: 1,
       skippedByFilters: 0,
     },

@@ -58,8 +58,7 @@ function generateQuickFactors(
   const prediction = match.prediction;
   const homeTeam = match.homeTeam?.name || 'Home';
   const awayTeam = match.awayTeam?.name || 'Away';
-  const predictedWinner = prediction?.recommended?.includes(homeTeam) ? 'home' : 'away';
-  const confidence = prediction?.confidence || 50;
+  const predictedWinner = prediction?.recommended === 'home' ? 'home' : 'away';
 
   // Home Court Advantage
   if (predictedWinner === 'home') {
@@ -104,42 +103,7 @@ function generateQuickFactors(
         shortDesc: 'No key injuries'
       });
     }
-  } else {
-    // Fallback when no real data
-    if (confidence < 60) {
-      factors.push({
-        name: 'Injuries',
-        icon: Users,
-        impact: 'negative',
-        shortDesc: 'Possible concerns'
-      });
-    }
   }
-
-  // Confidence-based momentum indicator
-  if (confidence >= 70) {
-    factors.push({
-      name: 'Momentum',
-      icon: TrendingUp,
-      impact: 'positive',
-      shortDesc: 'Strong recent form'
-    });
-  } else if (confidence < 55) {
-    factors.push({
-      name: 'Momentum',
-      icon: TrendingUp,
-      impact: 'neutral',
-      shortDesc: 'Mixed form'
-    });
-  }
-
-  // H2H factor
-  factors.push({
-    name: 'H2H History',
-    icon: Target,
-    impact: confidence >= 65 ? 'positive' : 'neutral',
-    shortDesc: confidence >= 65 ? 'Favorable matchup' : 'Even history'
-  });
 
   return factors.slice(0, 4); // Max 4 factors
 }

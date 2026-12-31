@@ -67,6 +67,6 @@ export function attachRealOdds(matches: Match[], listings: Match[]): Match[] {
   return matches.map(match => {
     const found = listings.filter(l => isSameListing(match, l));
     if (found.length !== 1 || !found[0].liveOdds?.length) return match;
-    return { ...match, odds: found[0].odds, liveOdds: found[0].liveOdds };
+    return { ...match, odds: found[0].odds, liveOdds: found[0].liveOdds, oddsEventId: found[0].id };
   });
 }

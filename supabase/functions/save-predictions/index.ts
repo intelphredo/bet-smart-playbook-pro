@@ -219,10 +219,6 @@ function generateStatisticalEdgePrediction(
     adjustedHomeProb += (homeWinPct - awayWinPct) * 0.1;
   }
   
-  // 3. Situational adjustment (simulated - in production would check rest days, travel, etc.)
-  const situationalBonus = Math.random() * 0.02 - 0.01; // -1% to +1%
-  adjustedHomeProb += situationalBonus;
-
   const recommended = adjustedHomeProb >= 0.5 ? "home" : "away";
   const rawConfidence = recommended === "home" ? adjustedHomeProb : (1 - adjustedHomeProb);
   const confidence = Math.min(85, Math.max(50, Math.round(rawConfidence * 100)));
@@ -368,8 +364,10 @@ Deno.serve(async (req) => {
 
       // Get odds if available
       const odds = competition.odds?.[0];
-      const homeOdds = odds?.homeTeamOdds?.moneyLine || -110;
-      const awayOdds = odds?.awayTeamOdds?.moneyLine || -110;
+      const hasMoneyline = Boolean(odds?.homeTeamOdds?.moneyLine && odds?.awayTeamOdds?.moneyLine);
+      // Without a posted price, treat the market as even so only the records decide
+      const homeOdds = hasMoneyline ? odds!.homeTeamOdds!.moneyLine! : -110;
+      const awayOdds = hasMoneyline ? odds!.awayTeamOdds!.moneyLine! : -110;
       
       // Get records if available
       const homeRecord = homeTeam.records?.[0]?.summary;
@@ -395,6 +393,8 @@ Deno.serve(async (req) => {
             );
             break;
           case ALGORITHM_IDS.VALUE_PICK_FINDER:
+            // Value is a comparison with the price, so there is no pick without one
+            if (!hasMoneyline) continue;
             prediction = generateValuePickPrediction(
               homeTeamName, awayTeamName, homeOdds, awayOdds, league
             );

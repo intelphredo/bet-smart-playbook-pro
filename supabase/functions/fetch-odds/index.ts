@@ -71,11 +71,11 @@ Deno.serve(async (req) => {
 
     const url = new URL(req.url);
     const league = url.searchParams.get("league") || "ALL";
-    const markets = url.searchParams.get("markets") || "h2h,spreads,totals";
-    const regions = url.searchParams.get("regions") || "us";
-    const bookmakers = url.searchParams.get("bookmakers") || DEFAULT_BOOKMAKERS;
+    // Fixed here, not read from the URL: callers must not be able to raise the credit cost
+    const markets = "h2h,spreads,totals";
+    const bookmakers = DEFAULT_BOOKMAKERS;
 
-    const cacheKey = [league, markets, regions, bookmakers].join("|");
+    const cacheKey = league;
     const cached = cache.get(cacheKey);
     if (cached && Date.now() - cached.at < CACHE_TTL_MS) {
       return new Response(cached.body, { headers: { ...corsHeaders, "Content-Type": "application/json" } });
@@ -96,7 +96,7 @@ Deno.serve(async (req) => {
 
     const results = await Promise.allSettled(
       sportsToFetch.map(async ([leagueName, sportKey]) => {
-        const oddsUrl = `${ODDS_API_BASE_URL}/sports/${sportKey}/odds?apiKey=${apiKey}&regions=${regions}&markets=${markets}&bookmakers=${bookmakers}&oddsFormat=american`;
+        const oddsUrl = `${ODDS_API_BASE_URL}/sports/${sportKey}/odds?apiKey=${apiKey}&markets=${markets}&bookmakers=${bookmakers}&oddsFormat=american`;
         
         console.log(`Fetching: ${leagueName} (${sportKey})`);
         

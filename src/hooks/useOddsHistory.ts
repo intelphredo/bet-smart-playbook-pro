@@ -42,7 +42,7 @@ export function useOddsHistory(match: Match, enabled: boolean = false) {
       const { data, error } = await supabase
         .from("odds_history")
         .select("*")
-        .eq("match_id", match.id)
+        .eq("match_id", match.oddsEventId ?? match.id)
         .eq("market_type", "moneyline")
         .order("recorded_at", { ascending: true })
         .limit(100)
@@ -79,7 +79,7 @@ export function useOddsHistory(match: Match, enabled: boolean = false) {
     } finally {
       setIsLoading(false);
     }
-  }, [match.id, enabled]);
+  }, [match.id, match.oddsEventId, enabled]);
 
   useEffect(() => {
     if (enabled) {
@@ -99,7 +99,7 @@ export function useOddsHistory(match: Match, enabled: boolean = false) {
     hasFetchedRef.current = false;
     setHistory([]);
     setHasRealData(false);
-  }, [match.id]);
+  }, [match.id, match.oddsEventId]);
 
   // Only recorded history is charted. No history yet means an empty chart.
   const getChartData = useCallback(

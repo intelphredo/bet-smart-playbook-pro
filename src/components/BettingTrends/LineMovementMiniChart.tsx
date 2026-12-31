@@ -1,4 +1,3 @@
-import { useMemo } from 'react';
 import { BettingTrend } from '@/types/bettingTrends';
 
 interface LineMovementMiniChartProps {
@@ -8,23 +7,8 @@ interface LineMovementMiniChartProps {
 }
 
 export function LineMovementMiniChart({ trend, width = 120, height = 32 }: LineMovementMiniChartProps) {
-  // Generate synthetic line movement path from open → current
-  const points = useMemo(() => {
-    const open = trend.lineMovement.openSpread;
-    const current = trend.lineMovement.currentSpread;
-    const steps = 8;
-    const pts: number[] = [open];
-    
-    for (let i = 1; i < steps; i++) {
-      const progress = i / steps;
-      const base = open + (current - open) * progress;
-      // Add some realistic noise
-      const noise = (Math.sin(i * 2.7 + open) * 0.3) + (Math.cos(i * 1.3) * 0.2);
-      pts.push(base + noise);
-    }
-    pts.push(current);
-    return pts;
-  }, [trend.lineMovement.openSpread, trend.lineMovement.currentSpread]);
+  // Only the opening and current numbers are known, so draw just those two points
+  const points = [trend.lineMovement.openSpread, trend.lineMovement.currentSpread];
 
   const min = Math.min(...points);
   const max = Math.max(...points);

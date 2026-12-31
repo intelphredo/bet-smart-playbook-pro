@@ -63,43 +63,11 @@ function getWeatherIcon(condition: string): string {
   return icons[condition] || '🌤️';
 }
 
-function generateSimulatedWeather(lat: number, lon: number) {
-  const now = new Date();
-  const month = now.getMonth();
-  const isWinter = month >= 11 || month <= 2;
-  const isSummer = month >= 5 && month <= 8;
-  const latFactor = Math.abs(lat - 35) / 20;
-  let baseTemp = isSummer ? 78 : isWinter ? 42 : 60;
-  baseTemp -= latFactor * (isWinter ? 15 : 8);
-  const seed = (lat * 1000 + lon * 100) % 100;
-  const variance = ((seed % 20) - 10);
-  const temperature = Math.round(baseTemp + variance);
-  let condition = 'clear';
-  let playable = true;
-  if (seed < 15) { condition = isWinter && temperature < 35 ? 'snow' : 'rain'; playable = seed > 10; }
-  else if (seed < 30) { condition = 'clouds'; }
-  else if (seed > 85) { condition = 'wind'; }
-  const windSpeed = 5 + (seed % 20);
-  const response: WeatherResponse = {
-    temperature, temperatureCelsius: Math.round((temperature - 32) * 5/9),
-    feelsLike: temperature - (windSpeed > 15 ? 5 : 0), condition, conditionDescription: condition,
-    humidity: 40 + (seed % 40), windSpeed,
-    windDirection: ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][seed % 8],
-    windGust: windSpeed > 15 ? windSpeed + 10 : null,
-    precipitation: condition === 'rain' || condition === 'snow' ? 0.1 + (seed % 5) / 10 : 0,
-    visibility: condition === 'rain' || condition === 'snow' ? 5 : 10,
-    uvIndex: isSummer ? 6 + (seed % 4) : 2 + (seed % 3),
-    pressure: 1010 + (seed % 20), isOutdoorPlayable: playable,
-    icon: getWeatherIcon(condition), cached: false,
-  };
-  const dbRecord = {
-    temperature, temperature_celsius: response.temperatureCelsius, feels_like: response.feelsLike,
-    condition, condition_description: condition, humidity: response.humidity,
-    wind_speed: windSpeed, wind_direction: response.windDirection, wind_gust: response.windGust,
-    precipitation: response.precipitation, visibility: response.visibility,
-    uv_index: response.uvIndex, pressure: response.pressure, is_outdoor_playable: playable,
-  };
-  return { response, dbRecord };
+function weatherUnavailable(): Response {
+  return new Response(JSON.stringify({ error: 'Weather is unavailable' }), {
+    status: 503,
+    headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+  });
 }
 
 Deno.serve(async (req) => {
@@ -170,14 +138,8 @@ Deno.serve(async (req) => {
     }
 
     if (!openWeatherApiKey) {
-      console.log('No API key, generating simulated weather');
-      const simulated = generateSimulatedWeather(latitude, longitude);
-      await supabase.from('weather_cache').insert({
-        venue_key: cacheKey, latitude, longitude, ...simulated.dbRecord,
-      });
-      return new Response(JSON.stringify({ ...simulated.response, cached: false, simulated: true }), {
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      });
+      console.error('OPENWEATHERMAP_API_KEY is not set');
+      return weatherUnavailable();
     }
 
     console.log(`Fetching weather for ${latitude}, ${longitude}`);
@@ -188,10 +150,7 @@ Deno.serve(async (req) => {
     if (!weatherRes.ok) {
       const errorText = await weatherRes.text();
       console.error('OpenWeatherMap API error:', errorText);
-      const simulated = generateSimulatedWeather(latitude, longitude);
-      return new Response(JSON.stringify({ ...simulated.response, cached: false, simulated: true }), {
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      });
+      return weatherUnavailable();
     }
 
     const weatherData = await weatherRes.json();

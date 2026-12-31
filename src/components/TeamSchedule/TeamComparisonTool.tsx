@@ -606,7 +606,7 @@ export const TeamComparisonTool: React.FC<TeamComparisonToolProps> = ({
                       ) : (
                         <Badge variant="outline" className="text-[10px] gap-1 ml-2">
                           <WifiOff className="h-3 w-3 text-muted-foreground" />
-                          Simulated
+                          No data
                         </Badge>
                       )}
                     </CardTitle>
@@ -798,7 +798,7 @@ export const TeamComparisonTool: React.FC<TeamComparisonToolProps> = ({
                     ) : (
                       <>
                         <WifiOff className="h-3 w-3" />
-                        <span>Simulated data (no historical matchups found in API)</span>
+                        <span>No past matchups found on ESPN</span>
                       </>
                     )}
                   </div>

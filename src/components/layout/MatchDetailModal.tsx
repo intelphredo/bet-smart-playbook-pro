@@ -770,7 +770,7 @@ const MatchDetailModal = ({ match, isOpen, onClose }: MatchDetailModalProps) => 
                   </div>
 
                   <p className="text-xs text-center text-muted-foreground">
-                    {h2hData.isLiveData ? "Data from ESPN" : "Simulated data"}
+                    {h2hData.isLiveData ? "Data from ESPN" : "No past matchups found on ESPN"}
                   </p>
                 </div>
               ) : (
