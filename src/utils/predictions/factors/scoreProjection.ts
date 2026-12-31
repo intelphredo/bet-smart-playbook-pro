@@ -35,12 +35,7 @@ export function projectScore(
   }) / 20) : 0;
   
   // Calculate projected score - fairly between teams
-  let rawScore = baseScore * (1 + offenseDefenseFactor + homeAdvantage);
-  
-  // Add some randomness - give both teams similar randomness
-  const randomSeed = Date.now() + (isHome ? 1 : 0);
-  const pseudoRandom = Math.sin(randomSeed) * 0.5 + 0.5; // Generate value between 0-1
-  rawScore *= (0.95 + (pseudoRandom * 0.1)); // +/- 5% randomness
+  const rawScore = baseScore * (1 + offenseDefenseFactor + homeAdvantage);
   
   // Round to appropriate precision based on league
   if (league === 'MLB' || league === 'NHL' || league === 'SOCCER') {

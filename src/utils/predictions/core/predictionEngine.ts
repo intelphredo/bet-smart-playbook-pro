@@ -1,3 +1,4 @@
+import { valueAtPrice } from "@/utils/betting/realOdds";
 /**
  * Enhanced Prediction Engine
  * 
@@ -110,26 +111,11 @@ export function generateAdvancedPrediction(
   // Calculate implied fair odds
   const impliedOdds = 1 / trueProbability;
   
-  // Get current bookmaker odds for the recommended outcome
-  const bookmakerOdds = recommended === 'home' 
-    ? (match.odds?.homeWin || 1.9) 
-    : (match.odds?.awayWin || 1.9);
-  
-  // Calculate Expected Value (EV)
-  const b = bookmakerOdds - 1;
-  const p = trueProbability;
-  const q = 1 - p;
-  const expectedValue = (p * b) - q;
-  const evPercentage = expectedValue * 100;
-  
-  // Calculate Kelly Criterion (using 1/4 Kelly for safety)
-  let kellyFraction = 0;
-  let kellyStakeUnits = 0;
-  if (expectedValue > 0) {
-    const fullKelly = ((b * p) - q) / b;
-    kellyFraction = Math.max(0, fullKelly * 0.25); // 1/4 Kelly
-    kellyStakeUnits = kellyFraction * 100;
-  }
+  // EV and stake size only exist when there is a real sportsbook price
+  const { expectedValue, evPercentage, kellyFraction, kellyStakeUnits } = valueAtPrice(
+    trueProbability,
+    recommended === 'home' ? match.odds?.homeWin : match.odds?.awayWin
+  );
   
   // Calculate team strength from analysis for score projection
   const homeStrengthScore = 50 + (analysis.totalImpact > 0 ? analysis.totalImpact * 0.5 : 0);
@@ -178,10 +164,10 @@ export function generateAdvancedPrediction(
     },
     trueProbability,
     impliedOdds: Math.round(impliedOdds * 100) / 100,
-    expectedValue: Math.round(expectedValue * 10000) / 10000,
-    evPercentage: Math.round(evPercentage * 100) / 100,
-    kellyFraction: Math.round(kellyFraction * 10000) / 10000,
-    kellyStakeUnits: Math.round(kellyStakeUnits * 100) / 100,
+    expectedValue,
+    evPercentage,
+    kellyFraction,
+    kellyStakeUnits,
     // Enhanced reasoning fields
     reasoning: oneLiner,
     detailedReasoning: reasoning.summary + ' ' + reasoning.keyFactors.slice(0, 2).join('. '),

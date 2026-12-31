@@ -96,6 +96,7 @@ function App() {
         client={queryClient}
         persistOptions={{
           persister,
+          buster: 'real-odds-1', // discard caches saved before generated odds were removed
           maxAge: 24 * 60 * 60 * 1000, // 24 hours
           dehydrateOptions: {
             shouldDehydrateQuery: (query) => {

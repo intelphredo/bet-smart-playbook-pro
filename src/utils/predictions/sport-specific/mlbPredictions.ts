@@ -1,4 +1,4 @@
-
+import { valueAtPrice } from "@/utils/betting/realOdds";
 import { League, Match } from "@/types/sports";
 import { HistoricalData, TeamRecord } from "../types";
 import { calculateWeightedRecentForm } from "../factors/momentum";
@@ -83,9 +83,6 @@ export function generateMLBPrediction(
   // Factor 5: Small MLB home field advantage (much smaller than before)
   confidence += 1.0; // Reduced from previous higher values
   
-  // Factor 6: Randomness factor - baseball has high variance
-  confidence += (Math.random() * 4) - 2; // Small random factor to prevent ties
-  
   // Determine recommended bet
   const homeTeamFavored = confidence >= 50;
   const recommended = homeTeamFavored ? "home" : "away";
@@ -96,31 +93,19 @@ export function generateMLBPrediction(
   // Calculate sharp betting metrics
   const trueProbability = confidence / 100;
   const impliedOdds = 1 / trueProbability;
-  const bookmakerOdds = recommended === 'home' ? match.odds.homeWin : match.odds.awayWin;
-  const b = bookmakerOdds - 1;
-  const p = trueProbability;
-  const q = 1 - p;
-  const expectedValue = (p * b) - q;
-  const evPercentage = expectedValue * 100;
-  let kellyFraction = 0;
-  let kellyStakeUnits = 0;
-  if (expectedValue > 0) {
-    const fullKelly = ((b * p) - q) / b;
-    kellyFraction = Math.max(0, fullKelly * 0.25);
-    kellyStakeUnits = kellyFraction * 100;
-  }
+  const { expectedValue, evPercentage, kellyFraction, kellyStakeUnits } = valueAtPrice(
+    trueProbability,
+    recommended === 'home' ? match.odds?.homeWin : match.odds?.awayWin
+  );
   
   // Project realistic baseball scores with no home team bias
   const baseRuns = 4.1; // Neutral average (not favoring home team)
   const homeRunFactor = homeRunDiff / 100;
   const awayRunFactor = awayRunDiff / 100;
   
-  const varianceFactor = 0.7; // baseball has high variance
-  const homeNoise = (Math.random() * varianceFactor * 2 - varianceFactor);
-  const awayNoise = (Math.random() * varianceFactor * 2 - varianceFactor);
   
-  const projectedHomeScore = Math.max(0, Math.round(baseRuns + homeRunFactor + homeNoise));
-  const projectedAwayScore = Math.max(0, Math.round(baseRuns + awayRunFactor + awayNoise));
+  const projectedHomeScore = Math.max(0, Math.round(baseRuns + homeRunFactor));
+  const projectedAwayScore = Math.max(0, Math.round(baseRuns + awayRunFactor));
   
   // Update match prediction with sharp metrics
   enhancedMatch.prediction = {

@@ -81,6 +81,12 @@ VITE_SUPABASE_PUBLISHABLE_KEY=your_supabase_anon_key
 - Live odds from major sportsbooks via The Odds API
 - MLB-specific data from MLB Stats API
 
+### ⚖️ Sharp Edges
+- Compares each sportsbook's moneyline, spread and total with Pinnacle's price after its margin is removed
+- Flags a price only when it is good under two margin-removal methods and the lines match exactly
+- Pregame only; quotes older than 15 minutes are ignored
+- Setup: deploy `fetch-odds` and set the `ODDS_API_KEY` secret. Optional secrets: `ODDS_BOOKMAKERS`, and `ODDS_LEAGUES` to limit which leagues "ALL" fetches
+
 ### 📈 Sharp Line Movements
 - Track significant line changes indicating professional betting action
 - Steam move detection across spreads, totals, and moneylines

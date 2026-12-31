@@ -40,7 +40,7 @@ function checkScenarioApplies(match: Match, scenario: BettingScenario): Detectio
   }
   
   // Check odds range (for moneyline scenarios)
-  if (criteria.oddsRange) {
+  if (criteria.oddsRange && match.odds?.homeWin > 1 && match.odds?.awayWin > 1) {
     const homeOdds = convertToAmericanOdds(match.odds.homeWin);
     const awayOdds = convertToAmericanOdds(match.odds.awayWin);
     

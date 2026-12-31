@@ -9,20 +9,12 @@ import { BetType } from "@/types/betting";
 import { Ticket, Target, TrendingUp } from "lucide-react";
 import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
+import { useOddsFormat } from "@/contexts/OddsFormatContext";
 
 interface PlaceBetCardProps {
   match: Match;
   league: League;
 }
-
-const formatOdds = (odds: number): string => {
-  if (!odds) return "N/A";
-  if (odds >= 2) {
-    const american = Math.round((odds - 1) * 100);
-    return american > 0 ? `+${american}` : `${american}`;
-  }
-  return odds > 0 ? `+${Math.round(odds)}` : `${Math.round(odds)}`;
-};
 
 const PlaceBetCard: React.FC<PlaceBetCardProps> = ({ match, league }) => {
   const [selectedBetType, setSelectedBetType] = useState<BetType>("moneyline");
@@ -32,10 +24,13 @@ const PlaceBetCard: React.FC<PlaceBetCardProps> = ({ match, league }) => {
 
   const matchTitle = `${match.homeTeam?.name || "Home"} vs ${match.awayTeam?.name || "Away"}`;
   const bestOdds = match.liveOdds?.[0] || {
-    homeWin: match.odds?.homeWin || 1.91,
-    awayWin: match.odds?.awayWin || 1.91,
+    homeWin: match.odds?.homeWin || 0,
+    awayWin: match.odds?.awayWin || 0,
     draw: match.odds?.draw,
   };
+  // No sportsbook price, nothing to add to a slip
+  if (!(bestOdds.homeWin > 1 && bestOdds.awayWin > 1)) return null;
+
   const spreadData = match.liveOdds?.[0]?.spread;
   const totalsData = match.liveOdds?.[0]?.totals;
 
@@ -206,7 +201,9 @@ interface BetOptionCardProps {
 const BetOptionCard: React.FC<BetOptionCardProps> = ({
   matchId, matchTitle, league, betType, selection, odds,
   teamName, leagueType, label, icon, isRecommended, confidence,
-}) => (
+}) => {
+  const { formatOdds } = useOddsFormat();
+  return (
   <div
     className={cn(
       "relative p-3 rounded-lg border transition-all",
@@ -250,6 +247,7 @@ const BetOptionCard: React.FC<BetOptionCardProps> = ({
       />
     </div>
   </div>
-);
+  );
+};
 
 export default PlaceBetCard;

@@ -9,6 +9,8 @@ import { useMatchVerification } from "./useMatchVerification";
 import { useMatchesByStatus } from "./useMatchesByStatus";
 import { getESPNDataStatus } from "@/services/espnApi";
 import { isSameGame, dedupeMatches } from "@/utils/teamMatching";
+import { attachRealOdds } from "@/utils/betting/realOdds";
+import { withoutSharpBook } from "@/utils/betting/sharpLine";
 
 interface UseSportsDataOptions {
   league?: League | "ALL";
@@ -99,10 +101,12 @@ export function useSportsData({
 
   // Fetch real odds from The Odds API
   const {
-    matches: oddsApiMatches,
+    matches: listedOdds,
     isLoading: isLoadingOdds,
     isError: isOddsError,
   } = useOddsApi(league);
+  // Pinnacle is only a reference price, so general screens never offer it as a book
+  const oddsApiMatches = useMemo(() => withoutSharpBook(listedOdds), [listedOdds]);
 
   // Debug logging only in development
   if (import.meta.env.DEV) {
@@ -147,7 +151,7 @@ export function useSportsData({
 
   // Combine ESPN/base matches with Odds API matches for better coverage
   const upcomingMatches = useMemo(() => {
-    let base = baseUpcomingMatches;
+    let base = attachRealOdds(baseUpcomingMatches, oddsApiMatches);
     if (dataSource === "ESPN" && league === "MLB") {
       base = base.filter(match => match.league === "MLB");
     }
@@ -160,7 +164,7 @@ export function useSportsData({
   }, [baseUpcomingMatches, oddsApiMatches, dataSource, league]);
 
   const liveMatches = useMemo(() => {
-    let base = baseLiveMatches;
+    let base = attachRealOdds(baseLiveMatches, oddsApiMatches);
     if (dataSource === "ESPN" && league === "MLB") {
       base = base.filter(match => match.league === "MLB");
     }
@@ -175,7 +179,7 @@ export function useSportsData({
   }, [baseLiveMatches, oddsApiMatches, dataSource, league]);
 
   const finishedMatches = useMemo(() => {
-    let base = baseFinishedMatches;
+    let base = attachRealOdds(baseFinishedMatches, oddsApiMatches);
     if (dataSource === "ESPN" && league === "MLB") {
       base = base.filter(match => match.league === "MLB");
     }
@@ -204,41 +208,10 @@ export function useSportsData({
   }, []);
 
   // Merge ESPN matches with Odds API data for real sportsbook odds
-  const matchesWithOdds = useMemo(() => {
-    if (!oddsApiMatches.length) return allMatches;
-    
-    return allMatches.map(match => {
-      // Skip matches without valid team data
-      if (!match?.homeTeam?.name || !match?.awayTeam?.name) {
-        return match;
-      }
-      
-      // Find matching odds data by team names
-      const oddsMatch = oddsApiMatches.find(om => {
-        if (!om?.homeTeam?.name || !om?.awayTeam?.name) return false;
-        
-        const matchHomeName = match.homeTeam.name.toLowerCase();
-        const matchAwayName = match.awayTeam.name.toLowerCase();
-        const omHomeName = om.homeTeam.name.toLowerCase();
-        const omAwayName = om.awayTeam.name.toLowerCase();
-        
-        const homeMatch = omHomeName.includes(matchHomeName.split(' ').pop() || '') ||
-                          matchHomeName.includes(omHomeName.split(' ').pop() || '');
-        const awayMatch = omAwayName.includes(matchAwayName.split(' ').pop() || '') ||
-                          matchAwayName.includes(omAwayName.split(' ').pop() || '');
-        return homeMatch && awayMatch;
-      });
-
-      if (oddsMatch && oddsMatch.liveOdds) {
-        return {
-          ...match,
-          liveOdds: oddsMatch.liveOdds,
-          odds: oddsMatch.odds,
-        };
-      }
-      return match;
-    });
-  }, [allMatches, oddsApiMatches]);
+  const matchesWithOdds = useMemo(
+    () => attachRealOdds(allMatches, oddsApiMatches),
+    [allMatches, oddsApiMatches]
+  );
 
   // Get ESPN data status for the DataSourceBadge
   const espnDataStatus = useMemo(() => {

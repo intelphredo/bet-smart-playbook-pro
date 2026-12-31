@@ -3,6 +3,7 @@ import { generateAdvancedPrediction } from "../core/predictionEngine";
 import { calculateWeatherImpact } from "../../smartScore/weatherFactors";
 import { calculateInjuryImpact } from "../../smartScore/injuryFactors";
 import { ALGORITHM_IDS } from "./index";
+import { hasRealOdds } from "@/utils/betting/realOdds";
 import { applyConfidenceCalibration } from "@/utils/modelCalibration/calibrationIntegration";
 
 /**
@@ -317,6 +318,7 @@ function buildWarningFlags(
 
 function analyzeWeatherConditions(match: Match): { score: number; factors: string[] } {
   const { weatherImpact, weatherFactors } = calculateWeatherImpact(match);
+  if (weatherFactors.length === 0) return { score: 50, factors: [] }; // no weather data
   const factors: string[] = [];
   
   // Enhanced weather analysis by sport
@@ -396,211 +398,41 @@ function analyzeInjuryImpact(match: Match): { score: number; keyPlayers: string[
   return { score: Math.max(0, Math.min(100, score)), keyPlayers };
 }
 
+/**
+ * Rest, travel and schedule spots need a schedule feed that isn't connected yet,
+ * so they stay neutral. Only facts present on the match may move the number.
+ */
 function analyzeSituationalSpots(match: Match): SituationalFactors & { adjustment: number; reasons: string[] } {
-  // Generate consistent situational data based on match ID
-  const seed = match.id.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
-  const rand = (offset: number) => ((seed + offset) % 100) / 100;
-  
   const reasons: string[] = [];
-  
-  const restDaysHome = Math.floor(rand(1) * 4) + 1; // 1-4 days
-  const restDaysAway = Math.floor(rand(2) * 4) + 1;
-  const backToBackHome = rand(3) < 0.15;
-  const backToBackAway = rand(4) < 0.15;
-  
-  const travelOptions: Array<'short' | 'medium' | 'long' | 'cross-country'> = 
-    ['short', 'medium', 'long', 'cross-country'];
-  const travelDistanceAway = travelOptions[Math.floor(rand(5) * 4)];
-  
-  const scheduleOptions: Array<'trap' | 'lookahead' | 'letdown' | 'revenge' | 'neutral'> = 
-    ['trap', 'lookahead', 'letdown', 'revenge', 'neutral'];
-  const scheduleSpot = scheduleOptions[Math.floor(rand(6) * 5)];
-  
-  const timeZoneShift = Math.floor(rand(7) * 4); // 0-3 time zones
-  
-  // Calculate adjustment - BALANCED for home/away
   let adjustment = 0;
-  
-  // Rest advantage (reduced weight - was 2 per day, now 1)
-  const restDiff = restDaysHome - restDaysAway;
-  if (restDiff > 0) {
-    adjustment += restDiff * 1;
-    reasons.push(`Home has ${restDiff} more rest days (+${restDiff})`);
-  } else if (restDiff < 0) {
-    adjustment += restDiff * 1; // Negative = away advantage
-    reasons.push(`Away has ${-restDiff} more rest days (${restDiff})`);
-  }
-  
-  // Back-to-back penalties (now symmetric)
-  if (backToBackHome && !backToBackAway) {
-    adjustment -= 4;
-    reasons.push('Home on back-to-back (-4)');
-  }
-  if (backToBackAway && !backToBackHome) {
-    adjustment += 4;
-    reasons.push('Away on back-to-back (+4)');
-  }
-  if (backToBackHome && backToBackAway) {
-    reasons.push('Both teams on back-to-back (neutral)');
-  }
-  
-  // Travel fatigue (reduced - was +4/+2, now +2/+1)
-  if (travelDistanceAway === 'cross-country') {
-    adjustment += 2;
-    reasons.push('Away cross-country travel (+2)');
-  } else if (travelDistanceAway === 'long') {
-    adjustment += 1;
-    reasons.push('Away long travel (+1)');
-  } else if (travelDistanceAway === 'short') {
-    // Short travel can actually favor road teams - they're comfortable
-    adjustment -= 1;
-    reasons.push('Away short travel, road-ready (-1)');
-  }
-  
-  // Schedule spots - NOW MORE BALANCED
-  switch (scheduleSpot) {
-    case 'trap':
-      adjustment -= 4; // Home team might overlook opponent
-      reasons.push('Trap game for home team (-4)');
-      break;
-    case 'lookahead':
-      adjustment -= 5; // Focus on next big game
-      reasons.push('Home looking ahead to bigger game (-5)');
-      break;
-    case 'letdown':
-      adjustment -= 6; // After a big win - bigger penalty
-      reasons.push('Letdown spot for home after big win (-6)');
-      break;
-    case 'revenge':
-      // Could favor either team based on who lost last time
-      if (rand(20) > 0.5) {
-        adjustment += 3;
-        reasons.push('Home revenge game (+3)');
-      } else {
-        adjustment -= 3;
-        reasons.push('Away revenge game (-3)');
-      }
-      break;
-  }
-  
-  // Time zone shift (reduced from +2 to +1)
-  if (timeZoneShift >= 2) {
-    adjustment += 1;
-    reasons.push(`Away crossing ${timeZoneShift} time zones (+1)`);
-  }
-  
-  // NEW: Road warrior factor - some away teams thrive on the road
-  const roadWarriorFactor = rand(30);
-  if (roadWarriorFactor > 0.75) {
-    adjustment -= 4;
-    reasons.push('Away team is a road warrior (-4)');
-  }
-  
-  // NEW: Home struggles factor - some home teams underperform at home
-  const homeStruggleFactor = rand(31);
-  if (homeStruggleFactor > 0.80) {
+
+  if (hasRealOdds(match.odds) && match.odds.awayWin < match.odds.homeWin) {
     adjustment -= 3;
-    reasons.push('Home team struggles at home (-3)');
+    reasons.push('Road favorite in the betting market (-3)');
   }
-  
-  // NEW: Road favorite boost - when away team is favored, they often cover
-  if (match.odds && match.odds.awayWin < match.odds.homeWin) {
-    adjustment -= 3;
-    reasons.push('Road favorite tends to perform (-3)');
-  }
-  
+
   return {
-    restDaysHome,
-    restDaysAway,
-    backToBackHome,
-    backToBackAway,
-    travelDistanceAway,
-    scheduleSpot,
-    timeZoneShift,
+    restDaysHome: 0,
+    restDaysAway: 0,
+    backToBackHome: false,
+    backToBackAway: false,
+    travelDistanceAway: 'medium',
+    scheduleSpot: 'neutral',
+    timeZoneShift: 0,
     adjustment,
     reasons
   };
 }
 
-function analyzeMatchupAdvantages(match: Match): MatchupAdvantages & { adjustment: number; reasons: string[] } {
-  const seed = match.id.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
-  const rand = (offset: number) => ((seed + offset) % 100) / 100;
-  
-  const reasons: string[] = [];
-  
-  // Pace advantage: can favor EITHER team (-10 to +10)
-  const paceAdvantage = Math.floor(rand(10) * 21) - 10;
-  
-  // Style clash detection
-  const styleClash = rand(11) < 0.3;
-  
-  // Historical head-to-head - can favor EITHER team
-  const historicalEdge = Math.floor(rand(12) * 21) - 10;
-  
-  // Strength of schedule for BOTH teams
-  const homeSOS = Math.floor(rand(13) * 100);
-  const awaySOS = Math.floor(rand(14) * 100);
-  const strengthOfSchedule = homeSOS; // Keep for interface compatibility
-  
-  let adjustment = 0;
-  
-  // Pace advantage - now properly bidirectional
-  if (match.league === 'NBA' || match.league === 'NCAAB') {
-    if (paceAdvantage > 3) {
-      adjustment += paceAdvantage * 0.4;
-      reasons.push(`Home pace advantage (+${(paceAdvantage * 0.4).toFixed(1)})`);
-    } else if (paceAdvantage < -3) {
-      adjustment += paceAdvantage * 0.4; // Negative = away advantage
-      reasons.push(`Away pace advantage (${(paceAdvantage * 0.4).toFixed(1)})`);
-    }
-  }
-  
-  // Style clash creates variance - reduces confidence for both
-  if (styleClash) {
-    adjustment -= 2;
-    reasons.push('Style clash reduces predictability (-2)');
-  }
-  
-  // Historical edge - truly bidirectional
-  if (historicalEdge > 2) {
-    adjustment += historicalEdge * 0.25;
-    reasons.push(`Home owns H2H series (+${(historicalEdge * 0.25).toFixed(1)})`);
-  } else if (historicalEdge < -2) {
-    adjustment += historicalEdge * 0.25; // Negative favors away
-    reasons.push(`Away owns H2H series (${(historicalEdge * 0.25).toFixed(1)})`);
-  }
-  
-  // SOS comparison - compare BOTH teams' schedules
-  const sosDiff = homeSOS - awaySOS;
-  if (sosDiff > 20) {
-    adjustment += 2;
-    reasons.push('Home has tougher schedule, battle-tested (+2)');
-  } else if (sosDiff < -20) {
-    adjustment -= 2;
-    reasons.push('Away has tougher schedule, battle-tested (-2)');
-  }
-  
-  // NEW: Elite road team detection
-  const eliteRoadTeam = rand(40) > 0.85;
-  if (eliteRoadTeam) {
-    adjustment -= 5;
-    reasons.push('Away is elite road team (-5)');
-  }
-  
-  // NEW: Home court depreciation - some venues aren't intimidating
-  const weakHomeVenue = rand(41) > 0.88;
-  if (weakHomeVenue) {
-    adjustment -= 3;
-    reasons.push('Home venue lacks atmosphere (-3)');
-  }
-  
+/** Pace, head-to-head and schedule strength need a stats feed; neutral until connected. */
+function analyzeMatchupAdvantages(_match: Match): MatchupAdvantages & { adjustment: number; reasons: string[] } {
   return {
-    paceAdvantage,
-    styleClash,
-    historicalEdge,
-    strengthOfSchedule,
-    adjustment,
-    reasons
+    paceAdvantage: 0,
+    styleClash: false,
+    historicalEdge: 0,
+    strengthOfSchedule: 50,
+    adjustment: 0,
+    reasons: []
   };
 }
 
@@ -640,10 +472,13 @@ function calculateExpectedValueEdge(
   confidence: number,
   odds: { homeWin: number; awayWin: number; draw?: number },
   recommended: 'home' | 'away' | 'draw'
-): { ev: number; evPercentage: number; trueProbability: number } {
+): { ev?: number; evPercentage?: number; trueProbability: number } {
   // Convert confidence to true probability
   const trueProbability = confidence / 100;
   
+  // Without a real price there is no expected value to report
+  if (!hasRealOdds(odds)) return { trueProbability };
+
   // Get the odds for our pick
   let pickOdds: number;
   switch (recommended) {

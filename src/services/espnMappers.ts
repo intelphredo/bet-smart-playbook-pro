@@ -48,7 +48,7 @@ export interface ESPNResponse {
   events: ESPNEvent[];
 }
 
-export const mapESPNEventToMatch = (event: ESPNEvent, league: League): Match => {
+export const mapESPNEventToMatch = (event: ESPNEvent, league: League): Match | null => {
   try {
     const competition = event.competitions[0];
     
@@ -66,9 +66,9 @@ export const mapESPNEventToMatch = (event: ESPNEvent, league: League): Match => 
     const homeRecord = homeCompetitor.records?.find(r => r.type === "total")?.summary || "";
     const awayRecord = awayCompetitor.records?.find(r => r.type === "total")?.summary || "";
     
-    // Generate simulated recent form based on record
-    const homeRecentForm = generateRecentForm(homeRecord);
-    const awayRecentForm = generateRecentForm(awayRecord);
+    // The scoreboard feed has no game-by-game form, so leave it empty rather than guess
+    const homeRecentForm: string[] = [];
+    const awayRecentForm: string[] = [];
     
     const homeTeam: Team = {
       id: homeCompetitor.team.id,
@@ -137,24 +137,13 @@ export const mapESPNEventToMatch = (event: ESPNEvent, league: League): Match => 
       status = isFutureGame ? "scheduled" : "finished";
     }
     
-    // Create balanced odds based on simulated team strength
+    // Strength comes from the team's record only
     const homeStrength = calculateTeamStrength(homeRecord, homeRecentForm);
     const awayStrength = calculateTeamStrength(awayRecord, awayRecentForm);
-    const strengthDiff = homeStrength - awayStrength;
-    
-    // Generate odds that can favor either team based on strength difference
-    const oddsAdjustment = Math.min(Math.max(strengthDiff / 10, -0.6), 0.6);
-    
-    // Base odds - no longer always favoring home team
-    const baseHomeOdds = 1.9 - oddsAdjustment; 
-    const baseAwayOdds = 1.9 + oddsAdjustment;
-    const baseDrawOdds = league === "SOCCER" ? 3.0 : undefined;
-  
-    const odds = {
-      homeWin: baseHomeOdds,
-      awayWin: baseAwayOdds,
-      ...(league === "SOCCER" && { draw: baseDrawOdds })
-    };
+
+    // ESPN's scoreboard has no sportsbook prices. 0 means "no odds available";
+    // real prices are attached later from the odds feed (see attachRealOdds).
+    const odds = { homeWin: 0, awayWin: 0 };
     
     // Handle score values safely - supports string, number, undefined, null
     const parseScoreMaybe = (scoreValue: string | number | undefined | null): number | null => {
@@ -259,11 +248,9 @@ export const mapESPNEventToMatch = (event: ESPNEvent, league: League): Match => 
     const confidence = 50 + Math.min(25, strengthDifference * 3); // 50-75 range based on strength diff
     
     // Create more realistic projectedScore based on team strength
-    const projectedHome = score ? score.home + (Math.random() > 0.6 ? 1 : 0) : Math.floor(getExpectedScore(league, homeStrength / 10));
-    const projectedAway = score ? score.away + (Math.random() > 0.6 ? 1 : 0) : Math.floor(getExpectedScore(league, awayStrength / 10));
+    const projectedHome = score ? score.home : Math.floor(getExpectedScore(league, homeStrength / 10));
+    const projectedAway = score ? score.away : Math.floor(getExpectedScore(league, awayStrength / 10));
     
-    // Create multiple sportsbooks with varied odds
-    const liveOdds = generateDiverseSportsbookOdds(baseHomeOdds, baseAwayOdds, baseDrawOdds);
     
     return {
       id: event.id,
@@ -282,66 +269,29 @@ export const mapESPNEventToMatch = (event: ESPNEvent, league: League): Match => 
       },
       status,
       score,
-      liveOdds
+      liveOdds: []
     };
   } catch (error) {
     logger.error("Error mapping ESPN event: " + String(error));
-    // Return a basic mock match as fallback
-    return createFallbackMatch(league);
+    // Skip games we can't read instead of inventing one
+    return null;
   }
 };
-
-// Create multiple sportsbooks with varied odds
-function generateDiverseSportsbookOdds(baseHomeOdds: number, baseAwayOdds: number, baseDrawOdds?: number) {
-  const bookmakers = [
-    { id: "draftkings", name: "DraftKings", logo: SPORTSBOOK_LOGOS.draftkings },
-    { id: "fanduel", name: "FanDuel", logo: SPORTSBOOK_LOGOS.fanduel },
-    { id: "betmgm", name: "BetMGM", logo: SPORTSBOOK_LOGOS.betmgm },
-    { id: "caesars", name: "Caesars", logo: SPORTSBOOK_LOGOS.caesars }
-  ];
-  
-  // Generate different timestamps for odds movements
-  const now = Date.now();
-  const twoHoursAgo = now - (2 * 60 * 60 * 1000);
-  
-  return bookmakers.map((book, i) => {
-    // Create varying odds between sportsbooks
-    const homeVariance = (Math.random() * 0.3) - 0.15;
-    const awayVariance = (Math.random() * 0.3) - 0.15;
-    const drawVariance = baseDrawOdds ? (Math.random() * 0.4) - 0.2 : undefined;
-    
-    // Time variance for different update times
-    const timeVariance = Math.floor(Math.random() * (now - twoHoursAgo)) + twoHoursAgo;
-    
-    return {
-      sportsbook: {
-        id: book.id,
-        name: book.name,
-        logo: book.logo,
-        isAvailable: true
-      },
-      homeWin: baseHomeOdds + homeVariance,
-      awayWin: baseAwayOdds + awayVariance,
-      draw: baseDrawOdds ? baseDrawOdds + (drawVariance || 0) : undefined,
-      updatedAt: new Date(timeVariance).toISOString()
-    };
-  });
-}
 
 // Get expected score based on league and team strength
 function getExpectedScore(league: League, strength: number): number {
   switch(league) {
     case "NFL": 
     case "NCAAF":
-      return 20 + (strength * 1.2) + ((Math.random() * 14) - 7);
+      return 20 + (strength * 1.2);
     case "NBA": 
     case "NCAAB":
     case "WNBA":
-      return 65 + (strength * 2) + ((Math.random() * 20) - 10);
+      return 65 + (strength * 2);
     case "MLB": 
-      return 3.5 + (strength * 0.4) + ((Math.random() * 3) - 1.5);
+      return 3.5 + (strength * 0.4);
     case "NHL": 
-      return 2.5 + (strength * 0.3) + ((Math.random() * 2) - 1);
+      return 2.5 + (strength * 0.3);
     case "SOCCER": 
     case "EPL":
     case "LA_LIGA":
@@ -350,7 +300,7 @@ function getExpectedScore(league: League, strength: number): number {
     case "LIGUE_1":
     case "MLS":
     case "CHAMPIONS_LEAGUE":
-      return 1 + (strength * 0.2) + ((Math.random() * 2) - 1);
+      return 1 + (strength * 0.2);
     default:
       return 5 + strength;
   }
@@ -381,94 +331,6 @@ function calculateTeamStrength(record: string, recentForm: string[]): number {
     strength += formImpact;
   }
   
-  // Add randomness factor to create more variety
-  strength += (Math.random() * 2) - 1; // -1 to +1 random factor
-  
   // Constrain to reasonable bounds
   return Math.max(1, Math.min(10, strength));
 }
-
-// Generate realistic recent form based on record
-function generateRecentForm(record: string): string[] {
-  const form: string[] = [];
-  
-  // Default 50% win rate if no record
-  let winRate = 0.5;
-  
-  // Parse record if available
-  if (record) {
-    const parts = record.split('-');
-    if (parts.length === 2) {
-      const wins = parseInt(parts[0], 10) || 0;
-      const losses = parseInt(parts[1], 10) || 0;
-      if (wins + losses > 0) {
-        winRate = wins / (wins + losses);
-      }
-    }
-  }
-  
-  // Generate 5 recent results with some randomness but based on win rate
-  for (let i = 0; i < 5; i++) {
-    // Teams with high win rates still sometimes lose, and vice versa
-    const adjustedWinRate = (winRate * 0.7) + 0.15; // Adjust toward center (0.15-0.85)
-    const isWin = Math.random() < adjustedWinRate;
-    form.push(isWin ? 'W' : 'L');
-  }
-  
-  // Add streakiness - teams often have runs of wins or losses
-  if (form.length >= 4 && Math.random() > 0.5) {
-    // 50% chance of a streak in recent games
-    const streakValue = Math.random() > 0.5 ? 'W' : 'L';
-    const streakStart = Math.floor(Math.random() * 3); // Start streak at index 0, 1, or 2
-    form[streakStart] = streakValue;
-    form[streakStart + 1] = streakValue;
-    form[streakStart + 2] = streakValue;
-  }
-  
-  return form;
-}
-
-// Create a fallback match when mapping fails
-const createFallbackMatch = (league: League): Match => {
-  const id = `fallback-${league}-${Date.now()}`;
-  const now = new Date();
-  
-  const homeTeam: Team = {
-    id: "home-team",
-    name: `${league} Home Team`,
-    shortName: "HOME",
-    logo: getTeamLogoUrl("Home Team", league),
-    record: "0-0",
-  };
-
-  const awayTeam: Team = {
-    id: "away-team",
-    name: `${league} Away Team`,
-    shortName: "AWAY",
-    logo: getTeamLogoUrl("Away Team", league),
-    record: "0-0",
-  };
-  
-  return {
-    id,
-    league,
-    homeTeam,
-    awayTeam,
-    startTime: now.toISOString(),
-    status: "scheduled",
-    odds: {
-      homeWin: 1.9,
-      awayWin: 2.1,
-      ...(league === "SOCCER" && { draw: 3.0 })
-    },
-    prediction: {
-      recommended: "home",
-      confidence: 60,
-      projectedScore: {
-        home: 2,
-        away: 1,
-      },
-    },
-    liveOdds: []
-  };
-};

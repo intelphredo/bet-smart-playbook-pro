@@ -9,6 +9,20 @@ const corsHeaders = {
 
 const ODDS_API_BASE_URL = "https://api.the-odds-api.com/v4";
 
+// Pinnacle is the sharp reference; the rest are books to bet at. Up to 10 books cost the
+// same as one region. Caesars (williamhill_us) and Fanatics need a paid Odds API plan:
+// add them with the ODDS_BOOKMAKERS secret.
+const DEFAULT_BOOKMAKERS = Deno.env.get("ODDS_BOOKMAKERS") ||
+  "pinnacle,fanduel,draftkings,betmgm,betrivers,espnbet";
+
+// Optional: limit what "ALL" fetches, e.g. ODDS_LEAGUES="NFL,NBA,NHL". Each league
+// costs up to 3 credits per refresh.
+const ALL_LEAGUES = (Deno.env.get("ODDS_LEAGUES") || "").split(",").map((l) => l.trim()).filter(Boolean);
+
+// Visitors share one upstream call for a few minutes instead of each spending credits
+const CACHE_TTL_MS = 5 * 60 * 1000;
+const cache = new Map<string, { at: number; body: string }>();
+
 const SPORT_KEYS: Record<string, string> = {
   NFL: "americanfootball_nfl",
   NCAAF: "americanfootball_ncaaf",
@@ -59,12 +73,18 @@ Deno.serve(async (req) => {
     const league = url.searchParams.get("league") || "ALL";
     const markets = url.searchParams.get("markets") || "h2h,spreads,totals";
     const regions = url.searchParams.get("regions") || "us";
-    const bookmakers = url.searchParams.get("bookmakers") || "fanduel,draftkings,betmgm,caesars,pointsbetus,betrivers,williamhill_us,unibet_us";
+    const bookmakers = url.searchParams.get("bookmakers") || DEFAULT_BOOKMAKERS;
+
+    const cacheKey = [league, markets, regions, bookmakers].join("|");
+    const cached = cache.get(cacheKey);
+    if (cached && Date.now() - cached.at < CACHE_TTL_MS) {
+      return new Response(cached.body, { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    }
 
     console.log(`Fetching odds for league: ${league}`);
 
     const sportsToFetch = league === "ALL" 
-      ? Object.entries(SPORT_KEYS)
+      ? Object.entries(SPORT_KEYS).filter(([name]) => ALL_LEAGUES.length === 0 || ALL_LEAGUES.includes(name))
       : [[league, SPORT_KEYS[league]]].filter(([_, key]) => key);
 
     if (sportsToFetch.length === 0) {
@@ -118,14 +138,26 @@ Deno.serve(async (req) => {
 
     console.log(`Total events fetched: ${allEvents.length}`);
 
-    return new Response(JSON.stringify({
+    // Every league failing means a bad key, spent quota or an outage: say so
+    if (successfulResults.length === 0) {
+      return new Response(
+        JSON.stringify({ success: false, error: "Odds provider returned no data", errors: failedResults }),
+        { status: 502, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    const body = JSON.stringify({
       success: true,
       events: allEvents,
       totalEvents: allEvents.length,
       apiUsage,
       errors: failedResults.length > 0 ? failedResults : undefined,
       fetchedAt: new Date().toISOString(),
-    }), {
+    });
+    if (cache.size > 50) cache.clear();
+    cache.set(cacheKey, { at: Date.now(), body });
+
+    return new Response(body, {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
 

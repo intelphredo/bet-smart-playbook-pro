@@ -138,59 +138,6 @@ const generateAnalysis = (prediction: HistoricalPrediction) => {
     });
   }
 
-  // Back-to-back analysis (simulated based on match patterns)
-  const isB2BLikely = Math.random() > 0.7; // In real implementation, this would check schedule
-  if (isB2BLikely) {
-    factors.push({
-      name: "Schedule Fatigue",
-      icon: Activity,
-      impact: predictedWinner === "away" ? "positive" : "negative",
-      description: `Potential back-to-back game scenario may affect ${homeTeam}'s energy levels and rotation.`
-    });
-  }
-
-  // Rest days factor
-  factors.push({
-    name: "Rest Advantage",
-    icon: Calendar,
-    impact: confidence > 60 ? "positive" : "neutral",
-    description: `Rest differential between teams factored into projection - well-rested teams typically perform better.`
-  });
-
-  // Injury impact (simulated)
-  if (confidence < 60) {
-    factors.push({
-      name: "Injury Considerations",
-      icon: Users,
-      impact: "negative",
-      description: `Potential injury concerns may affect team performance and reduce prediction confidence.`
-    });
-  }
-
-  // Momentum/Form analysis
-  factors.push({
-    name: "Recent Form",
-    icon: TrendingUp,
-    impact: confidence > 55 ? "positive" : "neutral",
-    description: `Recent performance trends and winning/losing streaks analyzed for both teams.`
-  });
-
-  // Head-to-head history
-  factors.push({
-    name: "Head-to-Head History",
-    icon: Target,
-    impact: "neutral",
-    description: `Historical matchup data between ${homeTeam} and ${awayTeam} considered in projection.`
-  });
-
-  // Coaching matchup
-  factors.push({
-    name: "Coaching Matchup",
-    icon: Shield,
-    impact: confidence > 65 ? "positive" : "neutral",
-    description: `Coaching strategies, timeout management, and in-game adjustments evaluated.`
-  });
-
   // Score analysis
   let scoreSummary = "";
   if (projectedHome !== null && projectedAway !== null) {
