@@ -41,7 +41,6 @@ const AIPredictionDashboard: React.FC<AIPredictionDashboardProps> = ({ match, le
     if (c.momentum >= 60) whyFactors.push("Strong momentum");
     if (c.value >= 60) whyFactors.push("High betting value");
     if (c.oddsMovement >= 60) whyFactors.push("Favorable odds movement");
-    if (c.injuries >= 60) whyFactors.push("Injury advantage");
   }
   if (prediction.recommended) {
     const teamName = recommendedTeam?.shortName || prediction.recommended;

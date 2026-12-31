@@ -14,6 +14,7 @@ const GamesPage = lazy(() => import("@/pages/GamesPage"));
 const Standings = lazy(() => import("@/pages/Standings"));
 const Injuries = lazy(() => import("@/pages/Injuries"));
 const BettingTrends = lazy(() => import("@/pages/BettingTrends"));
+const SharpEdges = lazy(() => import("@/pages/SharpEdges"));
 const ROITracker = lazy(() => import("@/pages/ROITracker"));
 const AIPredictions = lazy(() => import("@/pages/AIPredictions"));
 const RecentResultsPage = lazy(() => import("@/pages/RecentResultsPage"));
@@ -66,6 +67,7 @@ const AnimatedRoutes = () => {
         <Route path="/games" element={<LazyPage><GamesPage /></LazyPage>} />
         <Route path="/standings" element={<LazyPage><Standings /></LazyPage>} />
         <Route path="/injuries" element={<LazyPage><Injuries /></LazyPage>} />
+        <Route path="/sharp-edges" element={<LazyPage><SharpEdges /></LazyPage>} />
         <Route path="/betting-trends" element={<LazyPage><BettingTrends /></LazyPage>} />
         <Route path="/roi" element={<LazyPage><ROITracker /></LazyPage>} />
         <Route path="/ai-predictions" element={<LazyPage><AIPredictions /></LazyPage>} />

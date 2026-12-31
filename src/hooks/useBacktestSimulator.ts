@@ -1,3 +1,5 @@
+import { kellyFractionAt, toDecimalOdds } from "@/utils/betting/realOdds";
+import { createKnownWinRates } from "@/utils/betting/knownWinRates";
 import { useQuery } from '@tanstack/react-query';
 import { getAlgorithmNameFromId } from '@/utils/predictions/algorithms';
 import { subDays, startOfDay, format, parseISO } from 'date-fns';
@@ -41,11 +43,11 @@ export interface BacktestResult {
   avgBetSize: number;
   profitByDay: { date: string; profit: number; cumulative: number; bankroll: number }[];
   betHistory: BacktestBet[];
+  /** Bets priced from the odds saved with the pick rather than an assumed -110 */
+  betsWithRealPrice: number;
   filtersApplied: {
     homeAwayFilter: string;
-    sharpMoneyAlignment: boolean;
     excludeBackToBack: boolean;
-    conferenceGamesOnly: boolean;
     minAlgorithmsAgreeing: number;
     skippedByFilters: number;
   };
@@ -65,7 +67,6 @@ export interface BacktestBet {
   strategy: string;
   algorithmsAgreed: number;
   isHomePick?: boolean;
-  sharpAligned?: boolean;
 }
 
 interface UseBacktestSimulatorOptions extends BacktestConfig {}
@@ -106,21 +107,12 @@ export function useBacktestSimulator(options: UseBacktestSimulatorOptions) {
         matchPredictions.get(pred.match_id)!.push(pred);
       }
 
-      // Calculate historical algorithm performance for "best_performer" strategy
-      const algorithmStats = new Map<string, { wins: number; total: number }>();
-      for (const pred of preds) {
-        const algId = pred.algorithm_id || 'unknown';
-        if (!algorithmStats.has(algId)) {
-          algorithmStats.set(algId, { wins: 0, total: 0 });
-        }
-        const stats = algorithmStats.get(algId)!;
-        stats.total++;
-        if (pred.status === 'won') stats.wins++;
-      }
+      const winRatesAt = createKnownWinRates(preds);
 
       // Simulate betting
       let bankroll = startingBankroll;
       let totalStaked = 0;
+      let betsWithRealPrice = 0;
       const betHistory: BacktestBet[] = [];
       const profitByDayMap = new Map<string, { profit: number; bets: number }>();
       let peakBankroll = startingBankroll;
@@ -139,7 +131,9 @@ export function useBacktestSimulator(options: UseBacktestSimulatorOptions) {
           return dateA - dateB;
         });
 
-      for (const [matchId, matchPreds] of sortedMatches) {
+      for (const [, matchPreds] of sortedMatches) {
+        const algorithmStats = winRatesAt(new Date(matchPreds[0].predicted_at).getTime());
+
         // Determine which bet to place based on strategy
         let selectedPred: typeof preds[0] | null = null;
         let algorithmsAgreed = 0;
@@ -250,16 +244,7 @@ export function useBacktestSimulator(options: UseBacktestSimulatorOptions) {
           }
         }
 
-        // Apply sharp money alignment filter (simulated based on algorithm agreement + high confidence)
-        // In real implementation, this would check against actual sharp money data
-        const sharpAligned = algorithmsAgreed >= 2 && (selectedPred.confidence || 0) >= 65;
-        if (situationalFilters?.sharpMoneyAlignment && !sharpAligned) {
-          skippedByFilters++;
-          continue;
-        }
-
-        // Apply exclude back-to-back filter (simulated - check if same team played within 24h)
-        // In real implementation, this would check the actual schedule
+        // Skip teams that also appear in another prediction within 24 hours
         if (situationalFilters?.excludeBackToBack) {
           // Check if there's another prediction for the same home/away team within 24 hours
           const predDate = new Date(selectedPred.predicted_at).getTime();
@@ -281,21 +266,8 @@ export function useBacktestSimulator(options: UseBacktestSimulatorOptions) {
           }
         }
 
-        // Apply conference games only filter (simulated based on league patterns)
-        // In real implementation, this would check actual division/conference data
-        if (situationalFilters?.conferenceGamesOnly) {
-          // For NBA/NFL, we'd check division matchups
-          // For now, simulate by assuming ~40% of games are conference games
-          // Use match_id hash to be deterministic
-          const matchHash = selectedPred.match_id.split('').reduce((a, b) => {
-            return a + b.charCodeAt(0);
-          }, 0);
-          const isConferenceGame = matchHash % 100 < 40; // 40% are conference games
-          if (!isConferenceGame) {
-            skippedByFilters++;
-            continue;
-          }
-        }
+        // Older picks have no saved price, so they fall back to -110
+        const odds = selectedPred.odds_at_prediction ?? -110;
 
         // Calculate stake
         let stake = 0;
@@ -309,21 +281,15 @@ export function useBacktestSimulator(options: UseBacktestSimulatorOptions) {
           case 'kelly':
             // Simplified Kelly: confidence-based fraction
             const confidence = (selectedPred.confidence || 50) / 100;
-            const impliedOdds = 0.5238; // -110 odds implied probability
-            const edge = confidence - impliedOdds;
-            if (edge > 0) {
-              const kellyFraction = (edge / (1 - impliedOdds)) * (stakeAmount / 100); // stakeAmount is kelly multiplier
-              stake = Math.min(bankroll * kellyFraction, bankroll * 0.25); // Cap at 25%
-            }
+            stake = Math.min(bankroll * kellyFractionAt(confidence, odds) * (stakeAmount / 100), bankroll * 0.25); // Cap at 25%
             break;
         }
 
         if (stake <= 0 || stake > bankroll) continue;
+        if (selectedPred.odds_at_prediction) betsWithRealPrice++;
 
-        // Simulate result (using -110 odds, so win = +0.91 units, loss = -1 unit)
-        const odds = -110;
         const isWin = selectedPred.status === 'won';
-        const profit = isWin ? stake * 0.9091 : -stake;
+        const profit = isWin ? stake * (toDecimalOdds(odds) - 1) : -stake;
 
         bankroll += profit;
         totalStaked += stake;
@@ -424,11 +390,10 @@ export function useBacktestSimulator(options: UseBacktestSimulatorOptions) {
         avgBetSize: totalBets > 0 ? totalStaked / totalBets : 0,
         profitByDay,
         betHistory,
+        betsWithRealPrice,
         filtersApplied: {
           homeAwayFilter: situationalFilters?.homeAwayFilter || 'all',
-          sharpMoneyAlignment: situationalFilters?.sharpMoneyAlignment || false,
           excludeBackToBack: situationalFilters?.excludeBackToBack || false,
-          conferenceGamesOnly: situationalFilters?.conferenceGamesOnly || false,
           minAlgorithmsAgreeing: situationalFilters?.minAlgorithmsAgreeing || 1,
           skippedByFilters,
         },

@@ -74,17 +74,21 @@ VITE_SUPABASE_PUBLISHABLE_KEY=your_supabase_anon_key
 ### 🎯 Smart Score Predictions
 - AI-powered prediction algorithms (ML Power Index, Statistical Edge, Value Pick Finder)
 - Confidence ratings with detailed reasoning
-- Multi-factor analysis including injuries, weather, and momentum
+- Built from season records, home field, recent results and injury reports
 
 ### 📊 Live Data Integration
 - Real-time ESPN scoreboard data (NBA, NFL, MLB, NHL, Soccer, College)
 - Live odds from major sportsbooks via The Odds API
 - MLB-specific data from MLB Stats API
 
-### 📈 Sharp Line Movements
-- Track significant line changes indicating professional betting action
-- Steam move detection across spreads, totals, and moneylines
-- Historical line movement analysis
+### ⚖️ Sharp Edges
+- Compares each sportsbook's moneyline, spread and total with Pinnacle's price after its margin is removed
+- Flags a price only when it is good under two margin-removal methods and the lines match exactly
+- Pregame only; quotes older than 15 minutes are ignored
+- Setup: deploy `fetch-odds` and set the `ODDS_API_KEY` secret. Optional secrets: `ODDS_BOOKMAKERS`; `ODDS_LEAGUES` (e.g. `NFL,NBA`) to limit which leagues "ALL" fetches; `ODDS_RECORD_INTERVAL_MINUTES` to turn on odds history recording, which is off by default because each run costs up to 3 credits per league
+
+### 📈 Line Movement
+- Charts recorded odds history once `ODDS_RECORD_INTERVAL_MINUTES` is set
 
 ### 💰 Arbitrage Detection
 - Identify guaranteed profit opportunities across sportsbooks

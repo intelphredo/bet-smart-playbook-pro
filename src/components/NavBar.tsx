@@ -97,7 +97,7 @@ export default function NavBar({ className }: NavBarProps) {
             <nav className="hidden md:flex items-center gap-0.5 bg-muted/30 dark:bg-muted/20 rounded-full px-1.5 py-1 border border-border/20">
               <NavLink href="/" label="Scores" active={isHome} />
               <NavLink href="/standings" label="Standings" />
-              <NavLink href="/betting-trends" label="Trends" />
+              <NavLink href="/sharp-edges" label="Sharp Edges" />
               <NavLink href="/roi" label="ROI" />
               <NavLink href="/ai-predictions" label="AI History" />
               <NavLink href="/compare-algorithms" label="Compare" />

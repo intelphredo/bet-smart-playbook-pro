@@ -19,7 +19,7 @@ import { LiveScoresProvider } from "@/providers/LiveScoresProvider";
 // Command Center Panels
 import {
   CommandCenterTopBar,
-  SharpMoneyPanel,
+  SharpEdgePanel,
   TopValuePanel,
   AIPredictionsPanel,
   RecentGamesStrip,
@@ -190,11 +190,8 @@ const Index = () => {
 
             {/* 3-Column Grid - stacks on mobile */}
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-6">
-              {/* LEFT: Sharp Money Highlights */}
-              <SharpMoneyPanel
-                matches={allActiveMatches}
-                league={selectedLeague}
-              />
+              {/* LEFT: prices that beat Pinnacle */}
+              <SharpEdgePanel league={selectedLeague} />
 
               {/* CENTER: Top Rated Value */}
               <TopValuePanel

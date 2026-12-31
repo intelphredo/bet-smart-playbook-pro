@@ -1,8 +1,9 @@
 import { Button } from '@/components/ui/button';
 import { Plus, Check } from 'lucide-react';
 import { useBetSlip } from './BetSlipContext';
-import { BetSlipItem, BetType } from '@/types/betting';
+import { BetSlipItem, BetTracking, BetType } from '@/types/betting';
 import { cn } from '@/lib/utils';
+import { toAmericanOdds } from '@/utils/betting/realOdds';
 
 interface AddToBetSlipButtonProps {
   matchId: string;
@@ -15,6 +16,7 @@ interface AddToBetSlipButtonProps {
   modelConfidence?: number;
   modelEvPercentage?: number;
   kellyRecommended?: number;
+  tracking?: BetTracking;
   className?: string;
   variant?: 'default' | 'compact';
 }
@@ -25,15 +27,18 @@ export default function AddToBetSlipButton({
   league,
   betType,
   selection,
-  odds,
+  odds: price,
   sportsbook,
   modelConfidence,
   modelEvPercentage,
   kellyRecommended,
+  tracking,
   className,
   variant = 'default',
 }: AddToBetSlipButtonProps) {
   const { betSlip, addToBetSlip } = useBetSlip();
+  // The slip stores American odds and works out payouts from them
+  const odds = toAmericanOdds(price);
 
   const isInSlip = betSlip.some(
     (b) => b.matchId === matchId && b.betType === betType && b.selection === selection
@@ -53,6 +58,7 @@ export default function AddToBetSlipButton({
       modelConfidence,
       modelEvPercentage,
       kellyRecommended,
+      tracking,
     };
 
     addToBetSlip(item);
@@ -77,7 +83,7 @@ export default function AddToBetSlipButton({
         ) : (
           <Plus className="h-3 w-3" />
         )}
-        <span>{odds > 0 ? '+' : ''}{Math.round(odds)}</span>
+        <span>{odds > 0 ? '+' : ''}{odds}</span>
       </button>
     );
   }
@@ -102,7 +108,7 @@ export default function AddToBetSlipButton({
       ) : (
         <>
           <Plus className="h-4 w-4 mr-1" />
-          {odds > 0 ? '+' : ''}{Math.round(odds)}
+          {odds > 0 ? '+' : ''}{odds}
         </>
       )}
     </Button>

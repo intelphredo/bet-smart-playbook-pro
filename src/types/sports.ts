@@ -62,6 +62,8 @@ export interface Match {
     draw?: number;
   };
   liveOdds?: LiveOdds[];
+  /** The odds feed's own id for this game. Recorded odds history is stored under it. */
+  oddsEventId?: string;
   prediction: {
     recommended: 'home' | 'away' | 'draw';
     confidence: number;

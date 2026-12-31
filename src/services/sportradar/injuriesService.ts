@@ -3,180 +3,11 @@
 
 import { SportLeague, SportradarInjury, InjuryStatus } from '@/types/sportradar';
 import { 
-  INJURY_CACHE_DURATION, 
-  shouldUseMockData,
+  INJURY_CACHE_DURATION,
   getCachedData,
   setCachedData
 } from './sportradarCore';
 
-// Mock injury data for development
-const MOCK_INJURIES: Record<SportLeague, SportradarInjury[]> = {
-  NBA: [
-    {
-      id: 'inj-nba-1',
-      playerId: 'player-lebron',
-      playerName: 'LeBron James',
-      team: 'Los Angeles Lakers',
-      teamId: 'team-lal',
-      position: 'F',
-      status: 'questionable',
-      description: 'Left ankle soreness',
-      injuryType: 'Ankle',
-      startDate: '2024-01-15',
-      expectedReturn: '2024-01-20',
-      practice: 'limited',
-      updatedAt: new Date().toISOString()
-    },
-    {
-      id: 'inj-nba-2',
-      playerId: 'player-curry',
-      playerName: 'Stephen Curry',
-      team: 'Golden State Warriors',
-      teamId: 'team-gsw',
-      position: 'G',
-      status: 'out',
-      description: 'Right knee sprain',
-      injuryType: 'Knee',
-      startDate: '2024-01-10',
-      expectedReturn: '2024-01-25',
-      practice: 'did-not-participate',
-      updatedAt: new Date().toISOString()
-    },
-    {
-      id: 'inj-nba-3',
-      playerId: 'player-embiid',
-      playerName: 'Joel Embiid',
-      team: 'Philadelphia 76ers',
-      teamId: 'team-phi',
-      position: 'C',
-      status: 'day-to-day',
-      description: 'Left knee injury management',
-      injuryType: 'Knee',
-      startDate: '2024-01-01',
-      practice: 'limited',
-      updatedAt: new Date().toISOString()
-    }
-  ],
-  NFL: [
-    {
-      id: 'inj-nfl-1',
-      playerId: 'player-mahomes',
-      playerName: 'Patrick Mahomes',
-      team: 'Kansas City Chiefs',
-      teamId: 'team-kc',
-      position: 'QB',
-      status: 'probable',
-      description: 'Right ankle',
-      injuryType: 'Ankle',
-      startDate: '2024-01-12',
-      practice: 'full',
-      updatedAt: new Date().toISOString()
-    },
-    {
-      id: 'inj-nfl-2',
-      playerId: 'player-henry',
-      playerName: 'Derrick Henry',
-      team: 'Tennessee Titans',
-      teamId: 'team-ten',
-      position: 'RB',
-      status: 'questionable',
-      description: 'Hamstring',
-      injuryType: 'Hamstring',
-      startDate: '2024-01-14',
-      practice: 'limited',
-      updatedAt: new Date().toISOString()
-    }
-  ],
-  MLB: [
-    {
-      id: 'inj-mlb-1',
-      playerId: 'player-ohtani',
-      playerName: 'Shohei Ohtani',
-      team: 'Los Angeles Dodgers',
-      teamId: 'team-lad',
-      position: 'DH',
-      status: 'out',
-      description: 'Right elbow UCL surgery recovery',
-      injuryType: 'Elbow',
-      startDate: '2023-09-20',
-      expectedReturn: '2025-04-01',
-      updatedAt: new Date().toISOString()
-    },
-    {
-      id: 'inj-mlb-2',
-      playerId: 'player-trout',
-      playerName: 'Mike Trout',
-      team: 'Los Angeles Angels',
-      teamId: 'team-laa',
-      position: 'CF',
-      status: 'day-to-day',
-      description: 'Left knee soreness',
-      injuryType: 'Knee',
-      startDate: '2024-01-10',
-      updatedAt: new Date().toISOString()
-    }
-  ],
-  NHL: [
-    {
-      id: 'inj-nhl-1',
-      playerId: 'player-mcdavid',
-      playerName: 'Connor McDavid',
-      team: 'Edmonton Oilers',
-      teamId: 'team-edm',
-      position: 'C',
-      status: 'probable',
-      description: 'Upper body',
-      injuryType: 'Upper Body',
-      startDate: '2024-01-14',
-      practice: 'full',
-      updatedAt: new Date().toISOString()
-    },
-    {
-      id: 'inj-nhl-2',
-      playerId: 'player-crosby',
-      playerName: 'Sidney Crosby',
-      team: 'Pittsburgh Penguins',
-      teamId: 'team-pit',
-      position: 'C',
-      status: 'questionable',
-      description: 'Lower body',
-      injuryType: 'Lower Body',
-      startDate: '2024-01-13',
-      practice: 'limited',
-      updatedAt: new Date().toISOString()
-    }
-  ],
-  SOCCER: [
-    {
-      id: 'inj-soccer-1',
-      playerId: 'player-haaland',
-      playerName: 'Erling Haaland',
-      team: 'Manchester City',
-      teamId: 'team-mci',
-      position: 'ST',
-      status: 'doubtful',
-      description: 'Foot injury',
-      injuryType: 'Foot',
-      startDate: '2024-01-10',
-      expectedReturn: '2024-01-22',
-      updatedAt: new Date().toISOString()
-    },
-    {
-      id: 'inj-soccer-2',
-      playerId: 'player-salah',
-      playerName: 'Mohamed Salah',
-      team: 'Liverpool',
-      teamId: 'team-liv',
-      position: 'RW',
-      status: 'probable',
-      description: 'Hamstring tightness',
-      injuryType: 'Hamstring',
-      startDate: '2024-01-15',
-      practice: 'full',
-      updatedAt: new Date().toISOString()
-    }
-  ]
-};
 
 // Map ESPN status to InjuryStatus type
 const mapESPNStatus = (status: string): InjuryStatus => {
@@ -209,7 +40,7 @@ const getESPNConfig = (league: SportLeague): { sport: string; leaguePath: string
 // Fetch injuries from ESPN scoreboard/summary APIs
 const fetchESPNInjuries = async (league: SportLeague): Promise<SportradarInjury[]> => {
   const config = getESPNConfig(league);
-  if (!config) return MOCK_INJURIES[league] || [];
+  if (!config) return [];
 
   const injuries: SportradarInjury[] = [];
   const now = new Date().toISOString();
@@ -221,7 +52,7 @@ const fetchESPNInjuries = async (league: SportLeague): Promise<SportradarInjury[
     
     if (!scoreboardResponse.ok) {
       console.warn(`[Injuries] ESPN Scoreboard returned ${scoreboardResponse.status} for ${league}`);
-      return MOCK_INJURIES[league] || [];
+      return [];
     }
     
     const scoreboardData = await scoreboardResponse.json();
@@ -283,20 +114,15 @@ const fetchESPNInjuries = async (league: SportLeague): Promise<SportradarInjury[
       return true;
     });
     
-    return unique.length > 0 ? unique : (MOCK_INJURIES[league] || []);
+    return unique;
   } catch (error) {
     console.error(`[Injuries] ESPN fetch error for ${league}:`, error);
-    return MOCK_INJURIES[league] || [];
+    return [];
   }
 };
 
 // Fetch league injuries via ESPN (primary) with caching
 export const fetchLeagueInjuries = async (league: SportLeague): Promise<SportradarInjury[]> => {
-  if (shouldUseMockData()) {
-    console.log(`[Injuries] Using mock data for ${league}`);
-    return MOCK_INJURIES[league] || [];
-  }
-
   // Check cache first
   const cacheKey = `injuries:${league}`;
   const cached = getCachedData<SportradarInjury[]>(cacheKey);
@@ -311,7 +137,7 @@ export const fetchLeagueInjuries = async (league: SportLeague): Promise<Sportrad
     return injuries;
   } catch (error) {
     console.error(`[Injuries] Error fetching ${league} injuries:`, error);
-    return MOCK_INJURIES[league] || [];
+    return [];
   }
 };
 

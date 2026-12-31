@@ -45,7 +45,7 @@ export function ScoreboardRow({ match, showOdds = true }: ScoreboardRowProps) {
   // Get FanDuel odds as primary
   const primaryOdds = getPrimaryOdds(match.liveOdds || []);
   const isFanDuel = primaryOdds?.sportsbook.id.toLowerCase().includes('fanduel');
-  const movement = useOddsMovement(match.id, match.liveOdds);
+  const movement = useOddsMovement(match.oddsEventId ?? match.id, match.liveOdds);
 
   const getSpread = () => {
     if (!primaryOdds?.spread) return null;

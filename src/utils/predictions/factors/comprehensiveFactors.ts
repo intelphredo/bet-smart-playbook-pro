@@ -1,16 +1,7 @@
 /**
- * Comprehensive Prediction Factors
- * 
- * Analyzes all relevant factors for accurate game predictions:
- * - Back-to-back games (fatigue)
- * - Injuries and player availability
- * - Coaching matchups and adjustments
- * - Home court/field advantage
- * - Head-to-head history
- * - Recent form and momentum
- * - Rest days differential
- * - Travel distance
- * - Clutch performance
+ * Prediction factors built only from data the app actually has: home field, season
+ * record, recent results and the ESPN injury report. Rest, travel, head-to-head and
+ * coaching need feeds that aren't connected, so they are left out rather than guessed.
  */
 
 import { Match, Team, League } from "@/types/sports";
@@ -37,78 +28,14 @@ export interface ComprehensiveAnalysis {
   riskLevel: 'low' | 'medium' | 'high';
 }
 
-/**
- * Analyze back-to-back game situations
- */
-export function analyzeBackToBack(match: Match): PredictionFactor {
-  const homeB2B = detectBackToBack(match.homeTeam);
-  const awayB2B = detectBackToBack(match.awayTeam);
-  
-  let impact = 0;
-  let description = '';
-  let favoredTeam: 'home' | 'away' | 'neutral' = 'neutral';
-  
-  if (homeB2B && !awayB2B) {
-    impact = -8; // Home team disadvantage
-    description = `${match.homeTeam.shortName} on back-to-back, fatigue factor favors ${match.awayTeam.shortName}`;
-    favoredTeam = 'away';
-  } else if (!homeB2B && awayB2B) {
-    impact = 8; // Away team disadvantage
-    description = `${match.awayTeam.shortName} on back-to-back with travel, significant fatigue disadvantage`;
-    favoredTeam = 'home';
-  } else if (homeB2B && awayB2B) {
-    impact = 2; // Both tired, home has slight edge
-    description = 'Both teams on back-to-back, home court becomes more valuable';
-    favoredTeam = 'home';
-  } else {
-    description = 'Both teams well-rested';
-  }
-  
-  return {
-    name: 'Back-to-Back',
-    impact,
-    confidence: 85,
-    description,
-    favoredTeam
-  };
-}
-
-/**
- * Analyze injury impact on the game (synchronous fallback)
- */
-export function analyzeInjuries(match: Match): PredictionFactor {
-  const homeInjuryImpact = calculateInjuryImpactFallback(match.homeTeam);
-  const awayInjuryImpact = calculateInjuryImpactFallback(match.awayTeam);
-  
-  const differential = awayInjuryImpact - homeInjuryImpact; // Positive = home favored
-  
-  let description = '';
-  let favoredTeam: 'home' | 'away' | 'neutral' = 'neutral';
-  
-  if (Math.abs(differential) < 3) {
-    description = 'Injury situations roughly equal for both teams';
-  } else if (differential > 0) {
-    favoredTeam = 'home';
-    if (differential > 10) {
-      description = `${match.awayTeam.shortName} missing key players, major advantage for ${match.homeTeam.shortName}`;
-    } else {
-      description = `${match.awayTeam.shortName} dealing with notable injuries`;
-    }
-  } else {
-    favoredTeam = 'away';
-    if (differential < -10) {
-      description = `${match.homeTeam.shortName} missing key players, major advantage for ${match.awayTeam.shortName}`;
-    } else {
-      description = `${match.homeTeam.shortName} dealing with notable injuries`;
-    }
-  }
-  
+/** Used until the injury report loads, or when it can't be loaded. */
+export function injuriesUnknown(): PredictionFactor {
   return {
     name: 'Injuries',
-    impact: Math.max(-15, Math.min(15, differential)),
-    confidence: 50, // Lower confidence for fallback
-    description,
-    favoredTeam
+    impact: 0,
+    confidence: 0,
+    description: 'Injury report not loaded',
+    favoredTeam: 'neutral'
   };
 }
 
@@ -158,8 +85,8 @@ export async function analyzeInjuriesAsync(match: Match): Promise<PredictionFact
       favoredTeam
     };
   } catch (error) {
-    console.error('Error fetching injury data, using fallback:', error);
-    return analyzeInjuries(match);
+    console.error('Error fetching injury data:', error);
+    return injuriesUnknown();
   }
 }
 
@@ -177,11 +104,11 @@ export function analyzeHomeAdvantage(match: Match): PredictionFactor {
   
   let description = '';
   if (totalAdvantage > 8) {
-    description = `Strong home court advantage for ${match.homeTeam.shortName} - historically dominant at home`;
+    description = `${match.homeTeam.shortName} is at home with a strong record`;
   } else if (totalAdvantage > 4) {
     description = `${match.homeTeam.shortName} has solid home court advantage`;
   } else if (totalAdvantage < 2) {
-    description = `Minimal home advantage - ${match.awayTeam.shortName} performs well on the road`;
+    description = `Small home edge: ${match.awayTeam.shortName} has a strong record`;
   } else {
     description = 'Standard home court advantage applies';
   }
@@ -196,58 +123,22 @@ export function analyzeHomeAdvantage(match: Match): PredictionFactor {
 }
 
 /**
- * Analyze head-to-head history
- */
-export function analyzeHeadToHead(match: Match): PredictionFactor {
-  // Simulate H2H analysis based on team matchup
-  const h2hData = getSimulatedH2H(match);
-  
-  let impact = 0;
-  let description = '';
-  let favoredTeam: 'home' | 'away' | 'neutral' = 'neutral';
-  
-  if (h2hData.totalGames >= 3) {
-    const homeWinPct = h2hData.homeWins / h2hData.totalGames;
-    
-    if (homeWinPct > 0.65) {
-      impact = 10;
-      favoredTeam = 'home';
-      description = `${match.homeTeam.shortName} dominates this matchup historically (${h2hData.homeWins}-${h2hData.awayWins} in last ${h2hData.totalGames})`;
-    } else if (homeWinPct < 0.35) {
-      impact = -10;
-      favoredTeam = 'away';
-      description = `${match.awayTeam.shortName} owns this matchup (${h2hData.awayWins}-${h2hData.homeWins} in last ${h2hData.totalGames})`;
-    } else if (homeWinPct > 0.55) {
-      impact = 5;
-      favoredTeam = 'home';
-      description = `${match.homeTeam.shortName} has slight edge in head-to-head`;
-    } else if (homeWinPct < 0.45) {
-      impact = -5;
-      favoredTeam = 'away';
-      description = `${match.awayTeam.shortName} has slight edge in head-to-head`;
-    } else {
-      description = 'Even head-to-head record between these teams';
-    }
-  } else {
-    description = 'Limited head-to-head history available';
-  }
-  
-  return {
-    name: 'Head-to-Head',
-    impact,
-    confidence: h2hData.totalGames >= 5 ? 80 : 50,
-    description,
-    favoredTeam
-  };
-}
-
-/**
  * Analyze recent form and momentum
  */
 export function analyzeMomentum(match: Match): PredictionFactor {
   const homeForm = parseRecentForm(match.homeTeam);
   const awayForm = parseRecentForm(match.awayTeam);
   
+  if (homeForm.length < 3 || awayForm.length < 3) {
+    return {
+      name: 'Momentum',
+      impact: 0,
+      confidence: 0,
+      description: 'Recent results not available',
+      favoredTeam: 'neutral'
+    };
+  }
+
   // Calculate weighted form (recent games count more)
   const homeFormScore = calculateWeightedForm(homeForm);
   const awayFormScore = calculateWeightedForm(awayForm);
@@ -294,75 +185,42 @@ export function analyzeMomentum(match: Match): PredictionFactor {
   return {
     name: 'Momentum',
     impact,
-    confidence: homeForm.length >= 3 && awayForm.length >= 3 ? 85 : 60,
+    confidence: 85,
     description,
     favoredTeam
   };
 }
 
 /**
- * Analyze coaching matchup
+ * Compare season records
  */
-export function analyzeCoaching(match: Match): PredictionFactor {
-  // Simulate coaching analysis
-  const coachingEdge = getCoachingEdge(match);
-  
+export function analyzeRecord(match: Match): PredictionFactor {
+  const { homeTeam, awayTeam } = match;
+  const diff = parseWinPct(homeTeam.record || '') - parseWinPct(awayTeam.record || '');
+  const favoredTeam = diff > 0.15 ? 'home' : diff < -0.15 ? 'away' : 'neutral';
+  const better = favoredTeam === 'home' ? homeTeam : awayTeam;
+
   return {
-    name: 'Coaching',
-    impact: coachingEdge.impact,
+    name: 'Season Record',
+    impact: favoredTeam === 'home' ? 4 : favoredTeam === 'away' ? -4 : 0,
     confidence: 65,
-    description: coachingEdge.description,
-    favoredTeam: coachingEdge.favoredTeam
-  };
-}
-
-/**
- * Analyze rest days differential
- */
-export function analyzeRestDays(match: Match): PredictionFactor {
-  // Estimate based on schedule
-  const homeRest = estimateRestDays(match.homeTeam);
-  const awayRest = estimateRestDays(match.awayTeam);
-  
-  const restDiff = homeRest - awayRest;
-  
-  let impact = restDiff * 2; // 2 points per rest day difference
-  impact = Math.max(-8, Math.min(8, impact));
-  
-  let description = '';
-  let favoredTeam: 'home' | 'away' | 'neutral' = 'neutral';
-  
-  if (restDiff >= 2) {
-    favoredTeam = 'home';
-    description = `${match.homeTeam.shortName} with ${restDiff}+ more rest days`;
-  } else if (restDiff <= -2) {
-    favoredTeam = 'away';
-    description = `${match.awayTeam.shortName} with ${Math.abs(restDiff)}+ more rest days`;
-  } else {
-    description = 'Similar rest for both teams';
-  }
-  
-  return {
-    name: 'Rest Days',
-    impact,
-    confidence: 70,
-    description,
+    description:
+      favoredTeam === 'neutral'
+        ? 'Similar season records'
+        : `${better.shortName} has the better record (${homeTeam.shortName} ${homeTeam.record}, ${awayTeam.shortName} ${awayTeam.record})`,
     favoredTeam
   };
 }
 
 /**
- * Run comprehensive analysis (synchronous - uses fallback injury data)
+ * Run comprehensive analysis (synchronous, without injuries)
  */
 export function runComprehensiveAnalysis(match: Match): ComprehensiveAnalysis {
   const factors: PredictionFactor[] = [
     analyzeHomeAdvantage(match),
     analyzeMomentum(match),
-    analyzeHeadToHead(match),
-    analyzeInjuries(match),
-    analyzeBackToBack(match),
-    analyzeRestDays(match),
-    analyzeCoaching(match),
+    injuriesUnknown(),
+    analyzeRecord(match),
   ];
   
   return buildAnalysisFromFactors(factors);
@@ -378,11 +236,8 @@ export async function runComprehensiveAnalysisAsync(match: Match): Promise<Compr
   const factors: PredictionFactor[] = [
     analyzeHomeAdvantage(match),
     analyzeMomentum(match),
-    analyzeHeadToHead(match),
     injuryFactor, // Use real injury data
-    analyzeBackToBack(match),
-    analyzeRestDays(match),
-    analyzeCoaching(match),
+    analyzeRecord(match),
   ];
   
   return buildAnalysisFromFactors(factors);
@@ -434,30 +289,6 @@ function buildAnalysisFromFactors(factors: PredictionFactor[]): ComprehensiveAna
 
 // ============= Helper Functions =============
 
-function detectBackToBack(team: Team): boolean {
-  // Check if team played yesterday based on recent form patterns
-  // In a real implementation, this would check the actual schedule
-  const record = team.record || '';
-  // Simulate: ~20% chance of B2B for any given game
-  const hash = simpleHash(team.name);
-  return hash % 5 === 0;
-}
-
-function calculateInjuryImpactFallback(team: Team): number {
-  // Parse injury status from team data (fallback when real data unavailable)
-  // Higher = more injured (worse)
-  const record = team.record || '';
-  const losses = record.split('-')[1] ? parseInt(record.split('-')[1]) || 0 : 0;
-  const wins = record.split('-')[0] ? parseInt(record.split('-')[0]) || 0 : 0;
-  
-  // Teams with poor records often have injury issues
-  const total = wins + losses;
-  if (total === 0) return 5; // Default moderate impact
-  
-  const lossRate = losses / total;
-  return Math.round(lossRate * 15);
-}
-
 function getLeagueHomeAdvantage(league: League): number {
   const advantages: Record<string, number> = {
     'NBA': 4,
@@ -506,48 +337,8 @@ function analyzeAwayRecord(team: Team): number {
   return 0;
 }
 
-function getSimulatedH2H(match: Match): { homeWins: number; awayWins: number; totalGames: number } {
-  // Generate deterministic but varied H2H based on team names
-  const hash = simpleHash(match.homeTeam.name + match.awayTeam.name);
-  const totalGames = 4 + (hash % 6); // 4-9 games
-  
-  // Create some variety in matchup history
-  const homeWinBase = 0.5 + ((hash % 30) - 15) / 100;
-  const homeWins = Math.round(totalGames * homeWinBase);
-  
-  return {
-    homeWins,
-    awayWins: totalGames - homeWins,
-    totalGames
-  };
-}
-
 function parseRecentForm(team: Team): string[] {
-  if (team.recentForm && team.recentForm.length > 0) {
-    return team.recentForm.slice(0, 5);
-  }
-  
-  // Generate form from record if not available
-  const record = team.record || '';
-  const parts = record.split('-');
-  if (parts.length >= 2) {
-    const wins = parseInt(parts[0]) || 0;
-    const losses = parseInt(parts[1]) || 0;
-    const total = wins + losses;
-    if (total > 0) {
-      const winPct = wins / total;
-      // Generate representative form
-      const form: string[] = [];
-      const hash = simpleHash(team.name);
-      for (let i = 0; i < 5; i++) {
-        const roll = ((hash + i * 17) % 100) / 100;
-        form.push(roll < winPct + 0.05 ? 'W' : 'L'); // Slight recency bias
-      }
-      return form;
-    }
-  }
-  
-  return ['W', 'L', 'W', 'L', 'W']; // Default .500 form
+  return (team.recentForm ?? []).slice(0, 5);
 }
 
 function calculateWeightedForm(form: string[]): number {
@@ -588,43 +379,6 @@ function getStreak(form: string[]): { type: 'W' | 'L'; length: number } {
   return { type: firstResult, length };
 }
 
-function getCoachingEdge(match: Match): { impact: number; description: string; favoredTeam: 'home' | 'away' | 'neutral' } {
-  // Simulate coaching analysis based on team performance
-  const homeRecord = match.homeTeam.record || '';
-  const awayRecord = match.awayTeam.record || '';
-  
-  const homeWinPct = parseWinPct(homeRecord);
-  const awayWinPct = parseWinPct(awayRecord);
-  
-  const diff = homeWinPct - awayWinPct;
-  
-  if (diff > 0.15) {
-    return {
-      impact: 4,
-      description: `${match.homeTeam.shortName} coaching staff has team overperforming`,
-      favoredTeam: 'home'
-    };
-  } else if (diff < -0.15) {
-    return {
-      impact: -4,
-      description: `${match.awayTeam.shortName} coaching staff has team overperforming`,
-      favoredTeam: 'away'
-    };
-  }
-  
-  return {
-    impact: 0,
-    description: 'Coaching matchup is even',
-    favoredTeam: 'neutral'
-  };
-}
-
-function estimateRestDays(team: Team): number {
-  // Estimate based on team patterns
-  const hash = simpleHash(team.name);
-  return 1 + (hash % 4); // 1-4 rest days
-}
-
 function parseWinPct(record: string): number {
   const parts = record.split('-');
   if (parts.length >= 2) {
@@ -635,14 +389,4 @@ function parseWinPct(record: string): number {
     }
   }
   return 0.5;
-}
-
-function simpleHash(str: string): number {
-  let hash = 0;
-  for (let i = 0; i < str.length; i++) {
-    const char = str.charCodeAt(i);
-    hash = ((hash << 5) - hash) + char;
-    hash = hash & hash;
-  }
-  return Math.abs(hash);
 }

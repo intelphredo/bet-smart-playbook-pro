@@ -11,80 +11,10 @@ import {
 import { 
   fetchSportradar, 
   getSeasonParams, 
-  CACHE_DURATION, 
-  shouldUseMockData 
+  CACHE_DURATION 
 } from './sportradarCore';
 
-// Mock player data
-const MOCK_PLAYERS: SportradarPlayer[] = [
-  {
-    id: 'player-lebron',
-    name: 'LeBron James',
-    fullName: 'LeBron Raymone James',
-    firstName: 'LeBron',
-    lastName: 'James',
-    position: 'F',
-    jerseyNumber: '23',
-    teamId: 'team-lal',
-    teamName: 'Los Angeles Lakers',
-    height: '6-9',
-    weight: '250',
-    birthDate: '1984-12-30',
-    college: 'None (High School)',
-    draftYear: 2003,
-    draftRound: 1,
-    draftPick: 1,
-    experience: 21,
-    status: 'active'
-  },
-  {
-    id: 'player-curry',
-    name: 'Stephen Curry',
-    fullName: 'Wardell Stephen Curry II',
-    firstName: 'Stephen',
-    lastName: 'Curry',
-    position: 'G',
-    jerseyNumber: '30',
-    teamId: 'team-gsw',
-    teamName: 'Golden State Warriors',
-    height: '6-2',
-    weight: '185',
-    birthDate: '1988-03-14',
-    college: 'Davidson',
-    draftYear: 2009,
-    draftRound: 1,
-    draftPick: 7,
-    experience: 15,
-    status: 'active'
-  }
-];
 
-// Mock league leaders
-const MOCK_LEADERS: Record<SportLeague, SportradarLeagueLeader[]> = {
-  NBA: [
-    {
-      category: 'points',
-      categoryDisplayName: 'Points Per Game',
-      league: 'NBA',
-      players: [
-        { rank: 1, player: MOCK_PLAYERS[0], value: 28.5, displayValue: '28.5 PPG' },
-        { rank: 2, player: MOCK_PLAYERS[1], value: 27.2, displayValue: '27.2 PPG' }
-      ]
-    },
-    {
-      category: 'assists',
-      categoryDisplayName: 'Assists Per Game',
-      league: 'NBA',
-      players: [
-        { rank: 1, player: MOCK_PLAYERS[0], value: 8.1, displayValue: '8.1 APG' }
-      ]
-    }
-  ],
-  NFL: [],
-  MLB: [],
-  NHL: [],
-  SOCCER: []
-};
 
 // Map API response to player
 const mapApiPlayer = (apiPlayer: any): SportradarPlayer => {
@@ -119,10 +49,6 @@ export const fetchPlayerProfile = async (
   league: SportLeague,
   playerId: string
 ): Promise<SportradarPlayer | null> => {
-  if (shouldUseMockData()) {
-    return MOCK_PLAYERS.find(p => p.id === playerId) || null;
-  }
-
   try {
     const response = await fetchSportradar<any>(
       league,
@@ -145,13 +71,6 @@ export const fetchLeagueLeaders = async (
   league: SportLeague,
   category?: string
 ): Promise<SportradarLeagueLeader[]> => {
-  if (shouldUseMockData()) {
-    const mockData = MOCK_LEADERS[league] || [];
-    return category 
-      ? mockData.filter(l => l.category === category) 
-      : mockData;
-  }
-
   try {
     const response = await fetchSportradar<any>(
       league,
@@ -187,7 +106,7 @@ export const fetchLeagueLeaders = async (
       : leaders;
   } catch (error) {
     console.error(`[Player] Error fetching league leaders:`, error);
-    return MOCK_LEADERS[league] || [];
+    return [];
   }
 };
 
@@ -196,14 +115,6 @@ export const searchPlayers = async (
   query: string,
   league?: SportLeague
 ): Promise<SportradarPlayer[]> => {
-  if (shouldUseMockData()) {
-    const lowerQuery = query.toLowerCase();
-    return MOCK_PLAYERS.filter(p => 
-      p.name.toLowerCase().includes(lowerQuery) ||
-      p.fullName.toLowerCase().includes(lowerQuery)
-    );
-  }
-
   // For real API, this would need to search through team rosters
   // or use a dedicated search endpoint if available
   console.log(`[Player] Search not implemented for API: ${query}`);

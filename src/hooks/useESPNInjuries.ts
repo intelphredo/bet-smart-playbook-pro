@@ -126,7 +126,7 @@ const fetchLeagueInjuries = async (league: League): Promise<ESPNInjury[]> => {
     const teamsUrl = `https://site.api.espn.com/apis/site/v2/sports/${sportPath.sport}/${sportPath.leaguePath}/teams`;
     
     const teamsResponse = await fetch(teamsUrl);
-    if (!teamsResponse.ok) return getMockInjuries(league);
+    if (!teamsResponse.ok) return [];
     
     const teamsData = await teamsResponse.json();
     const teams = teamsData.sports?.[0]?.leagues?.[0]?.teams || [];
@@ -141,7 +141,7 @@ const fetchLeagueInjuries = async (league: League): Promise<ESPNInjury[]> => {
     return allInjuries.flat();
   } catch (error) {
     console.error(`Error fetching ${league} injuries:`, error);
-    return getMockInjuries(league);
+    return [];
   }
 };
 
@@ -184,82 +184,6 @@ export const fetchTeamInjuriesByName = async (
     console.error(`Error searching for team ${teamName}:`, error);
     return [];
   }
-};
-
-// Mock injuries for fallback
-const getMockInjuries = (league: League): ESPNInjury[] => {
-  const mockData: Partial<Record<League, ESPNInjury[]>> = {
-    NBA: [
-      {
-        id: 'mock-nba-1',
-        playerId: '1',
-        playerName: 'Anthony Davis',
-        playerPosition: 'PF',
-        team: 'Los Angeles Lakers',
-        teamId: 'lal',
-        status: 'questionable',
-        injuryType: 'Knee',
-        description: 'Left knee soreness',
-        updatedAt: new Date().toISOString(),
-      },
-      {
-        id: 'mock-nba-2',
-        playerId: '2',
-        playerName: 'Ja Morant',
-        playerPosition: 'PG',
-        team: 'Memphis Grizzlies',
-        teamId: 'mem',
-        status: 'out',
-        injuryType: 'Shoulder',
-        description: 'Right shoulder surgery recovery',
-        updatedAt: new Date().toISOString(),
-      },
-    ],
-    NFL: [
-      {
-        id: 'mock-nfl-1',
-        playerId: '1',
-        playerName: 'Nick Bosa',
-        playerPosition: 'DE',
-        team: 'San Francisco 49ers',
-        teamId: 'sf',
-        status: 'questionable',
-        injuryType: 'Hip',
-        description: 'Hip flexor strain',
-        updatedAt: new Date().toISOString(),
-      },
-    ],
-    MLB: [
-      {
-        id: 'mock-mlb-1',
-        playerId: '1',
-        playerName: 'Mike Trout',
-        playerPosition: 'CF',
-        team: 'Los Angeles Angels',
-        teamId: 'laa',
-        status: 'out',
-        injuryType: 'Knee',
-        description: 'Meniscus surgery recovery',
-        updatedAt: new Date().toISOString(),
-      },
-    ],
-    NHL: [
-      {
-        id: 'mock-nhl-1',
-        playerId: '1',
-        playerName: 'Connor McDavid',
-        playerPosition: 'C',
-        team: 'Edmonton Oilers',
-        teamId: 'edm',
-        status: 'probable',
-        injuryType: 'Upper Body',
-        description: 'Upper body maintenance',
-        updatedAt: new Date().toISOString(),
-      },
-    ],
-  };
-  
-  return mockData[league] || [];
 };
 
 // Hook to fetch injuries for a league

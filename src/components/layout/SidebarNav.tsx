@@ -28,7 +28,7 @@ const mainNavItems = [
   { path: '/', label: 'Home', icon: Home },
   { path: '/live', label: 'Live', icon: Activity, badge: 'live' },
   { path: '/standings', label: 'Standings', icon: Trophy },
-  { path: '/betting-trends', label: 'Trends', icon: TrendingUp },
+  { path: '/sharp-edges', label: 'Sharp Edges', icon: TrendingUp },
   { path: '/injuries', label: 'Injuries', icon: AlertTriangle },
 ];
 

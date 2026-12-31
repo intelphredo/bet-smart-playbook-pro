@@ -110,10 +110,10 @@ describe('SmartScoreCard', () => {
           },
         }),
       });
-      const { getByText } = render(<SmartScoreCard match={match} />);
+      const { getAllByText } = render(<SmartScoreCard match={match} />);
       
-      expect(getByText('85')).toBeInTheDocument();
-      expect(getByText('90')).toBeInTheDocument();
+      expect(getAllByText('85').length).toBeGreaterThan(0);
+      expect(getAllByText('90').length).toBeGreaterThan(0);
     });
 
     it('applies styling for scores >= 65', () => {
@@ -130,9 +130,9 @@ describe('SmartScoreCard', () => {
           },
         }),
       });
-      const { getByText } = render(<SmartScoreCard match={match} />);
+      const { getAllByText } = render(<SmartScoreCard match={match} />);
       
-      expect(getByText('70')).toBeInTheDocument();
+      expect(getAllByText('70').length).toBeGreaterThan(0);
     });
 
     it('applies styling for scores >= 50', () => {
@@ -149,9 +149,9 @@ describe('SmartScoreCard', () => {
           },
         }),
       });
-      const { getByText } = render(<SmartScoreCard match={match} />);
+      const { getAllByText } = render(<SmartScoreCard match={match} />);
       
-      expect(getByText('55')).toBeInTheDocument();
+      expect(getAllByText('55').length).toBeGreaterThan(0);
     });
 
     it('applies styling for scores < 50', () => {
@@ -168,9 +168,9 @@ describe('SmartScoreCard', () => {
           },
         }),
       });
-      const { getByText } = render(<SmartScoreCard match={match} />);
+      const { getAllByText } = render(<SmartScoreCard match={match} />);
       
-      expect(getByText('40')).toBeInTheDocument();
+      expect(getAllByText('40').length).toBeGreaterThan(0);
     });
   });
 

@@ -86,7 +86,8 @@ describe('DateFilter Input Tests', () => {
       const { getByText } = renderDateFilter({ selectedDate: today });
 
       const todayButton = getByText('Today').closest('button');
-      expect(todayButton).toHaveAttribute('data-state', 'open');
+      const tomorrowButton = getByText('Tomorrow').closest('button');
+      expect(todayButton?.className).not.toBe(tomorrowButton?.className);
     });
 
     it('shows Today and Tomorrow labels correctly', () => {
@@ -107,7 +108,7 @@ describe('DateFilter Input Tests', () => {
       const { getByText } = renderDateFilter({ matches });
 
       // Should show total count (3)
-      expect(getByText('3')).toBeInTheDocument();
+      expect(getByText('All Days').closest('button')).toHaveTextContent('3');
     });
 
     it('shows game count per date', () => {
@@ -180,7 +181,7 @@ describe('DateFilter Input Tests', () => {
     it('date buttons are focusable', () => {
       const { getByText } = renderDateFilter();
 
-      const allDaysButton = getByText('All Days');
+      const allDaysButton = getByText('All Days').closest('button')!;
       allDaysButton.focus();
       expect(allDaysButton).toHaveFocus();
     });
@@ -190,7 +191,7 @@ describe('DateFilter Input Tests', () => {
       const onDateSelect = vi.fn();
       const { getByText } = renderDateFilter({ onDateSelect });
 
-      const allDaysButton = getByText('All Days');
+      const allDaysButton = getByText('All Days').closest('button')!;
       allDaysButton.focus();
       
       await user.keyboard('{Enter}');

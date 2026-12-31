@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import { Match, ArbitrageOpportunity } from "@/types/sports";
+import { SHARP_BOOK_ID } from "@/utils/betting/sharpLine";
 
 interface OddsData {
   homeWin: number;
@@ -62,7 +63,7 @@ export function useArbitrageCalculator(matches: Match[]) {
       
       // Extract odds from each sportsbook
       const bookmakerOdds: BookmakerOdds[] = match.liveOdds
-        .filter(lo => lo.sportsbook && lo.homeWin && lo.awayWin)
+        .filter(lo => lo.sportsbook && lo.sportsbook.id !== SHARP_BOOK_ID && lo.homeWin > 1 && lo.awayWin > 1)
         .map(lo => ({
           name: lo.sportsbook?.name || "Unknown",
           odds: {

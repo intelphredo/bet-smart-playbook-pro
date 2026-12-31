@@ -129,7 +129,7 @@ describe('BetSlipItem Input Tests', () => {
   describe('place bet button', () => {
     it('is disabled when stake is empty', () => {
       const { getByRole } = renderBetSlipItem();
-      const button = getByRole('button', { name: /place bet/i });
+      const button = getByRole('button', { name: /track bet/i });
       expect(button).toBeDisabled();
     });
 
@@ -139,7 +139,7 @@ describe('BetSlipItem Input Tests', () => {
 
       await user.type(getByPlaceholderText('0.00'), '0');
 
-      const button = getByRole('button', { name: /place bet/i });
+      const button = getByRole('button', { name: /track bet/i });
       expect(button).toBeDisabled();
     });
 
@@ -149,7 +149,7 @@ describe('BetSlipItem Input Tests', () => {
 
       await user.type(getByPlaceholderText('0.00'), '25');
 
-      const button = getByRole('button', { name: /place bet.*\$25/i });
+      const button = getByRole('button', { name: /track bet.*\$25/i });
       expect(button).not.toBeDisabled();
     });
 
@@ -162,7 +162,7 @@ describe('BetSlipItem Input Tests', () => {
 
       await user.type(getByPlaceholderText('0.00'), '50');
       
-      const button = getByRole('button', { name: /place bet/i });
+      const button = getByRole('button', { name: /track bet/i });
       await user.click(button);
 
       expect(mockPlaceBet).toHaveBeenCalledWith(item, 50);
@@ -180,7 +180,7 @@ describe('BetSlipItem Input Tests', () => {
 
       await user.type(getByPlaceholderText('0.00'), '50');
       
-      const button = getByRole('button', { name: /place bet/i });
+      const button = getByRole('button', { name: /track bet/i });
       await user.click(button);
 
       expect(getByText(/placing/i)).toBeInTheDocument();

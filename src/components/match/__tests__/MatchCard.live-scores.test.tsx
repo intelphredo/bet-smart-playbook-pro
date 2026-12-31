@@ -95,9 +95,9 @@ describe('MatchCard with Live Scores Integration', () => {
       mockHasLiveData.mockReturnValue(true);
       
       const game = createMockGame({ status: 'live' });
-      const { getByText } = render(<MatchCard game={game} />);
+      const { getAllByText } = render(<MatchCard game={game} />);
 
-      expect(getByText('3rd Quarter 5:30')).toBeInTheDocument();
+      expect(getAllByText('3rd Quarter 5:30').length).toBeGreaterThan(0);
     });
 
     it('shows LIVE DATA badge when live data is available', () => {
@@ -182,7 +182,7 @@ describe('MatchCard with Live Scores Integration', () => {
       const { getByText } = render(<MatchCard game={game} />);
 
       // Check that the time is displayed (format depends on locale)
-      expect(getByText(/Last updated:/)).toBeInTheDocument();
+      expect(getByText(/^Updated /)).toBeInTheDocument();
     });
 
     it('falls back to game.lastUpdated when no live update', () => {
@@ -191,7 +191,7 @@ describe('MatchCard with Live Scores Integration', () => {
       const game = createMockGame();
       const { getByText } = render(<MatchCard game={game} />);
 
-      expect(getByText(/Last updated:/)).toBeInTheDocument();
+      expect(getByText(/^Updated /)).toBeInTheDocument();
     });
   });
 

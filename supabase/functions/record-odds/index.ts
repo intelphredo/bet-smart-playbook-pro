@@ -10,6 +10,14 @@ const corsHeaders = {
 
 const ODDS_API_BASE_URL = "https://api.the-odds-api.com/v4";
 
+// Each run costs up to 3 Odds API credits per league. Recording is off until the
+// ODDS_RECORD_INTERVAL_MINUTES secret is set, because the cron job calls this every
+// 15 minutes and would use up a free plan's month in a few hours.
+const RECORD_INTERVAL_MINUTES = Number(Deno.env.get("ODDS_RECORD_INTERVAL_MINUTES") || 0);
+const BOOKMAKERS = (Deno.env.get("ODDS_BOOKMAKERS") || "fanduel,draftkings,betmgm,betrivers,espnbet")
+  .split(",").map((b) => b.trim()).filter((b) => b && b !== "pinnacle").join(",");
+const ONLY_LEAGUES = (Deno.env.get("ODDS_LEAGUES") || "").split(",").map((l) => l.trim()).filter(Boolean);
+
 const SPORT_KEYS: Record<string, string> = {
   NFL: "americanfootball_nfl",
   NBA: "basketball_nba",
@@ -75,10 +83,25 @@ Deno.serve(async (req) => {
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
     const url = new URL(req.url);
-    const leagues = url.searchParams.get("leagues")?.split(",") || Object.keys(SPORT_KEYS);
+    const requested = url.searchParams.get("leagues")?.split(",") || Object.keys(SPORT_KEYS);
+    const leagues = ONLY_LEAGUES.length ? requested.filter((l) => ONLY_LEAGUES.includes(l)) : requested;
+
+    const skip = (message: string) =>
+      new Response(JSON.stringify({ success: true, recordsInserted: 0, skipped: true, message }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    if (!(RECORD_INTERVAL_MINUTES > 0)) return skip("Recording is off. Set ODDS_RECORD_INTERVAL_MINUTES to turn it on.");
+
+    const { data: last, error: lastError } = await supabase
+      .from("odds_history")
+      .select("recorded_at")
+      .order("recorded_at", { ascending: false })
+      .limit(1);
+    if (lastError) throw lastError;
+    // One minute of slack so a cron tick that lands slightly early still counts
+    const dueAt = last?.[0] ? Date.parse(last[0].recorded_at) + (RECORD_INTERVAL_MINUTES - 1) * 60_000 : 0;
+    if (Date.now() < dueAt) return skip("Recorded recently");
     const markets = "h2h,spreads,totals";
-    const regions = "us";
-    const bookmakers = "fanduel,draftkings,betmgm,caesars,pointsbetus,betrivers,williamhill_us,unibet_us";
 
     console.log(`Recording odds for leagues: ${leagues.join(", ")}`);
 
@@ -93,7 +116,7 @@ Deno.serve(async (req) => {
       }
 
       try {
-        const oddsUrl = `${ODDS_API_BASE_URL}/sports/${sportKey}/odds?apiKey=${apiKey}&regions=${regions}&markets=${markets}&bookmakers=${bookmakers}&oddsFormat=decimal`;
+        const oddsUrl = `${ODDS_API_BASE_URL}/sports/${sportKey}/odds?apiKey=${apiKey}&markets=${markets}&bookmakers=${BOOKMAKERS}&oddsFormat=decimal`;
         
         console.log(`Fetching ${league}...`);
         const response = await fetchWithRetry(oddsUrl, { timeout: 15000 }, { maxRetries: 1 });

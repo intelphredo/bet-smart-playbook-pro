@@ -15,9 +15,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 
 export interface SituationalFiltersState {
   homeAwayFilter: 'all' | 'home' | 'away';
-  sharpMoneyAlignment: boolean;
   excludeBackToBack: boolean;
-  conferenceGamesOnly: boolean;
   minAlgorithmsAgreeing: number;
 }
 
@@ -36,9 +34,7 @@ export function SituationalFilters({ filters, onFiltersChange }: SituationalFilt
 
   const activeFiltersCount = [
     filters.homeAwayFilter !== 'all',
-    filters.sharpMoneyAlignment,
     filters.excludeBackToBack,
-    filters.conferenceGamesOnly,
     filters.minAlgorithmsAgreeing > 1,
   ].filter(Boolean).length;
 
@@ -104,21 +100,6 @@ export function SituationalFilters({ filters, onFiltersChange }: SituationalFilt
         {/* Toggle Filters */}
         <div className="space-y-3 pt-2">
           <div className="flex items-center justify-between">
-            <Label className="text-sm flex items-center gap-1.5 cursor-pointer" htmlFor="sharp-money">
-              <TrendingUp className="h-3.5 w-3.5 text-green-500" />
-              Sharp Money Alignment
-            </Label>
-            <Switch
-              id="sharp-money"
-              checked={filters.sharpMoneyAlignment}
-              onCheckedChange={(v) => updateFilter('sharpMoneyAlignment', v)}
-            />
-          </div>
-          <p className="text-xs text-muted-foreground -mt-1 ml-5">
-            Only bet when sharps agree with the prediction
-          </p>
-
-          <div className="flex items-center justify-between">
             <Label className="text-sm flex items-center gap-1.5 cursor-pointer" htmlFor="exclude-b2b">
               <Calendar className="h-3.5 w-3.5 text-orange-500" />
               Exclude Back-to-Back
@@ -133,20 +114,6 @@ export function SituationalFilters({ filters, onFiltersChange }: SituationalFilt
             Skip games where team played yesterday
           </p>
 
-          <div className="flex items-center justify-between">
-            <Label className="text-sm flex items-center gap-1.5 cursor-pointer" htmlFor="conference">
-              <Plane className="h-3.5 w-3.5 text-blue-500" />
-              Conference Games Only
-            </Label>
-            <Switch
-              id="conference"
-              checked={filters.conferenceGamesOnly}
-              onCheckedChange={(v) => updateFilter('conferenceGamesOnly', v)}
-            />
-          </div>
-          <p className="text-xs text-muted-foreground -mt-1 ml-5">
-            Only bet on divisional/conference matchups
-          </p>
         </div>
 
         {/* Info */}
@@ -154,8 +121,7 @@ export function SituationalFilters({ filters, onFiltersChange }: SituationalFilt
           <div className="flex items-start gap-2 text-xs text-muted-foreground">
             <AlertTriangle className="h-3.5 w-3.5 text-yellow-500 mt-0.5 shrink-0" />
             <p>
-              Situational filters require enhanced game context data. 
-              Some filters may not apply to all historical predictions.
+              Picks saved before prices were recorded are assumed to be -110. Favorites cost more than that, so results that include older picks likely look better than they were.
             </p>
           </div>
         </div>
@@ -166,8 +132,6 @@ export function SituationalFilters({ filters, onFiltersChange }: SituationalFilt
 
 export const defaultSituationalFilters: SituationalFiltersState = {
   homeAwayFilter: 'all',
-  sharpMoneyAlignment: false,
   excludeBackToBack: false,
-  conferenceGamesOnly: false,
   minAlgorithmsAgreeing: 1,
 };

@@ -375,8 +375,8 @@ export class BasePredictionEngine implements IPredictionEngine {
     const trueProbability = confidence / 100;
     const odds = context?.odds ?? match.odds;
     const relevantOdds = recommended === 'home' 
-      ? (odds?.homeWin ?? 2.0) 
-      : (odds?.awayWin ?? 2.0);
+      ? (odds?.homeWin ?? 0) 
+      : (odds?.awayWin ?? 0);
     
     const { expectedValue, evPercentage } = calculateExpectedValue(trueProbability, relevantOdds);
     const { kellyFraction, kellyStakeUnits } = calculateKellyCriterion(trueProbability, relevantOdds);

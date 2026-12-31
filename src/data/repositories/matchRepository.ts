@@ -26,8 +26,8 @@ export function mapMatchToMatchData(match: Match): MatchData {
     if (!odds) return undefined;
     
     return {
-      homeWin: odds.homeWin ?? odds.home ?? 2.0,
-      awayWin: odds.awayWin ?? odds.away ?? 2.0,
+      homeWin: odds.homeWin ?? odds.home ?? 0,
+      awayWin: odds.awayWin ?? odds.away ?? 0,
       draw: odds.draw,
       spread: odds.spread ? {
         home: odds.spread.home ?? 0,

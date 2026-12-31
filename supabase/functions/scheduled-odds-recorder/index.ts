@@ -34,22 +34,7 @@ Deno.serve(async (req) => {
   try {
     console.log("Starting scheduled odds recording...");
 
-    // Step 1: Fetch fresh odds from the API
-    const fetchOddsUrl = `${supabaseUrl}/functions/v1/fetch-odds?league=ALL`;
-    const fetchResponse = await fetch(fetchOddsUrl, {
-      headers: {
-        Authorization: `Bearer ${supabaseServiceKey}`,
-      },
-    });
-
-    if (!fetchResponse.ok) {
-      throw new Error(`fetch-odds failed: ${fetchResponse.status}`);
-    }
-
-    const oddsData = await fetchResponse.json();
-    console.log(`Fetched ${oddsData.totalEvents || 0} events from odds API`);
-
-    // Step 2: Record odds to database
+    // record-odds fetches and stores in one step
     const recordOddsUrl = `${supabaseUrl}/functions/v1/record-odds?league=ALL`;
     const recordResponse = await fetch(recordOddsUrl, {
       headers: {
@@ -73,8 +58,7 @@ Deno.serve(async (req) => {
           completed_at: new Date().toISOString(),
           records_processed: recordData.recordsInserted || 0,
           metadata: {
-            events_fetched: oddsData.totalEvents || 0,
-            api_usage: oddsData.apiUsage,
+            events_fetched: recordData.totalEvents || 0,
           },
         })
         .eq("id", jobId);
@@ -83,9 +67,8 @@ Deno.serve(async (req) => {
     return new Response(
       JSON.stringify({
         success: true,
-        eventsFetched: oddsData.totalEvents || 0,
+        eventsFetched: recordData.totalEvents || 0,
         recordsInserted: recordData.recordsInserted || 0,
-        apiUsage: oddsData.apiUsage,
         timestamp: new Date().toISOString(),
       }),
       { headers: { ...corsHeaders, "Content-Type": "application/json" } }

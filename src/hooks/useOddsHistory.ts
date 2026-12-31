@@ -42,7 +42,7 @@ export function useOddsHistory(match: Match, enabled: boolean = false) {
       const { data, error } = await supabase
         .from("odds_history")
         .select("*")
-        .eq("match_id", match.id)
+        .eq("match_id", match.oddsEventId ?? match.id)
         .eq("market_type", "moneyline")
         .order("recorded_at", { ascending: true })
         .limit(100)
@@ -79,7 +79,7 @@ export function useOddsHistory(match: Match, enabled: boolean = false) {
     } finally {
       setIsLoading(false);
     }
-  }, [match.id, enabled]);
+  }, [match.id, match.oddsEventId, enabled]);
 
   useEffect(() => {
     if (enabled) {
@@ -99,62 +99,13 @@ export function useOddsHistory(match: Match, enabled: boolean = false) {
     hasFetchedRef.current = false;
     setHistory([]);
     setHasRealData(false);
-  }, [match.id]);
+  }, [match.id, match.oddsEventId]);
 
-  // Generate simulated historical data for demo when no real data exists
-  const getChartData = useCallback(() => {
-    // If we have real data, use it
-    if (hasRealData && history.length > 0) {
-      return history;
-    }
-
-    // Otherwise generate simulated data based on current odds
-    if (!match.liveOdds || match.liveOdds.length === 0) {
-      return [];
-    }
-
-    const simulatedHistory: OddsHistoryPoint[] = [];
-    const now = new Date();
-    
-    // Get unique sportsbooks
-    const sportsbooks = [...new Set(match.liveOdds.map(o => o.sportsbook.name))];
-    
-    // Generate 6 historical points over the last 6 hours
-    for (let i = 5; i >= 0; i--) {
-      const timestamp = new Date(now.getTime() - i * 60 * 60 * 1000).toISOString();
-      
-      sportsbooks.forEach((sportsbook) => {
-        const currentOdds = match.liveOdds?.find(o => o.sportsbook.name === sportsbook);
-        if (currentOdds) {
-          // Add slight random variation to simulate historical movement
-          const variation = (Math.random() - 0.5) * 0.1;
-          const homeVariation = 1 + variation * (5 - i) / 5;
-          const awayVariation = 1 - variation * (5 - i) / 5;
-          
-          simulatedHistory.push({
-            timestamp,
-            homeWin: Math.round(currentOdds.homeWin * homeVariation * 100) / 100,
-            awayWin: Math.round(currentOdds.awayWin * awayVariation * 100) / 100,
-            draw: currentOdds.draw ? Math.round(currentOdds.draw * 100) / 100 : undefined,
-            sportsbook
-          });
-        }
-      });
-    }
-    
-    // Add current odds as final point
-    match.liveOdds.forEach(odds => {
-      simulatedHistory.push({
-        timestamp: now.toISOString(),
-        homeWin: odds.homeWin,
-        awayWin: odds.awayWin,
-        draw: odds.draw,
-        sportsbook: odds.sportsbook.name
-      });
-    });
-    
-    return simulatedHistory;
-  }, [history, hasRealData, match.liveOdds]);
+  // Only recorded history is charted. No history yet means an empty chart.
+  const getChartData = useCallback(
+    (): OddsHistoryPoint[] => (hasRealData ? history : []),
+    [history, hasRealData]
+  );
 
   // Calculate movement trends
   const getMovementTrends = useMemo(() => {

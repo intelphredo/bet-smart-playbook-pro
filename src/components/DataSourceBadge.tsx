@@ -54,13 +54,13 @@ const DataSourceBadge = ({
               ) : (
                 <WifiOff className="h-3 w-3" />
               )}
-              {isLive ? "Live" : "Demo"}
+              {isLive ? "Live" : "Offline"}
             </Badge>
           </TooltipTrigger>
           <TooltipContent>
             <div className="text-sm">
               <p className="font-medium">
-                {isLive ? "Live ESPN Data" : "Demo Mode (Mock Data)"}
+                {isLive ? "Live ESPN Data" : "Live data unavailable"}
               </p>
               <p className="text-muted-foreground">
                 {dataSource.gamesLoaded} games loaded
@@ -126,7 +126,7 @@ const DataSourceBadge = ({
         
         <div className="flex flex-col">
           <span className="text-sm font-medium">
-            {isLive ? "Live ESPN Data" : "Demo Mode"}
+            {isLive ? "Live ESPN Data" : "Live data unavailable"}
           </span>
           <span className="text-xs text-muted-foreground flex items-center gap-1">
             <Clock className="h-3 w-3" />

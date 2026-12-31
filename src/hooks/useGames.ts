@@ -6,7 +6,6 @@ import { mergeGames } from "@/services/data-providers/merge";
 import { getESPNGames } from "@/services/data-providers/espn";
 import { getSportradarGames } from "@/services/data-providers/sportradar";
 import { getOddsApiGames } from "@/services/data-providers/odds-api";
-import { getMockGames } from "@/services/data-providers/mock";
 import { toast } from "sonner";
 import { gameCache } from "@/utils/cache/cacheManager";
 import { throttle } from "@/utils/cache/updateBatcher";
@@ -38,12 +37,11 @@ async function fetchGamesWithCache(): Promise<UnifiedGame[]> {
     GAMES_CACHE_KEY,
     async () => {
       // Fetch all providers in parallel
-      const [espnGames, sportradarGames, oddsApiGames, mockGames] =
+      const [espnGames, sportradarGames, oddsApiGames] =
         await Promise.all([
           getESPNGames().catch(() => []),
           getSportradarGames().catch(() => []),
           getOddsApiGames().catch(() => []),
-          getMockGames().catch(() => []),
         ]);
 
       // Merge into unified objects
@@ -51,7 +49,6 @@ async function fetchGamesWithCache(): Promise<UnifiedGame[]> {
         espnGames,
         sportradarGames,
         oddsApiGames,
-        mockGames,
       });
     },
     {

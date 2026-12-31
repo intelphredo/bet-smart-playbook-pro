@@ -105,7 +105,7 @@ describe('Arbitrage Calculator', () => {
       const result = calculateArbitragePercentage(odds);
       // Best: home 2.6, away 2.8, draw 3.4
       // 1/2.6 + 1/2.8 + 1/3.4 = 0.385 + 0.357 + 0.294 = 1.036 = 103.6%
-      expect(result).toBeCloseTo(103.64, 1);
+      expect(result).toBeCloseTo(103.59, 1);
     });
 
     it('should find best odds across multiple bookmakers', () => {

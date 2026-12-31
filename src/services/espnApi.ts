@@ -118,7 +118,9 @@ const fetchGamesForDate = async (league: League, date: Date): Promise<Match[]> =
     const data: ESPNResponse = await response.json();
     const events = data.events || [];
 
-    return events.map(event => mapESPNEventToMatch(event, league));
+    return events
+      .map(event => mapESPNEventToMatch(event, league))
+      .filter((m): m is Match => m !== null);
   } catch (error) {
     return [];
   }
@@ -164,7 +166,7 @@ export const fetchLeagueScheduleAdvanced = async (league: League, daysAhead: num
     return dedupedMatches;
   } catch (error) {
     console.error(`Error fetching ${league} schedule:`, error);
-    return generateMockEventsForLeague(league);
+    return [];
   }
 };
 
@@ -174,7 +176,7 @@ export const fetchESPNEvents = async (league: League): Promise<Match[]> => {
   
   if (!endpoint) {
     console.warn(`Unsupported league: ${league}`);
-    return generateMockEventsForLeague(league);
+    return [];
   }
 
   try {
@@ -194,7 +196,9 @@ export const fetchESPNEvents = async (league: League): Promise<Match[]> => {
     }
 
     // Successfully got real data
-    const matches = events.map(event => mapESPNEventToMatch(event, league));
+    const matches = events
+      .map(event => mapESPNEventToMatch(event, league))
+      .filter((m): m is Match => m !== null);
     
     // Update status
     dataStatus.source = "live";
@@ -203,15 +207,14 @@ export const fetchESPNEvents = async (league: League): Promise<Match[]> => {
     
     return matches;
   } catch (error) {
-    // Silent fail - just return empty or mock data
+    // Record the error and return no games
     const errorMsg = error instanceof Error ? error.message : "Unknown error";
     if (!dataStatus.errors.includes(errorMsg)) {
       dataStatus.errors.push(errorMsg);
     }
     
-    // Return mock data as fallback
-    dataStatus.source = "mock";
-    return generateMockEventsForLeague(league);
+    // No invented games: an empty list plus the recorded error is the honest answer
+    return [];
   }
 };
 
@@ -240,115 +243,6 @@ const getScoreboardEndpoint = (league: League): string | null => {
     PGA: `${ESPN_API_BASE}/golf/pga/scoreboard`,
   };
   return endpoints[league] || null;
-};
-
-// Generate mock events for testing when API fails or no games
-const generateMockEventsForLeague = (league: League): Match[] => {
-  const now = new Date();
-  const today = new Date(now);
-  const tomorrow = new Date(now);
-  tomorrow.setDate(tomorrow.getDate() + 1);
-  
-  const mockTeams: Partial<Record<League, { id: string; name: string; shortName: string; logo: string }[]>> = {
-    NBA: [
-      { id: "1", name: "Los Angeles Lakers", shortName: "LAL", logo: "https://a.espncdn.com/i/teamlogos/nba/500/lal.png" },
-      { id: "2", name: "Boston Celtics", shortName: "BOS", logo: "https://a.espncdn.com/i/teamlogos/nba/500/bos.png" },
-      { id: "3", name: "Golden State Warriors", shortName: "GSW", logo: "https://a.espncdn.com/i/teamlogos/nba/500/gsw.png" },
-      { id: "4", name: "Brooklyn Nets", shortName: "BKN", logo: "https://a.espncdn.com/i/teamlogos/nba/500/bkn.png" }
-    ],
-    NFL: [
-      { id: "1", name: "Kansas City Chiefs", shortName: "KC", logo: "https://a.espncdn.com/i/teamlogos/nfl/500/kc.png" },
-      { id: "2", name: "San Francisco 49ers", shortName: "SF", logo: "https://a.espncdn.com/i/teamlogos/nfl/500/sf.png" },
-      { id: "3", name: "Buffalo Bills", shortName: "BUF", logo: "https://a.espncdn.com/i/teamlogos/nfl/500/buf.png" },
-      { id: "4", name: "Dallas Cowboys", shortName: "DAL", logo: "https://a.espncdn.com/i/teamlogos/nfl/500/dal.png" }
-    ],
-    MLB: [
-      { id: "1", name: "New York Yankees", shortName: "NYY", logo: "https://a.espncdn.com/i/teamlogos/mlb/500/nyy.png" },
-      { id: "2", name: "Los Angeles Dodgers", shortName: "LAD", logo: "https://a.espncdn.com/i/teamlogos/mlb/500/lad.png" },
-      { id: "3", name: "Boston Red Sox", shortName: "BOS", logo: "https://a.espncdn.com/i/teamlogos/mlb/500/bos.png" },
-      { id: "4", name: "Chicago Cubs", shortName: "CHC", logo: "https://a.espncdn.com/i/teamlogos/mlb/500/chc.png" }
-    ],
-    NHL: [
-      { id: "1", name: "Toronto Maple Leafs", shortName: "TOR", logo: "https://a.espncdn.com/i/teamlogos/nhl/500/tor.png" },
-      { id: "2", name: "Boston Bruins", shortName: "BOS", logo: "https://a.espncdn.com/i/teamlogos/nhl/500/bos.png" },
-      { id: "3", name: "Colorado Avalanche", shortName: "COL", logo: "https://a.espncdn.com/i/teamlogos/nhl/500/col.png" },
-      { id: "4", name: "Tampa Bay Lightning", shortName: "TB", logo: "https://a.espncdn.com/i/teamlogos/nhl/500/tb.png" }
-    ],
-    SOCCER: [
-      { id: "1", name: "Manchester United", shortName: "MUN", logo: "https://a.espncdn.com/i/teamlogos/soccer/500/360.png" },
-      { id: "2", name: "Liverpool", shortName: "LIV", logo: "https://a.espncdn.com/i/teamlogos/soccer/500/364.png" },
-      { id: "3", name: "Arsenal", shortName: "ARS", logo: "https://a.espncdn.com/i/teamlogos/soccer/500/359.png" },
-      { id: "4", name: "Manchester City", shortName: "MCI", logo: "https://a.espncdn.com/i/teamlogos/soccer/500/382.png" }
-    ],
-    NCAAF: [
-      { id: "1", name: "Alabama Crimson Tide", shortName: "ALA", logo: "https://a.espncdn.com/i/teamlogos/ncaa/500/333.png" },
-      { id: "2", name: "Ohio State Buckeyes", shortName: "OSU", logo: "https://a.espncdn.com/i/teamlogos/ncaa/500/194.png" },
-      { id: "3", name: "Georgia Bulldogs", shortName: "UGA", logo: "https://a.espncdn.com/i/teamlogos/ncaa/500/61.png" },
-      { id: "4", name: "Michigan Wolverines", shortName: "MICH", logo: "https://a.espncdn.com/i/teamlogos/ncaa/500/130.png" }
-    ],
-    NCAAB: [
-      { id: "1", name: "Duke Blue Devils", shortName: "DUKE", logo: "https://a.espncdn.com/i/teamlogos/ncaa/500/150.png" },
-      { id: "2", name: "Kentucky Wildcats", shortName: "UK", logo: "https://a.espncdn.com/i/teamlogos/ncaa/500/96.png" },
-      { id: "3", name: "Kansas Jayhawks", shortName: "KU", logo: "https://a.espncdn.com/i/teamlogos/ncaa/500/2305.png" },
-      { id: "4", name: "North Carolina Tar Heels", shortName: "UNC", logo: "https://a.espncdn.com/i/teamlogos/ncaa/500/153.png" }
-    ],
-  };
-  
-  const teams = mockTeams[league];
-  if (!teams) return [];
-  
-  return [
-    createMockMatch(`mock-${league}-1`, league, teams[0], teams[1], today, "scheduled"),
-    createMockMatch(`mock-${league}-2`, league, teams[2], teams[3], tomorrow, "scheduled"),
-  ];
-};
-
-const createMockMatch = (
-  id: string,
-  league: League,
-  homeTeam: { id: string; name: string; shortName: string; logo: string },
-  awayTeam: { id: string; name: string; shortName: string; logo: string },
-  date: Date,
-  status: "scheduled" | "live" | "finished"
-): Match => {
-  const matchDate = new Date(date);
-  matchDate.setHours(19, 30, 0, 0);
-  
-  return {
-    id,
-    league,
-    homeTeam: {
-      id: homeTeam.id,
-      name: homeTeam.name,
-      shortName: homeTeam.shortName,
-      logo: homeTeam.logo,
-      record: "0-0"
-    },
-    awayTeam: {
-      id: awayTeam.id,
-      name: awayTeam.name,
-      shortName: awayTeam.shortName,
-      logo: awayTeam.logo,
-      record: "0-0"
-    },
-    startTime: matchDate.toISOString(),
-    status,
-    odds: {
-      homeWin: 1.8 + Math.random() * 0.4,
-      awayWin: 1.9 + Math.random() * 0.4,
-      ...(league === "SOCCER" && { draw: 3.0 + Math.random() * 0.5 })
-    },
-    prediction: {
-      recommended: Math.random() > 0.5 ? "home" : "away",
-      confidence: Math.floor(Math.random() * 25) + 55,
-      projectedScore: {
-        home: Math.floor(Math.random() * 4) + 1,
-        away: Math.floor(Math.random() * 4)
-      }
-    },
-    liveOdds: [],
-    isMockData: true // Flag to indicate this is mock data
-  };
 };
 
 // Fetch events for all supported leagues (today only - for live/current games)

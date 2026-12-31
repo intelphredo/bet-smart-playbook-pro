@@ -120,7 +120,7 @@ describe('PredictionDisclaimer', () => {
         <PredictionDisclaimer className="custom-test-class" />
       );
       
-      expect(container.firstChild?.firstChild).toHaveClass('custom-test-class');
+      expect(container.querySelector('.custom-test-class')).toBeInTheDocument();
     });
   });
 });

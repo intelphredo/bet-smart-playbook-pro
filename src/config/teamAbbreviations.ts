@@ -539,22 +539,9 @@ export function getTeamNameFromAbbreviation(abbreviation: string, league: League
   
   const upperAbbr = abbreviation.toUpperCase();
   
-  // Find the first entry that matches this abbreviation
-  for (const [name, abbr] of Object.entries(lookupTable)) {
-    if (abbr === upperAbbr && !name.includes(" ") === false) {
-      // Prefer full names (those with spaces)
-      if (name.includes(" ")) {
-        return name;
-      }
-    }
-  }
-  
-  // If no full name found, return any match
-  for (const [name, abbr] of Object.entries(lookupTable)) {
-    if (abbr === upperAbbr) {
-      return name;
-    }
-  }
+  // Tables list nicknames and short forms too ("Lakers", "LA Lakers"); use the full name
+  const names = Object.entries(lookupTable).filter(([, abbr]) => abbr === upperAbbr).map(([name]) => name);
+  if (names.length > 0) return names.reduce((a, b) => (b.length > a.length ? b : a));
   
   return abbreviation;
 }

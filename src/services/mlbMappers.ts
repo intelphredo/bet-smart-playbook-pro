@@ -150,7 +150,6 @@ export const mapMLBGameToMatch = (data: MLBScheduleResponse): Match[] => {
             record: teams.home.record
               ? `${teams.home.record.wins}-${teams.home.record.losses}`
               : undefined,
-            recentForm: generateRecentForm(teams.home.record?.wins || 0, teams.home.record?.losses || 0),
           };
 
           const awayTeam: Team = {
@@ -161,7 +160,6 @@ export const mapMLBGameToMatch = (data: MLBScheduleResponse): Match[] => {
             record: teams.away.record
               ? `${teams.away.record.wins}-${teams.away.record.losses}`
               : undefined,
-            recentForm: generateRecentForm(teams.away.record?.wins || 0, teams.away.record?.losses || 0),
           };
 
           // Determine game status
@@ -192,26 +190,6 @@ export const mapMLBGameToMatch = (data: MLBScheduleResponse): Match[] => {
                 }
               : undefined;
 
-          // Generate odds based on team records
-          const homeRecord = teams.home.record || { wins: 0, losses: 0 };
-          const awayRecord = teams.away.record || { wins: 0, losses: 0 };
-
-          const homeWinPct = homeRecord.wins / (homeRecord.wins + homeRecord.losses || 1);
-          const awayWinPct = awayRecord.wins / (awayRecord.wins + awayRecord.losses || 1);
-
-          let baseHomeOdds: number, baseAwayOdds: number;
-
-          if (homeWinPct > awayWinPct) {
-            baseHomeOdds = 1.5 + (1 - (homeWinPct - awayWinPct)) * 0.5;
-            baseAwayOdds = 2.0 + (homeWinPct - awayWinPct) * 2;
-          } else {
-            baseAwayOdds = 1.5 + (1 - (awayWinPct - homeWinPct)) * 0.5;
-            baseHomeOdds = 2.0 + (awayWinPct - homeWinPct) * 2;
-          }
-
-          baseHomeOdds += Math.random() * 0.2 - 0.1;
-          baseAwayOdds += Math.random() * 0.2 - 0.1;
-
           const homeStrength = calculateMLBTeamStrength(homeTeam);
           const awayStrength = calculateMLBTeamStrength(awayTeam);
 
@@ -226,7 +204,6 @@ export const mapMLBGameToMatch = (data: MLBScheduleResponse): Match[] => {
             confidence = Math.floor(50 + Math.min(25, (awayStrength - homeStrength) * 10));
           }
 
-          confidence += Math.floor(Math.random() * 8) - 4;
           confidence = Math.max(51, Math.min(75, confidence));
 
           const startTime = extractGameDateTime(game);
@@ -237,44 +214,20 @@ export const mapMLBGameToMatch = (data: MLBScheduleResponse): Match[] => {
             homeTeam,
             awayTeam,
             startTime,
-            odds: {
-              homeWin: baseHomeOdds,
-              awayWin: baseAwayOdds,
-            },
-            liveOdds: [
-              {
-                sportsbook: {
-                  id: 'draftkings',
-                  name: 'DraftKings',
-                  logo: SPORTSBOOK_LOGOS.draftkings,
-                  isAvailable: true,
-                },
-                homeWin: baseHomeOdds + (Math.random() * 0.1 - 0.05),
-                awayWin: baseAwayOdds + (Math.random() * 0.1 - 0.05),
-                updatedAt: new Date().toISOString(),
-              },
-              {
-                sportsbook: {
-                  id: 'betmgm',
-                  name: 'BetMGM',
-                  logo: SPORTSBOOK_LOGOS.betmgm,
-                  isAvailable: true,
-                },
-                homeWin: baseHomeOdds + (Math.random() * 0.1 - 0.05),
-                awayWin: baseAwayOdds + (Math.random() * 0.1 - 0.05),
-                updatedAt: new Date(Date.now() - 120000).toISOString(),
-              },
-            ],
+            // The MLB schedule has no sportsbook prices. 0 means "no odds available";
+            // real prices are attached later from the odds feed (see attachRealOdds).
+            odds: { homeWin: 0, awayWin: 0 },
+            liveOdds: [],
             prediction: {
               recommended,
               confidence,
               projectedScore: {
                 home: score
-                  ? score.home + (Math.random() > 0.7 ? 1 : 0)
-                  : Math.floor(homeStrength * 0.1) + Math.floor(Math.random() * 3),
+                  ? score.home
+                  : Math.round(homeStrength * 0.09),
                 away: score
-                  ? score.away + (Math.random() > 0.7 ? 1 : 0)
-                  : Math.floor(awayStrength * 0.1) + Math.floor(Math.random() * 3),
+                  ? score.away
+                  : Math.round(awayStrength * 0.09),
               },
             },
             status,
@@ -294,28 +247,6 @@ export const mapMLBGameToMatch = (data: MLBScheduleResponse): Match[] => {
   
   return allGames;
 };
-
-/**
- * Generate realistic recent form data based on win-loss record
- */
-function generateRecentForm(wins: number, losses: number): string[] {
-  if (wins === 0 && losses === 0) {
-    return [];
-  }
-  
-  const totalGames = wins + losses;
-  const winRate = wins / totalGames;
-  
-  // Generate 5 recent results
-  const recentForm: string[] = [];
-  for (let i = 0; i < 5; i++) {
-    // Higher win rate teams get more wins in recent form
-    const isWin = Math.random() < (winRate * 1.2) || Math.random() < 0.5;
-    recentForm.push(isWin ? 'W' : 'L');
-  }
-  
-  return recentForm;
-}
 
 /**
  * Calculate MLB team strength based on record and form

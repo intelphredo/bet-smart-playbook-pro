@@ -1,3 +1,5 @@
+import { SHARP_BOOK_ID } from "@/utils/betting/sharpLine";
+import { toDecimalOdds } from "@/utils/betting/realOdds";
 import { League, Match, Team, LiveOdds, Sportsbook } from "@/types/sports";
 import { getTeamLogoUrl, getSportsbookLogo, getTeamAbbreviation as getTeamAbbr } from "@/utils/teamLogos";
 
@@ -26,20 +28,20 @@ export const mapOddsApiToMatch = (oddsData: any[], scoresData: any[], league: Le
       };
       
       // Get odds information from the first bookmaker (if available)
-      const h2hMarket = event.bookmakers?.[0]?.markets.find(m => m.key === 'h2h');
+      const h2hMarket = (event.bookmakers?.find((b: any) => b.key !== SHARP_BOOK_ID) ?? event.bookmakers?.[0])?.markets.find(m => m.key === 'h2h');
       let homeOdds = 0;
       let awayOdds = 0;
       let drawOdds = undefined;
       
       if (h2hMarket) {
-        homeOdds = parseFloat(h2hMarket.outcomes.find(o => o.name === event.home_team)?.price || 0);
-        awayOdds = parseFloat(h2hMarket.outcomes.find(o => o.name === event.away_team)?.price || 0);
+        homeOdds = toDecimalOdds(h2hMarket.outcomes.find(o => o.name === event.home_team)?.price);
+        awayOdds = toDecimalOdds(h2hMarket.outcomes.find(o => o.name === event.away_team)?.price);
         
         // For soccer, get draw odds
         if (league === 'SOCCER') {
           const drawOutcome = h2hMarket.outcomes.find(o => o.name === 'Draw');
           if (drawOutcome) {
-            drawOdds = parseFloat(drawOutcome.price || 0);
+            drawOdds = toDecimalOdds(drawOutcome.price);
           }
         }
       }
@@ -47,10 +49,10 @@ export const mapOddsApiToMatch = (oddsData: any[], scoresData: any[], league: Le
       // Get all bookmakers for live odds comparison with real logos
       const liveOdds: LiveOdds[] = event.bookmakers?.map(bookmaker => {
         const h2h = bookmaker.markets.find(m => m.key === 'h2h');
-        const homeWin = parseFloat(h2h?.outcomes.find(o => o.name === event.home_team)?.price || 0);
-        const awayWin = parseFloat(h2h?.outcomes.find(o => o.name === event.away_team)?.price || 0);
+        const homeWin = toDecimalOdds(h2h?.outcomes.find(o => o.name === event.home_team)?.price);
+        const awayWin = toDecimalOdds(h2h?.outcomes.find(o => o.name === event.away_team)?.price);
         const draw = league === 'SOCCER' ? 
-          parseFloat(h2h?.outcomes.find(o => o.name === 'Draw')?.price || 0) : 
+          toDecimalOdds(h2h?.outcomes.find(o => o.name === 'Draw')?.price) : 
           undefined;
         
         const sportsbook: Sportsbook = {
@@ -64,7 +66,7 @@ export const mapOddsApiToMatch = (oddsData: any[], scoresData: any[], league: Le
           homeWin,
           awayWin,
           draw,
-          updatedAt: new Date().toISOString(),
+          updatedAt: bookmaker.last_update ?? new Date().toISOString(),
           sportsbook
         };
       }) || [];

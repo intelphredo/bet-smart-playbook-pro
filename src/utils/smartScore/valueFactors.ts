@@ -1,6 +1,7 @@
 
 import { Match } from "@/types/sports";
 import { logger } from "@/utils/logger";
+import { hasRealOdds } from "@/utils/betting/realOdds";
 
 // Main value factor calculator (cross-sport)
 export function calculateValueFactor(match: Match) {
@@ -11,7 +12,7 @@ export function calculateValueFactor(match: Match) {
   let valueScore = 50;
   const valueFactors = [];
   
-  if (match.prediction && match.odds) {
+  if (match.prediction && hasRealOdds(match.odds)) {
     // Calculate implied probabilities from odds
     const homeImpliedProb = 1 / match.odds.homeWin;
     const awayImpliedProb = 1 / match.odds.awayWin;
@@ -148,7 +149,7 @@ export function calculateValueImpact(match: Match) {
 export function calculateMLBValueFactor(match: Match) {
   let valueScore = 50;
   const valueFactors = [];
-  if (!match.prediction || !match.odds) {
+  if (!match.prediction || !hasRealOdds(match.odds)) {
     return { valueScore, valueFactors };
   }
   
@@ -239,27 +240,6 @@ export function calculateMLBValueFactor(match: Match) {
     });
   }
   
-  // Weather factor for MLB (unique to baseball)
-  if (Math.random() > 0.8) { // Simplified weather check
-    const weatherImpact = Math.random() > 0.5 ? 'high' : 'low'; 
-    if (weatherImpact === 'high') {
-      valueScore -= 8;
-      valueFactors.push({
-        key: 'mlb-weather-impact-high',
-        impact: 'negative',
-        weight: 6,
-        description: 'Weather conditions could significantly impact game (wind/rain)'
-      });
-    } else {
-      valueScore -= 4;
-      valueFactors.push({
-        key: 'mlb-weather-impact-low',
-        impact: 'negative',
-        weight: 3,
-        description: 'Minor weather concerns present'
-      });
-    }
-  }
   
   // Odds shopping opportunity in MLB
   if (match.liveOdds && match.liveOdds.length > 1) {

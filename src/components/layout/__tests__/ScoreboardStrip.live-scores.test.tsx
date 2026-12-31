@@ -125,7 +125,7 @@ describe('ScoreboardStrip with Live Scores Integration', () => {
 
       expect(mockGetUpdatedScore).toHaveBeenCalledWith(
         'match-1',
-        expect.any(Object)
+        match.score
       );
     });
 

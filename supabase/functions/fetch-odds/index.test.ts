@@ -143,12 +143,12 @@ Deno.test("markets: default markets include h2h, spreads, totals", () => {
   assertArrayIncludes(marketsList, ["totals"]);
 });
 
-Deno.test("bookmakers: FanDuel is first priority", () => {
-  const defaultBookmakers = "fanduel,draftkings,betmgm,caesars,pointsbetus,betrivers,williamhill_us,unibet_us";
+Deno.test("bookmakers: Pinnacle reference plus retail books within one billing region", () => {
+  const defaultBookmakers = "pinnacle,fanduel,draftkings,betmgm,betrivers,espnbet";
   const bookmakersList = defaultBookmakers.split(",");
 
-  assertEquals(bookmakersList[0], "fanduel", "FanDuel should be first priority");
-  assertEquals(bookmakersList.length, 8, "Should include 8 sportsbooks");
+  assertArrayIncludes(bookmakersList, ["pinnacle", "fanduel", "draftkings"]);
+  assertEquals(bookmakersList.length <= 10, true, "10 or fewer books bill as one region");
 });
 
 // ============================================

@@ -39,13 +39,6 @@ describe('MatchCard', () => {
       expect(getByText('NBA')).toBeInTheDocument();
     });
 
-    it('renders source badge', () => {
-      const game = createMockGame({ source: 'espn' });
-      const { getByText } = render(<MatchCard game={game} />);
-      
-      expect(getByText('espn')).toBeInTheDocument();
-    });
-
     it('renders vs when no score is available', () => {
       const game = createMockGame({ score: undefined });
       const { getByText } = render(<MatchCard game={game} />);
@@ -59,14 +52,14 @@ describe('MatchCard', () => {
       const game = createMockGame({ status: 'live' });
       const { getByText } = render(<MatchCard game={game} />);
       
-      expect(getByText('LIVE')).toBeInTheDocument();
+      expect(getByText(/^live$/i)).toBeInTheDocument();
     });
 
     it('displays LIVE badge for "in" status games', () => {
       const game = createMockGame({ status: 'in' });
       const { getByText } = render(<MatchCard game={game} />);
       
-      expect(getByText('LIVE')).toBeInTheDocument();
+      expect(getByText(/^live$/i)).toBeInTheDocument();
     });
 
     it('displays score for live games', () => {
@@ -85,9 +78,9 @@ describe('MatchCard', () => {
         status: 'live',
         score: { home: 45, away: 42, period: 'Q2' },
       });
-      const { getByText } = render(<MatchCard game={game} />);
+      const { getAllByText } = render(<MatchCard game={game} />);
       
-      expect(getByText('Q2')).toBeInTheDocument();
+      expect(getAllByText('Q2').length).toBeGreaterThan(0);
     });
   });
 

@@ -1,5 +1,5 @@
 export { CommandCenterTopBar } from './CommandCenterTopBar';
-export { SharpMoneyPanel } from './SharpMoneyPanel';
+export { SharpEdgePanel } from './SharpEdgePanel';
 export { TopValuePanel } from './TopValuePanel';
 export { AIPredictionsPanel } from './AIPredictionsPanel';
 export { RecentGamesStrip } from './RecentGamesStrip';

@@ -178,50 +178,11 @@ export function useOddsHistoryData(matchId?: string, sportsbookFilter?: string) 
 }
 
 /**
- * Hook for simulated movement when no real data exists
- * Falls back to this when real data isn't available
- */
-export function useSimulatedMovement(liveOdds?: LiveOdds[]): OddsMovement | null {
-  const primaryOdds = useMemo(() => getPrimaryOdds(liveOdds || []), [liveOdds]);
-  
-  return useMemo(() => {
-    if (!primaryOdds) return null;
-
-    // Generate pseudo-random but consistent movement based on odds values
-    const seed = (primaryOdds.homeWin * 100 + primaryOdds.awayWin * 100) % 100;
-    
-    // Create movement patterns based on the seed
-    const homeMovement = seed % 3; // 0=stable, 1=up, 2=down
-    const awayMovement = (seed + 1) % 3;
-    
-    const directions: MovementDirection[] = ['stable', 'up', 'down'];
-    
-    // Only show movement for ~40% of matches to keep it realistic
-    if (seed > 40) {
-      return null;
-    }
-
-    return {
-      homeDirection: directions[homeMovement],
-      awayDirection: directions[awayMovement],
-      homeChange: homeMovement === 1 ? 0.05 : homeMovement === 2 ? -0.03 : 0,
-      awayChange: awayMovement === 1 ? 0.04 : awayMovement === 2 ? -0.06 : 0,
-      lastUpdated: new Date().toISOString(),
-      isRecent: seed < 20,
-      hasRealData: false,
-    };
-  }, [primaryOdds]);
-}
-
-/**
- * Combined hook that uses real data when available, falls back to simulated
+ * Odds movement from recorded history. Returns null when none has been recorded.
  */
 export function useOddsMovement(matchId?: string, liveOdds?: LiveOdds[]): OddsMovement | null {
   const realMovement = useRealOddsMovement(matchId, liveOdds);
-  const simulatedMovement = useSimulatedMovement(liveOdds);
-
-  // Prefer real data when available
-  return realMovement?.hasRealData ? realMovement : simulatedMovement;
+  return realMovement?.hasRealData ? realMovement : null;
 }
 
 /**
@@ -234,7 +195,7 @@ export function useRealtimeOddsUpdates(matchId?: string) {
     if (!matchId) return;
 
     const channel = supabase
-      .channel(`odds-${matchId}`)
+      .channel(`odds-${matchId}-${crypto.randomUUID()}`)
       .on(
         'postgres_changes',
         {

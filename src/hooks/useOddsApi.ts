@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { League, Match, LiveOdds, Sportsbook } from "@/types/sports";
-import { supabase } from "@/integrations/supabase/client";
+import { SHARP_BOOK_ID } from "@/utils/betting/sharpLine";
+import { fetchOddsEvents, ODDS_FEED_TTL_MS } from "@/services/oddsFeed";
 
 interface OddsApiEvent {
   id: string;
@@ -25,18 +26,6 @@ interface OddsApiEvent {
   }>;
 }
 
-interface OddsApiResponse {
-  success: boolean;
-  events: OddsApiEvent[];
-  totalEvents: number;
-  apiUsage: {
-    remaining: string;
-    used: string;
-  };
-  fetchedAt: string;
-  errors?: string[];
-}
-
 /**
  * Convert American odds to decimal odds
  */
@@ -51,8 +40,9 @@ function americanToDecimal(american: number): number {
  * Map Odds API event to Match format
  */
 function mapOddsApiEventToMatch(event: OddsApiEvent): Match {
-  // Extract moneyline odds from first bookmaker
-  const h2hMarket = event.bookmakers?.[0]?.markets?.find(m => m.key === "h2h");
+  // Headline price comes from a book you can bet at, not the Pinnacle reference
+  const mainBook = event.bookmakers?.find(b => b.key !== SHARP_BOOK_ID) ?? event.bookmakers?.[0];
+  const h2hMarket = mainBook?.markets?.find(m => m.key === "h2h");
   const homeOutcome = h2hMarket?.outcomes?.find(o => o.name === event.home_team);
   const awayOutcome = h2hMarket?.outcomes?.find(o => o.name === event.away_team);
   const drawOutcome = h2hMarket?.outcomes?.find(o => o.name === "Draw");
@@ -146,33 +136,8 @@ function mapOddsApiEventToMatch(event: OddsApiEvent): Match {
  * Fetch odds from the edge function
  */
 async function fetchOddsFromEdgeFunction(league: League | "ALL"): Promise<Match[]> {
-  const { data, error } = await supabase.functions.invoke<OddsApiResponse>("fetch-odds", {
-    body: null,
-    headers: {},
-  });
-
-  // Add query params manually since invoke doesn't support them well
-  const response = await fetch(
-    `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/fetch-odds?league=${league}`,
-    {
-      headers: {
-        Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
-        "Content-Type": "application/json",
-      },
-    }
-  );
-
-  if (!response.ok) {
-    throw new Error(`Failed to fetch odds: ${response.status}`);
-  }
-
-  const result: OddsApiResponse = await response.json();
-
-  if (!result.success || !result.events) {
-    return [];
-  }
-
-  return result.events.map(mapOddsApiEventToMatch);
+  const events: OddsApiEvent[] = await fetchOddsEvents(league);
+  return events.map(mapOddsApiEventToMatch);
 }
 
 /**
@@ -182,9 +147,9 @@ export function useOddsApi(league: League | "ALL" = "ALL") {
   const query = useQuery<Match[]>({
     queryKey: ["oddsApi", league],
     queryFn: () => fetchOddsFromEdgeFunction(league),
-    staleTime: 2 * 60 * 1000, // 2 minutes
-    gcTime: 5 * 60 * 1000, // 5 minutes (formerly cacheTime)
-    refetchInterval: 2 * 60 * 1000, // Refetch every 2 minutes
+    staleTime: ODDS_FEED_TTL_MS,
+    gcTime: 2 * ODDS_FEED_TTL_MS,
+    refetchInterval: ODDS_FEED_TTL_MS, // every refresh spends API credits
     retry: 2,
     retryDelay: (attemptIndex) => Math.min(1000 * 2 ** attemptIndex, 30000),
   });

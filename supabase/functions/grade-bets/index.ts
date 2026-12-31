@@ -2,6 +2,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { checkRateLimit, rateLimitResponse, RATE_LIMITS } from "../_shared/rate-limiter.ts";
 import { fetchWithRetry } from "../_shared/fetch-utils.ts";
+import { gradeBet, profitOnWin, sameTeam } from "../_shared/bet-math.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -30,6 +31,12 @@ interface PendingBet {
   odds_at_placement: number;
   stake: number;
   league?: string;
+  selection_side?: string | null;
+  line?: number | null;
+  odds_event_id?: string | null;
+  home_team?: string | null;
+  away_team?: string | null;
+  game_start_time?: string | null;
   graded_at?: string | null;
 }
 
@@ -61,10 +68,49 @@ const ESPN_SPORT_MAP: Record<string, { sport: string; league: string }> = {
   NHL: { sport: "hockey", league: "nhl" },
   NCAAF: { sport: "football", league: "college-football" },
   NCAAB: { sport: "basketball", league: "mens-college-basketball" },
+  WNBA: { sport: "basketball", league: "wnba" },
+  SOCCER: { sport: "soccer", league: "eng.1" },
+  EPL: { sport: "soccer", league: "eng.1" },
+  LA_LIGA: { sport: "soccer", league: "esp.1" },
+  SERIE_A: { sport: "soccer", league: "ita.1" },
+  BUNDESLIGA: { sport: "soccer", league: "ger.1" },
+  LIGUE_1: { sport: "soccer", league: "fra.1" },
+  MLS: { sport: "soccer", league: "usa.1" },
+  CHAMPIONS_LEAGUE: { sport: "soccer", league: "uefa.champions" },
 };
 
+// ESPN lists only ranked college teams unless a group is named
+const ESPN_GROUPS: Record<string, string> = { NCAAF: "&groups=80", NCAAB: "&groups=50" };
+
+/** Bets tracked from the odds feed carry its game id, so find the ESPN game by date and teams. */
+async function findESPNGame(bet: PendingBet): Promise<ESPNGame | null> {
+  const config = ESPN_SPORT_MAP[bet.league ?? ""];
+  if (!config || !bet.home_team || !bet.away_team || !bet.game_start_time) return null;
+  // ESPN files games under the US Eastern date
+  const day = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" })
+    .format(new Date(bet.game_start_time)).replace(/-/g, "");
+  try {
+    const url = `https://site.api.espn.com/apis/site/v2/sports/${config.sport}/${config.league}/scoreboard?dates=${day}&limit=400${ESPN_GROUPS[bet.league ?? ""] ?? ""}`;
+    const response = await fetchWithRetry(url, { timeout: 10000 }, { maxRetries: 1 });
+    if (!response.ok) return null;
+    const { events = [] } = await response.json();
+    const found = events.filter((e: any) => {
+      const teams = e.competitions?.[0]?.competitors ?? [];
+      const name = (side: string) => teams.find((t: any) => t.homeAway === side)?.team?.displayName ?? "";
+      const gap = Math.abs(Date.parse(e.date) - Date.parse(bet.game_start_time!));
+      return gap < 6 * 3600_000 && sameTeam(name("home"), bet.home_team!) && sameTeam(name("away"), bet.away_team!);
+    });
+    // A doubleheader can match twice; leave those for the user rather than guess
+    return found.length === 1 ? { id: found[0].id, status: found[0].status, competitions: found[0].competitions } : null;
+  } catch (error) {
+    console.error(`ESPN lookup failed for bet ${bet.id}:`, error);
+    return null;
+  }
+}
+
 async function fetchESPNGame(matchId: string, league: string): Promise<ESPNGame | null> {
-  const sportConfig = ESPN_SPORT_MAP[league] || ESPN_SPORT_MAP.NFL;
+  const sportConfig = ESPN_SPORT_MAP[league];
+  if (!sportConfig) return null;
   
   try {
     const url = `https://site.api.espn.com/apis/site/v2/sports/${sportConfig.sport}/${sportConfig.league}/summary?event=${matchId}`;
@@ -87,123 +133,23 @@ async function fetchESPNGame(matchId: string, league: string): Promise<ESPNGame 
   }
 }
 
-function determineMoneylineOutcome(
+function determineOutcome(
   bet: PendingBet,
   game: ESPNGame
 ): { status: "won" | "lost" | "push"; resultProfit: number } | null {
-  const competition = game.competitions[0];
-  if (!competition?.competitors) return null;
+  const teams = game.competitions[0]?.competitors;
+  const home = teams?.find(c => c.homeAway === "home");
+  const away = teams?.find(c => c.homeAway === "away");
+  if (!home || !away) return null;
 
-  const homeTeam = competition.competitors.find(c => c.homeAway === "home");
-  const awayTeam = competition.competitors.find(c => c.homeAway === "away");
-  
-  if (!homeTeam || !awayTeam) return null;
-
-  const homeScore = parseInt(homeTeam.score, 10);
-  const awayScore = parseInt(awayTeam.score, 10);
-  
-  const selectionLower = bet.selection.toLowerCase();
-  const isHomeBet = selectionLower.includes(homeTeam.team.displayName.toLowerCase()) ||
-                    selectionLower.includes(homeTeam.team.abbreviation.toLowerCase()) ||
-                    selectionLower.includes("home");
-  
-  const betTeamWon = isHomeBet ? homeScore > awayScore : awayScore > homeScore;
-  const isTie = homeScore === awayScore;
-
-  if (isTie) {
-    return { status: "push", resultProfit: 0 };
-  }
-
-  if (betTeamWon) {
-    const odds = bet.odds_at_placement;
-    const profit = odds > 0 
-      ? bet.stake * (odds / 100)
-      : bet.stake * (100 / Math.abs(odds));
-    return { status: "won", resultProfit: Math.round(profit * 100) / 100 };
-  }
-
-  return { status: "lost", resultProfit: -bet.stake };
-}
-
-function determineSpreadOutcome(
-  bet: PendingBet,
-  game: ESPNGame
-): { status: "won" | "lost" | "push"; resultProfit: number } | null {
-  const competition = game.competitions[0];
-  if (!competition?.competitors) return null;
-
-  const homeTeam = competition.competitors.find(c => c.homeAway === "home");
-  const awayTeam = competition.competitors.find(c => c.homeAway === "away");
-  
-  if (!homeTeam || !awayTeam) return null;
-
-  const homeScore = parseInt(homeTeam.score, 10);
-  const awayScore = parseInt(awayTeam.score, 10);
-  const pointDiff = homeScore - awayScore;
-
-  const spreadMatch = bet.selection.match(/([+-]?\d+\.?\d*)/);
-  if (!spreadMatch) return null;
-  
-  const spread = parseFloat(spreadMatch[1]);
-  const selectionLower = bet.selection.toLowerCase();
-  const isHomeBet = selectionLower.includes(homeTeam.team.displayName.toLowerCase()) ||
-                    selectionLower.includes(homeTeam.team.abbreviation.toLowerCase()) ||
-                    selectionLower.includes("home");
-
-  const adjustedDiff = isHomeBet ? pointDiff + spread : -pointDiff + spread;
-
-  if (adjustedDiff === 0) {
-    return { status: "push", resultProfit: 0 };
-  }
-
-  if (adjustedDiff > 0) {
-    const odds = bet.odds_at_placement;
-    const profit = odds > 0 
-      ? bet.stake * (odds / 100)
-      : bet.stake * (100 / Math.abs(odds));
-    return { status: "won", resultProfit: Math.round(profit * 100) / 100 };
-  }
-
-  return { status: "lost", resultProfit: -bet.stake };
-}
-
-function determineTotalOutcome(
-  bet: PendingBet,
-  game: ESPNGame
-): { status: "won" | "lost" | "push"; resultProfit: number } | null {
-  const competition = game.competitions[0];
-  if (!competition?.competitors) return null;
-
-  const homeTeam = competition.competitors.find(c => c.homeAway === "home");
-  const awayTeam = competition.competitors.find(c => c.homeAway === "away");
-  
-  if (!homeTeam || !awayTeam) return null;
-
-  const totalScore = parseInt(homeTeam.score, 10) + parseInt(awayTeam.score, 10);
-
-  const totalMatch = bet.selection.match(/(\d+\.?\d*)/);
-  if (!totalMatch) return null;
-  
-  const totalLine = parseFloat(totalMatch[1]);
-  const isOver = bet.selection.toLowerCase().includes("over");
-
-  const diff = totalScore - totalLine;
-
-  if (diff === 0) {
-    return { status: "push", resultProfit: 0 };
-  }
-
-  const betWon = isOver ? diff > 0 : diff < 0;
-
-  if (betWon) {
-    const odds = bet.odds_at_placement;
-    const profit = odds > 0 
-      ? bet.stake * (odds / 100)
-      : bet.stake * (100 / Math.abs(odds));
-    return { status: "won", resultProfit: Math.round(profit * 100) / 100 };
-  }
-
-  return { status: "lost", resultProfit: -bet.stake };
+  const status = gradeBet(
+    bet, home.team.displayName, away.team.displayName, parseInt(home.score, 10), parseInt(away.score, 10)
+  );
+  if (!status) return null;
+  const resultProfit = status === "won"
+    ? profitOnWin(Number(bet.stake), Number(bet.odds_at_placement))
+    : status === "lost" ? -Number(bet.stake) : 0;
+  return { status, resultProfit };
 }
 
 async function gradeSharpPredictions(
@@ -336,10 +282,14 @@ Deno.serve(async (req) => {
 
     const { data: pendingBets, error: betsError } = await supabase
       .from("user_bets")
-      .select("id, user_id, match_id, match_title, bet_type, selection, odds_at_placement, stake, league, graded_at")
+      .select("id, user_id, match_id, match_title, bet_type, selection, odds_at_placement, stake, league, graded_at, selection_side, line, odds_event_id, home_team, away_team, game_start_time")
       .eq("status", "pending")
       .is("graded_at", null)
-      .limit(100);
+      // Bets typed in by hand have no game id; their owner settles them
+      .not("match_id", "like", "manual-%")
+      .or(`game_start_time.is.null,game_start_time.lt.${new Date().toISOString()}`)
+      .order("placed_at", { ascending: true })
+      .limit(200);
 
     if (betsError) {
       log.error("Error fetching pending bets", betsError);
@@ -359,7 +309,9 @@ Deno.serve(async (req) => {
     const matchIdsToCheck = new Set<string>();
     const matchLeagues = new Map<string, string>();
 
+    const feedBets = ((pendingBets || []) as PendingBet[]).filter(b => b.odds_event_id && b.odds_event_id === b.match_id);
     pendingBets?.forEach((bet: PendingBet) => {
+      if (feedBets.some(b => b.id === bet.id)) return;
       matchIdsToCheck.add(bet.match_id);
       matchLeagues.set(bet.match_id, bet.league || "NFL");
     });
@@ -371,7 +323,7 @@ Deno.serve(async (req) => {
       }
     });
 
-    if (matchIdsToCheck.size === 0) {
+    if (matchIdsToCheck.size === 0 && feedBets.length === 0) {
       log.info("No pending bets or sharp predictions found");
       return new Response(
         JSON.stringify({ success: true, data: { message: "No pending items to grade", graded: 0 } }),
@@ -409,6 +361,14 @@ Deno.serve(async (req) => {
       }
     }
 
+    const lookedUp = new Set<string>();
+    for (const bet of feedBets) {
+      if (lookedUp.has(bet.match_id)) continue;
+      lookedUp.add(bet.match_id);
+      const game = await findESPNGame(bet);
+      if (game?.status?.type?.completed) completedGames.set(bet.match_id, game);
+    }
+
     // Determine outcomes for all user bets first (no I/O)
     const betUpdates: Array<{
       bet: PendingBet;
@@ -419,12 +379,7 @@ Deno.serve(async (req) => {
       const game = completedGames.get(bet.match_id);
       if (!game) continue;
 
-      let outcome: { status: "won" | "lost" | "push"; resultProfit: number } | null = null;
-      switch (bet.bet_type) {
-        case "moneyline": outcome = determineMoneylineOutcome(bet, game); break;
-        case "spread": outcome = determineSpreadOutcome(bet, game); break;
-        case "total": outcome = determineTotalOutcome(bet, game); break;
-      }
+      const outcome = determineOutcome(bet, game);
 
       if (!outcome) {
         console.log(`Could not determine outcome for bet ${bet.id}`);

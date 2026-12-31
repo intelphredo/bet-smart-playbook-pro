@@ -1,0 +1,89 @@
+import { useState } from "react";
+import { RefreshCw } from "lucide-react";
+import NavBar from "@/components/NavBar";
+import PageFooter from "@/components/PageFooter";
+import AppBreadcrumb from "@/components/layout/AppBreadcrumb";
+import { PredictionDisclaimer } from "@/components/legal";
+import { ClosingLineRecord } from "@/components/SharpEdges/ClosingLineRecord";
+import { SharpEdgeCard } from "@/components/SharpEdges/SharpEdgeCard";
+import { Button } from "@/components/ui/button";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useSharpEdges } from "@/hooks/useSharpEdges";
+import { League } from "@/types/sports";
+
+const LEAGUES: League[] = ["NFL", "NBA", "NHL", "MLB", "NCAAF", "NCAAB", "EPL", "MLS"];
+const MIN_EDGES = [1, 2, 3, 5];
+
+export default function SharpEdges() {
+  const [league, setLeague] = useState<League>("NFL");
+  const [minEv, setMinEv] = useState(2);
+  const { edges, gamesChecked, gamesWithSharpLine, isLoading, isError, isFetching, refetch } = useSharpEdges(league, minEv);
+
+  return (
+    <div className="flex min-h-screen flex-col bg-background">
+      <NavBar />
+      <main className="container flex-1 px-4 py-6">
+        <AppBreadcrumb className="mb-4" />
+        <h1 className="text-2xl font-bold">Sharp Edges</h1>
+        <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
+          Prices that beat Pinnacle's line after its margin is removed. An edge is an estimate, not a sure
+          win. Confirm the price in the sportsbook before betting.
+        </p>
+
+        <div className="my-5 flex flex-wrap items-center gap-3">
+          <Select value={league} onValueChange={v => setLeague(v as League)}>
+            <SelectTrigger className="w-32" aria-label="League"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              {LEAGUES.map(l => <SelectItem key={l} value={l}>{l}</SelectItem>)}
+            </SelectContent>
+          </Select>
+          <Select value={String(minEv)} onValueChange={v => setMinEv(Number(v))}>
+            <SelectTrigger className="w-40" aria-label="Minimum edge"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              {MIN_EDGES.map(n => <SelectItem key={n} value={String(n)}>{n}% edge or more</SelectItem>)}
+            </SelectContent>
+          </Select>
+          <Button variant="outline" size="sm" onClick={() => refetch()} disabled={isFetching}>
+            <RefreshCw className={`mr-2 h-4 w-4 ${isFetching ? "animate-spin" : ""}`} aria-hidden />
+            Refresh
+          </Button>
+          {!isLoading && !isError && (
+            <span className="text-xs text-muted-foreground">
+              {gamesWithSharpLine} of {gamesChecked} games have a Pinnacle line
+            </span>
+          )}
+        </div>
+
+        <ClosingLineRecord />
+
+        {isLoading && (
+          <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
+            {[0, 1, 2].map(i => <Skeleton key={i} className="h-36 w-full" />)}
+          </div>
+        )}
+        {!isLoading && isError && (
+          <p className="rounded-lg border p-6 text-sm">
+            Live odds couldn't be loaded. Check that ODDS_API_KEY is set for the fetch-odds function and has
+            credits left.
+          </p>
+        )}
+        {!isLoading && !isError && edges.length === 0 && (
+          <p className="rounded-lg border p-6 text-sm">
+            {gamesChecked === 0
+              ? `No upcoming ${league} games with odds.`
+              : gamesWithSharpLine === 0
+                ? "Pinnacle has no lines on these games yet, so there is nothing to compare against."
+                : `No price beats Pinnacle by ${minEv}% right now. That is normal. Try again later.`}
+          </p>
+        )}
+        <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
+          {edges.map(edge => <SharpEdgeCard key={edge.id} edge={edge} />)}
+        </div>
+
+        <PredictionDisclaimer className="mt-6" />
+      </main>
+      <PageFooter />
+    </div>
+  );
+}

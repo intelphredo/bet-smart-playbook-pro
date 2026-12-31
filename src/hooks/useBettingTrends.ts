@@ -40,7 +40,7 @@ export function useMatchBettingTrend(
 
 // Hook to fetch team's historical betting performance
 export function useTeamBettingHistory(teamName: string, league: League) {
-  return useQuery<TeamBettingHistory>({
+  return useQuery<TeamBettingHistory | null>({
     queryKey: ['team-betting-history', teamName, league],
     queryFn: () => fetchTeamBettingHistory(teamName, league),
     staleTime: 10 * 60 * 1000, // 10 minutes

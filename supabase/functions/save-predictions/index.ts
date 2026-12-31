@@ -1,6 +1,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { checkRateLimit, rateLimitResponse, RATE_LIMITS } from "../_shared/rate-limiter.ts";
+import { espnMoneyline } from "../_shared/bet-math.ts";
 
 // Algorithm IDs - must match frontend
 const ALGORITHM_IDS = {
@@ -48,12 +49,7 @@ interface ESPNEvent {
       };
       records?: Array<{ summary: string }>;
     }>;
-    odds?: Array<{
-      details: string;
-      overUnder: number;
-      homeTeamOdds: { moneyLine: number };
-      awayTeamOdds: { moneyLine: number };
-    }>;
+    odds?: unknown[];
   }>;
 }
 
@@ -219,10 +215,6 @@ function generateStatisticalEdgePrediction(
     adjustedHomeProb += (homeWinPct - awayWinPct) * 0.1;
   }
   
-  // 3. Situational adjustment (simulated - in production would check rest days, travel, etc.)
-  const situationalBonus = Math.random() * 0.02 - 0.01; // -1% to +1%
-  adjustedHomeProb += situationalBonus;
-
   const recommended = adjustedHomeProb >= 0.5 ? "home" : "away";
   const rawConfidence = recommended === "home" ? adjustedHomeProb : (1 - adjustedHomeProb);
   const confidence = Math.min(85, Math.max(50, Math.round(rawConfidence * 100)));
@@ -367,9 +359,10 @@ Deno.serve(async (req) => {
       if (!homeTeam || !awayTeam) continue;
 
       // Get odds if available
-      const odds = competition.odds?.[0];
-      const homeOdds = odds?.homeTeamOdds?.moneyLine || -110;
-      const awayOdds = odds?.awayTeamOdds?.moneyLine || -110;
+      const price = espnMoneyline(competition.odds?.[0]);
+      // Without a posted price, treat the market as even so only the records decide
+      const homeOdds = price?.home ?? -110;
+      const awayOdds = price?.away ?? -110;
       
       // Get records if available
       const homeRecord = homeTeam.records?.[0]?.summary;
@@ -395,6 +388,8 @@ Deno.serve(async (req) => {
             );
             break;
           case ALGORITHM_IDS.VALUE_PICK_FINDER:
+            // Value is a comparison with the price, so there is no pick without one
+            if (!price) continue;
             prediction = generateValuePickPrediction(
               homeTeamName, awayTeamName, homeOdds, awayOdds, league
             );
@@ -419,6 +414,7 @@ Deno.serve(async (req) => {
           confidence: prediction.confidence,
           projected_score_home: prediction.projectedHome,
           projected_score_away: prediction.projectedAway,
+          odds_at_prediction: price ? price[prediction.recommended] : null,
           status: "pending",
           is_live_prediction: false,
           predicted_at: new Date().toISOString(),

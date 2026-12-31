@@ -109,8 +109,8 @@ describe('Odds Calculations', () => {
     });
 
     it('works with longshot odds', () => {
-      // 25% win prob at 5.0 odds (break even)
-      const result = calculateExpectedValue(0.25, 5.0);
+      // 25% win prob at 4.0 odds (break even)
+      const result = calculateExpectedValue(0.25, 4.0);
       expect(result.evPercentage).toBeCloseTo(0, 0);
     });
 

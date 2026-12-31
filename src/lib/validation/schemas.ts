@@ -55,6 +55,16 @@ export const BetSlipItemSchema = z.object({
   modelConfidence: z.number().min(0).max(100).optional(),
   modelEvPercentage: z.number().min(-100).max(1000).optional(),
   kellyRecommended: z.number().positive().optional(),
+  tracking: z
+    .object({
+      side: z.enum(["home", "away", "draw", "over", "under"]),
+      line: z.number().optional(),
+      oddsEventId: z.string().max(100).optional(),
+      homeTeam: z.string().min(1).max(100),
+      awayTeam: z.string().min(1).max(100),
+      startTime: z.string().min(1).max(40),
+    })
+    .optional(),
 });
 
 /**
@@ -187,7 +197,7 @@ export function safeValidate<T>(
     return { success: true, data: result.data };
   }
   
-  const errors = result.error.errors.map(
+  const errors = result.error.issues.map(
     (err) => `${err.path.join(".")}: ${err.message}`
   );
   
@@ -201,7 +211,7 @@ export function validateOrThrow<T>(schema: z.ZodSchema<T>, data: unknown): T {
   const result = schema.safeParse(data);
   
   if (!result.success) {
-    const errors = result.error.errors.map(
+    const errors = result.error.issues.map(
       (err) => `${err.path.join(".")}: ${err.message}`
     );
     throw new Error(`Validation failed: ${errors.join(", ")}`);

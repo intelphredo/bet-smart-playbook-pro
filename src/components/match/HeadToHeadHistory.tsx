@@ -273,7 +273,7 @@ const HeadToHeadHistory: React.FC<HeadToHeadHistoryProps> = ({
             ) : (
               <Badge variant="outline" className="text-[10px] gap-1 ml-2">
                 <WifiOff className="h-3 w-3 text-muted-foreground" />
-                Simulated
+                No data
               </Badge>
             )}
           </CardTitle>
@@ -614,7 +614,7 @@ const HeadToHeadHistory: React.FC<HeadToHeadHistoryProps> = ({
         <p className="text-xs text-center text-muted-foreground pt-2">
           {h2hData.isLiveData
             ? `Data from ESPN • ${h2hData.totalGames} historical matchups`
-            : "Simulated data (no historical matchups found in API)"}
+            : "No past matchups found on ESPN"}
         </p>
       </CardContent>
     </Card>

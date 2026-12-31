@@ -442,7 +442,7 @@ export default function FloatingBetSlip() {
                                           ) : (
                                             <>
                                               <CheckCircle2 className="h-4 w-4 mr-2" />
-                                              Place Bet{stakeNum > 0 && ` - $${stakeNum.toFixed(2)}`}
+                                              Track Bet{stakeNum > 0 && ` - $${stakeNum.toFixed(2)}`}
                                             </>
                                           )}
                                         </Button>

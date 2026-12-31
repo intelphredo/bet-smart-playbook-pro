@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
+import { useSubscription } from "@/hooks/useSubscription";
 import { 
   Sheet, 
   SheetContent, 
@@ -12,8 +13,6 @@ import {
   SheetTrigger 
 } from "@/components/ui/sheet";
 import { Lock, Crown } from "lucide-react";
-import { toast } from "sonner";
-import { supabase } from "@/integrations/supabase/client";
 
 interface PremiumContentProps {
   children: React.ReactNode;
@@ -27,32 +26,16 @@ const PremiumContent = ({
   description = "This feature is only available to premium subscribers."
 }: PremiumContentProps) => {
   const [isOpen, setIsOpen] = useState(false);
-  const { user, profile } = useAuth();
+  const { user } = useAuth();
+  const { isActive } = useSubscription();
   const navigate = useNavigate();
 
-  const handleUpgrade = async () => {
-    if (!user) {
-      navigate("/auth");
-      return;
-    }
-
-    const { error } = await supabase
-      .from("profiles")
-      .update({ subscription_status: "premium" })
-      .eq("id", user.id);
-
-    if (error) {
-      toast.error("Failed to upgrade to premium. Please try again.");
-      return;
-    }
-
+  const handleUpgrade = () => {
     setIsOpen(false);
-    toast.success("Welcome to Premium! 🎉", {
-      description: "You now have access to all premium features. Enjoy!",
-    });
+    navigate(user ? "/settings/billing" : "/auth");
   };
-  
-  if (profile?.subscription_status === "premium") {
+
+  if (isActive) {
     return <>{children}</>;
   }
   
@@ -107,7 +90,7 @@ const PremiumContent = ({
                   onClick={handleUpgrade} 
                   className="w-full bg-gold-500 hover:bg-gold-600 text-navy-900"
                 >
-                  {user ? "Start Free Trial" : "Sign In to Start"}
+                  {user ? "See Plans" : "Sign In to Start"}
                 </Button>
                 
                 <p className="text-center text-sm text-muted-foreground">

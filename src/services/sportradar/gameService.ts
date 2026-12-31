@@ -9,40 +9,11 @@ import {
 } from '@/types/sportradar';
 import { 
   formatDateForApi,
-  CACHE_DURATION, 
-  shouldUseMockData 
+  CACHE_DURATION 
 } from './sportradarCore';
 import { getTeamInjuries, calculateInjuryImpact } from './injuriesService';
 import { getTeamStanding, getTeamForm } from './standingsService';
 
-// Mock game data
-const MOCK_GAMES: SportradarGame[] = [
-  {
-    id: 'game-1',
-    status: 'scheduled',
-    scheduledTime: new Date(Date.now() + 3600000).toISOString(),
-    homeTeam: {
-      id: 'team-lal',
-      name: 'Lakers',
-      market: 'Los Angeles',
-      alias: 'LAL'
-    },
-    awayTeam: {
-      id: 'team-gsw',
-      name: 'Warriors',
-      market: 'Golden State',
-      alias: 'GSW'
-    },
-    venue: {
-      id: 'venue-crypto',
-      name: 'Crypto.com Arena',
-      city: 'Los Angeles',
-      state: 'CA',
-      country: 'USA',
-      capacity: 19068
-    }
-  }
-];
 
 // Map API response to game
 const mapApiGame = (apiGame: any, league: SportLeague): SportradarGame => {
@@ -106,13 +77,9 @@ export const fetchGameSummary = async (
   league: SportLeague,
   gameId: string
 ): Promise<SportradarGame | null> => {
-  if (shouldUseMockData()) {
-    return MOCK_GAMES.find(g => g.id === gameId) || null;
-  }
-
   // Edge function doesn't currently support game summaries
   console.debug(`[Game] Game summary not supported via edge function for ${gameId}`);
-  return MOCK_GAMES.find(g => g.id === gameId) || null;
+  return null;
 };
 
 // Fetch daily schedule (not currently supported via edge function)
@@ -120,10 +87,6 @@ export const fetchDailySchedule = async (
   league: SportLeague,
   date: Date = new Date()
 ): Promise<SportradarGame[]> => {
-  if (shouldUseMockData()) {
-    return MOCK_GAMES;
-  }
-
   // Edge function doesn't currently support schedules
   // Live game data comes from ESPN which is more reliable
   console.debug(`[Game] Daily schedule not supported via edge function, use ESPN instead`);

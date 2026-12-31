@@ -280,7 +280,7 @@ const OddsLineChart = ({ match, expanded: initialExpanded = false }: OddsLineCha
             <div className="mt-2 text-xs text-muted-foreground text-center">
               {hasRealData 
                 ? "Live odds • Updates every 15 min"
-                : "Simulated movement"
+                : "No recorded movement yet"
               }
             </div>
           </CardContent>

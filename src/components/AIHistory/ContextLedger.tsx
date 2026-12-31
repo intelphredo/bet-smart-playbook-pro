@@ -45,9 +45,9 @@ function generateReasoningContext(prediction: HistoricalPrediction): string {
   // Confidence-based reasoning
   if (prediction.confidence) {
     if (prediction.confidence >= 75) {
-      reasons.push("High model confidence based on strong historical patterns");
+      reasons.push("High model confidence");
     } else if (prediction.confidence >= 60) {
-      reasons.push("Moderate confidence with favorable matchup indicators");
+      reasons.push("Moderate model confidence");
     } else {
       reasons.push("Lower confidence - higher variance expected");
     }
@@ -65,20 +65,9 @@ function generateReasoningContext(prediction: HistoricalPrediction): string {
     }
   }
   
-  // League-specific context
-  if (prediction.league) {
-    if (prediction.league.includes("NBA")) {
-      reasons.push("NBA game - home court advantage typically ~3 points");
-    } else if (prediction.league.includes("NFL")) {
-      reasons.push("NFL game - weather/injuries heavily weighted");
-    } else if (prediction.league.includes("MLB")) {
-      reasons.push("MLB game - starting pitcher matchup evaluated");
-    }
-  }
-  
   // Time-based context
   if (prediction.is_live_prediction) {
-    reasons.push("Live prediction - adjusted for in-game momentum");
+    reasons.push("Made while the game was live");
   }
   
   return reasons.length > 0 ? reasons.join(". ") : "Standard model factors applied";

@@ -221,7 +221,7 @@ const fetchFromTeamRosters = async (
     const teamsResponse = await fetch(teamsUrl);
     if (!teamsResponse.ok) {
       console.warn(`Teams API returned ${teamsResponse.status} for ${league}`);
-      return getMockInjuries(league);
+      return [];
     }
     
     const teamsData = await teamsResponse.json();
@@ -239,15 +239,10 @@ const fetchFromTeamRosters = async (
     
     const flatInjuries = allInjuries.flat();
     
-    // If no injuries found from API, return mock data
-    if (flatInjuries.length === 0) {
-      return getMockInjuries(league);
-    }
-    
     return deduplicateInjuries(flatInjuries);
   } catch (error) {
     console.error(`Error fetching team rosters for ${league}:`, error);
-    return getMockInjuries(league);
+    return [];
   }
 };
 
@@ -312,212 +307,6 @@ const deduplicateInjuries = (injuries: SportradarInjury[]): SportradarInjury[] =
   }
   
   return Array.from(seen.values());
-};
-
-// Mock injuries for fallback when API fails
-const getMockInjuries = (league: ExtendedSportLeague): SportradarInjury[] => {
-  const now = new Date().toISOString();
-  
-  const mockData: Record<string, SportradarInjury[]> = {
-    NBA: [
-      {
-        id: 'mock-nba-1',
-        playerId: '1',
-        playerName: 'Anthony Davis',
-        position: 'PF',
-        team: 'Los Angeles Lakers',
-        teamId: 'lal',
-        status: 'questionable',
-        injuryType: 'Knee',
-        description: 'Left knee soreness',
-        startDate: now,
-        updatedAt: now,
-      },
-      {
-        id: 'mock-nba-2',
-        playerId: '2',
-        playerName: 'Ja Morant',
-        position: 'PG',
-        team: 'Memphis Grizzlies',
-        teamId: 'mem',
-        status: 'out',
-        injuryType: 'Shoulder',
-        description: 'Right shoulder surgery recovery',
-        startDate: now,
-        updatedAt: now,
-      },
-      {
-        id: 'mock-nba-3',
-        playerId: '3',
-        playerName: 'Kawhi Leonard',
-        position: 'SF',
-        team: 'Los Angeles Clippers',
-        teamId: 'lac',
-        status: 'day-to-day',
-        injuryType: 'Knee',
-        description: 'Load management',
-        startDate: now,
-        updatedAt: now,
-      },
-    ],
-    NCAAB: [
-      {
-        id: 'mock-ncaab-1',
-        playerId: '101',
-        playerName: 'Dylan Harper',
-        position: 'G',
-        team: 'Rutgers Scarlet Knights',
-        teamId: 'rutgers',
-        status: 'questionable',
-        injuryType: 'Ankle',
-        description: 'Right ankle sprain',
-        startDate: now,
-        updatedAt: now,
-      },
-      {
-        id: 'mock-ncaab-2',
-        playerId: '102',
-        playerName: 'Mark Mitchell',
-        position: 'F',
-        team: 'Duke Blue Devils',
-        teamId: 'duke',
-        status: 'out',
-        injuryType: 'Knee',
-        description: 'Left knee injury',
-        startDate: now,
-        updatedAt: now,
-      },
-      {
-        id: 'mock-ncaab-3',
-        playerId: '103',
-        playerName: 'Johni Broome',
-        position: 'C',
-        team: 'Auburn Tigers',
-        teamId: 'auburn',
-        status: 'day-to-day',
-        injuryType: 'Back',
-        description: 'Lower back tightness',
-        startDate: now,
-        updatedAt: now,
-      },
-    ],
-    NFL: [
-      {
-        id: 'mock-nfl-1',
-        playerId: '1',
-        playerName: 'Nick Bosa',
-        position: 'DE',
-        team: 'San Francisco 49ers',
-        teamId: 'sf',
-        status: 'questionable',
-        injuryType: 'Hip',
-        description: 'Hip flexor strain',
-        startDate: now,
-        updatedAt: now,
-      },
-      {
-        id: 'mock-nfl-2',
-        playerId: '2',
-        playerName: 'Christian McCaffrey',
-        position: 'RB',
-        team: 'San Francisco 49ers',
-        teamId: 'sf',
-        status: 'doubtful',
-        injuryType: 'Calf',
-        description: 'Calf strain',
-        startDate: now,
-        updatedAt: now,
-      },
-    ],
-    MLB: [
-      {
-        id: 'mock-mlb-1',
-        playerId: '1',
-        playerName: 'Mike Trout',
-        position: 'CF',
-        team: 'Los Angeles Angels',
-        teamId: 'laa',
-        status: 'out',
-        injuryType: 'Knee',
-        description: 'Meniscus surgery recovery',
-        startDate: now,
-        updatedAt: now,
-      },
-      {
-        id: 'mock-mlb-2',
-        playerId: '2',
-        playerName: 'Ronald Acuña Jr.',
-        position: 'RF',
-        team: 'Atlanta Braves',
-        teamId: 'atl',
-        status: 'out-for-season',
-        injuryType: 'ACL',
-        description: 'ACL tear',
-        startDate: now,
-        updatedAt: now,
-      },
-    ],
-    NHL: [
-      {
-        id: 'mock-nhl-1',
-        playerId: '1',
-        playerName: 'Connor McDavid',
-        position: 'C',
-        team: 'Edmonton Oilers',
-        teamId: 'edm',
-        status: 'probable',
-        injuryType: 'Upper Body',
-        description: 'Upper body maintenance',
-        startDate: now,
-        updatedAt: now,
-      },
-      {
-        id: 'mock-nhl-2',
-        playerId: '2',
-        playerName: 'Auston Matthews',
-        position: 'C',
-        team: 'Toronto Maple Leafs',
-        teamId: 'tor',
-        status: 'day-to-day',
-        injuryType: 'Upper Body',
-        description: 'Upper body injury',
-        startDate: now,
-        updatedAt: now,
-      },
-    ],
-    SOCCER: [
-      {
-        id: 'mock-soccer-1',
-        playerId: '1',
-        playerName: 'Erling Haaland',
-        position: 'ST',
-        team: 'Manchester City',
-        teamId: 'mci',
-        status: 'questionable',
-        injuryType: 'Groin',
-        description: 'Groin strain',
-        startDate: now,
-        updatedAt: now,
-      },
-    ],
-    NCAAF: [
-      {
-        id: 'mock-ncaaf-1',
-        playerId: '201',
-        playerName: 'Quinn Ewers',
-        position: 'QB',
-        team: 'Texas Longhorns',
-        teamId: 'texas',
-        status: 'questionable',
-        injuryType: 'Shoulder',
-        description: 'Right shoulder strain',
-        startDate: now,
-        updatedAt: now,
-      },
-    ],
-  };
-  
-  return mockData[league] || [];
 };
 
 // Main hook to fetch injuries for a specific league (supports NCAAB)

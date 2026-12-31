@@ -122,7 +122,8 @@ export function useUserAlerts() {
     if (!user) return;
 
     const channel = supabase
-      .channel('user_alerts_changes')
+      // Own name per listener: the header mounts this twice, and a shared channel throws
+      .channel(`user-alerts-${crypto.randomUUID()}`)
       .on(
         'postgres_changes',
         {

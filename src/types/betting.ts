@@ -20,6 +20,10 @@ export interface UserBet {
   opening_odds?: number;
   closing_odds?: number;
   clv_percentage?: number;
+  closing_line?: number;
+  line?: number;
+  odds_event_id?: string;
+  game_start_time?: string;
   model_confidence?: number;
   model_ev_percentage?: number;
   kelly_stake_recommended?: number;
@@ -57,6 +61,17 @@ export interface BetSlipItem {
   modelConfidence?: number;
   modelEvPercentage?: number;
   kellyRecommended?: number;
+  tracking?: BetTracking;
+}
+
+/** What the server needs to grade a bet and save its closing price. */
+export interface BetTracking {
+  side: 'home' | 'away' | 'draw' | 'over' | 'under';
+  line?: number;
+  oddsEventId?: string;
+  homeTeam: string;
+  awayTeam: string;
+  startTime: string;
 }
 
 // Parlay types

@@ -28,12 +28,15 @@ vi.mock('sonner', () => ({
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 
-const renderAuth = () => {
-  return render(
+// The form appears once the session check finishes
+const renderAuth = async () => {
+  const view = render(
     <BrowserRouter>
       <Auth />
     </BrowserRouter>
   );
+  await view.findByPlaceholderText('Email');
+  return view;
 };
 
 describe('Auth Page Input Tests', () => {
@@ -42,14 +45,14 @@ describe('Auth Page Input Tests', () => {
   });
 
   describe('email input', () => {
-    it('renders email input field', () => {
-      const { getByPlaceholderText } = renderAuth();
+    it('renders email input field', async () => {
+      const { getByPlaceholderText } = await renderAuth();
       expect(getByPlaceholderText('Email')).toBeInTheDocument();
     });
 
     it('accepts valid email format', async () => {
       const user = userEvent.setup();
-      const { getByPlaceholderText } = renderAuth();
+      const { getByPlaceholderText } = await renderAuth();
       const emailInput = getByPlaceholderText('Email');
 
       await user.type(emailInput, 'test@example.com');
@@ -58,49 +61,49 @@ describe('Auth Page Input Tests', () => {
 
     it('updates state on email change', async () => {
       const user = userEvent.setup();
-      const { getByPlaceholderText } = renderAuth();
+      const { getByPlaceholderText } = await renderAuth();
       const emailInput = getByPlaceholderText('Email');
 
       await user.type(emailInput, 'user@domain.org');
       expect(emailInput).toHaveValue('user@domain.org');
     });
 
-    it('email field has required attribute', () => {
-      const { getByPlaceholderText } = renderAuth();
+    it('email field has required attribute', async () => {
+      const { getByPlaceholderText } = await renderAuth();
       const emailInput = getByPlaceholderText('Email');
       expect(emailInput).toHaveAttribute('required');
     });
 
-    it('email field has correct type', () => {
-      const { getByPlaceholderText } = renderAuth();
+    it('email field has correct type', async () => {
+      const { getByPlaceholderText } = await renderAuth();
       const emailInput = getByPlaceholderText('Email');
       expect(emailInput).toHaveAttribute('type', 'email');
     });
   });
 
   describe('password input', () => {
-    it('renders password input field', () => {
-      const { getByPlaceholderText } = renderAuth();
+    it('renders password input field', async () => {
+      const { getByPlaceholderText } = await renderAuth();
       expect(getByPlaceholderText('Password')).toBeInTheDocument();
     });
 
-    it('password field has type password', () => {
-      const { getByPlaceholderText } = renderAuth();
+    it('password field has type password', async () => {
+      const { getByPlaceholderText } = await renderAuth();
       const passwordInput = getByPlaceholderText('Password');
       expect(passwordInput).toHaveAttribute('type', 'password');
     });
 
     it('accepts password input', async () => {
       const user = userEvent.setup();
-      const { getByPlaceholderText } = renderAuth();
+      const { getByPlaceholderText } = await renderAuth();
       const passwordInput = getByPlaceholderText('Password');
 
       await user.type(passwordInput, 'securePassword123');
       expect(passwordInput).toHaveValue('securePassword123');
     });
 
-    it('password field has required attribute', () => {
-      const { getByPlaceholderText } = renderAuth();
+    it('password field has required attribute', async () => {
+      const { getByPlaceholderText } = await renderAuth();
       const passwordInput = getByPlaceholderText('Password');
       expect(passwordInput).toHaveAttribute('required');
     });
@@ -111,7 +114,7 @@ describe('Auth Page Input Tests', () => {
       const user = userEvent.setup();
       (supabase.auth.signInWithPassword as ReturnType<typeof vi.fn>).mockResolvedValue({ error: null });
 
-      const { getByPlaceholderText, getByRole } = renderAuth();
+      const { getByPlaceholderText, getByRole } = await renderAuth();
 
       await user.type(getByPlaceholderText('Email'), 'test@example.com');
       await user.type(getByPlaceholderText('Password'), 'password123');
@@ -131,7 +134,7 @@ describe('Auth Page Input Tests', () => {
         error: { message: 'Invalid login credentials' },
       });
 
-      const { getByPlaceholderText, getByRole } = renderAuth();
+      const { getByPlaceholderText, getByRole } = await renderAuth();
 
       await user.type(getByPlaceholderText('Email'), 'test@example.com');
       await user.type(getByPlaceholderText('Password'), 'wrongpassword');
@@ -153,7 +156,7 @@ describe('Auth Page Input Tests', () => {
 
       (supabase.auth.signInWithPassword as ReturnType<typeof vi.fn>).mockReturnValue(authPromise);
 
-      const { getByPlaceholderText, getByRole } = renderAuth();
+      const { getByPlaceholderText, getByRole } = await renderAuth();
 
       await user.type(getByPlaceholderText('Email'), 'test@example.com');
       await user.type(getByPlaceholderText('Password'), 'password123');
@@ -174,7 +177,7 @@ describe('Auth Page Input Tests', () => {
   describe('toggle between login and signup', () => {
     it('toggles to signup mode', async () => {
       const user = userEvent.setup();
-      const { getByText, getByRole } = renderAuth();
+      const { getByText, getByRole } = await renderAuth();
 
       const toggleButton = getByText(/don't have an account/i);
       await user.click(toggleButton);
@@ -184,7 +187,7 @@ describe('Auth Page Input Tests', () => {
 
     it('toggles back to login mode', async () => {
       const user = userEvent.setup();
-      const { getByText, getByRole } = renderAuth();
+      const { getByText, getByRole } = await renderAuth();
 
       // Switch to signup
       await user.click(getByText(/don't have an account/i));
