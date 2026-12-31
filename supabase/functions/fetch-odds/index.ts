@@ -1,7 +1,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { checkRateLimit, rateLimitResponse, RATE_LIMITS } from "../_shared/rate-limiter.ts";
 import { fetchWithRetry } from "../_shared/fetch-utils.ts";
-import { SPORT_KEYS } from "../_shared/sport-keys.ts";
+import { ACTIVE_LEAGUES, SPORT_KEYS } from "../_shared/sport-keys.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -15,10 +15,6 @@ const ODDS_API_BASE_URL = "https://api.the-odds-api.com/v4";
 // add them with the ODDS_BOOKMAKERS secret.
 const DEFAULT_BOOKMAKERS = Deno.env.get("ODDS_BOOKMAKERS") ||
   "pinnacle,fanduel,draftkings,betmgm,betrivers,espnbet";
-
-// Optional: limit what "ALL" fetches, e.g. ODDS_LEAGUES="NFL,NBA,NHL". Each league
-// costs up to 3 credits per refresh.
-const ALL_LEAGUES = (Deno.env.get("ODDS_LEAGUES") || "").split(",").map((l) => l.trim()).filter(Boolean);
 
 // Visitors share one upstream call for a few minutes instead of each spending credits
 const CACHE_TTL_MS = 5 * 60 * 1000;
@@ -61,7 +57,7 @@ Deno.serve(async (req) => {
     console.log(`Fetching odds for league: ${league}`);
 
     const sportsToFetch = league === "ALL" 
-      ? Object.entries(SPORT_KEYS).filter(([name]) => ALL_LEAGUES.length === 0 || ALL_LEAGUES.includes(name))
+      ? Object.entries(SPORT_KEYS).filter(([name]) => ACTIVE_LEAGUES.includes(name))
       : [[league, SPORT_KEYS[league]]].filter(([_, key]) => key);
 
     if (sportsToFetch.length === 0) {

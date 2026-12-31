@@ -1,11 +1,12 @@
 // Command Center Home Page - 3-column dashboard showing everything at a glance
 import { useState, useMemo, useCallback, useDeferredValue, startTransition, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { Match } from "@/types/sports";
+import { League, Match } from "@/types/sports";
 import NavBar from "@/components/NavBar";
 import PageFooter from "@/components/PageFooter";
 import { useSportsData } from "@/hooks/useSportsData";
 import { useArbitrageCalculator } from "@/hooks/useArbitrageCalculator";
+import { useSharpEdges } from "@/hooks/useSharpEdges";
 import { applySmartScores } from "@/utils/smartScoreCalculator";
 import { useLockedPredictions } from "@/hooks/useLockedPredictions";
 import { toast } from "sonner";
@@ -124,10 +125,8 @@ const Index = () => {
     [allActiveMatches]
   );
 
-  const sharpSignals = useMemo(() =>
-    allActiveMatches.filter(m => m.smartScore && m.smartScore.overall >= 70).length,
-    [allActiveMatches]
-  );
+  // Same feed as the Sharp Edges panel, so this costs no extra request
+  const { edges: sharpEdges } = useSharpEdges(selectedLeague as League | "ALL");
 
   // All matches for live scores provider
   const allMatchesForLiveScores = useMemo(() =>
@@ -169,7 +168,7 @@ const Index = () => {
           liveCount={filteredLive.length}
           upcomingCount={filteredUpcoming.length}
           hotPicksCount={hotPicksCount}
-          sharpSignals={sharpSignals}
+          sharpEdgeCount={sharpEdges.length}
           selectedLeague={selectedLeague}
           onLeagueChange={handleLeagueChange}
           hasLiveGames={hasLiveGames}

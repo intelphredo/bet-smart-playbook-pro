@@ -6,6 +6,9 @@ import { League } from "@/types/sports";
  */
 export const ODDS_FEED_TTL_MS = 5 * 60 * 1000;
 
+/** The app shows soccer scores but no soccer odds. */
+const SOCCER = new Set<string>(["SOCCER", "EPL", "LA_LIGA", "SERIE_A", "BUNDESLIGA", "LIGUE_1", "MLS", "CHAMPIONS_LEAGUE"]);
+
 const cache = new Map<string, { at: number; events: any[] }>();
 const inFlight = new Map<string, Promise<any[]>>();
 
@@ -22,10 +25,12 @@ async function request(league: string): Promise<any[]> {
   if (!response.ok) throw new Error(`Failed to fetch odds: ${response.status}`);
   const result = await response.json();
   if (!result.success) throw new Error(result.error || "Failed to fetch odds");
-  return result.events ?? [];
+  return (result.events ?? []).filter((event: { league: string }) => !SOCCER.has(event.league));
 }
 
 export async function fetchOddsEvents(league: League | "ALL"): Promise<any[]> {
+  if (SOCCER.has(league)) return [];
+
   const hit = cache.get(league);
   if (hit && Date.now() - hit.at < ODDS_FEED_TTL_MS) return hit.events;
 

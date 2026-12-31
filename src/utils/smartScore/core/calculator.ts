@@ -18,12 +18,17 @@ const WEIGHT_FACTORS = {
   ARBITRAGE: 0.10
 };
 
+/** Bonuses stack, so keep each part on the 0-100 scale it is shown on. */
+const clampScore = (score: number) => Math.min(100, Math.max(0, score));
+
 export function calculateSmartScore(match: Match) {
   const { momentumScore, momentumFactors } = calculateMomentumFactors(match);
-  const { valueScore, valueFactors } = calculateValueFactor(match);
+  const { valueScore: rawValueScore, valueFactors } = calculateValueFactor(match);
+  const valueScore = clampScore(rawValueScore);
   
   // Remove the configuration object and rely on the function's internal implementation
-  const { adjustedValueScore: oddsMovementScore, oddsFactors: oddsMovementFactors } = calculateOddsMovementImpact(match);
+  const { adjustedValueScore, oddsFactors: oddsMovementFactors } = calculateOddsMovementImpact(match);
+  const oddsMovementScore = clampScore(adjustedValueScore);
   
   const { weatherImpact, weatherFactors } = calculateWeatherImpact(match);
   const { injuriesScore, injuryFactors } = calculateInjuryImpact(match);
