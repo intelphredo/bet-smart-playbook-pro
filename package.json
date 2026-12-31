@@ -78,6 +78,8 @@
   "devDependencies": {
     "@capacitor/cli": "^8.0.1",
     "@eslint/js": "^9.9.0",
+    "@lovable.dev/vite-plugin-dev-server-bridge": "^1.0.2",
+    "@lovable.dev/vite-plugin-hmr-gate": "^1.8.3",
     "@percy/cli": "^1.32.5",
     "@percy/playwright": "^1.0.10",
     "@playwright/test": "^1.57.0",
