@@ -24,8 +24,6 @@ import { cachePrediction, hasCachedPrediction, getCachedPrediction, clearPredict
 import { runComprehensiveAnalysis, ComprehensiveAnalysis } from "../factors/comprehensiveFactors";
 import { generatePredictionReasoning, generateOneLiner } from "../factors/reasoningGenerator";
 import { 
-  isPredicitionLocked, 
-  getLockedPredictionsForMatch, 
   applyLockedPredictionToMatch 
 } from "@/hooks/useLockedPredictions";
 
@@ -51,14 +49,8 @@ export function generateAdvancedPrediction(
   }
   
   // LOCK CHECK 2: Database (check if already saved)
-  if (isPredicitionLocked(match.id)) {
-    const lockedMatch = applyLockedPredictionToMatch(match);
-    if (lockedMatch.prediction?.isLocked) {
-      console.log(`[PredictionLock] Using DB-locked prediction for ${match.id}`);
-      // Also cache it locally for faster access
-      return cachePrediction(lockedMatch);
-    }
-  }
+  const lockedMatch = applyLockedPredictionToMatch(match);
+  if (lockedMatch.prediction?.isLocked) return cachePrediction(lockedMatch);
 
   const enhancedMatch = { ...match };
   const homeTeam = match.homeTeam;

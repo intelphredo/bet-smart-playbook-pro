@@ -163,17 +163,53 @@ export function closingLineValue(oddsTaken: number, line: number | null, close: 
   return Math.round((toDecimal(oddsTaken) * close.fairProbability - 1) * 10000) / 100;
 }
 
-/** ESPN moved prices to odds[].moneyline.<side>.close.odds; older responses used moneyLine. */
-export function espnMoneyline(odds: unknown): { home: number; away: number } | null {
-  // deno-lint-ignore no-explicit-any
-  const o = odds as any;
-  const read = (side: "home" | "away") => {
-    const m = o?.moneyline?.[side];
-    const raw = m?.close?.odds ?? m?.current?.odds ?? m?.open?.odds ?? o?.[`${side}TeamOdds`]?.moneyLine;
-    const n = /^even$/i.test(String(raw)) ? 100 : Number(raw);
-    return Number.isFinite(n) && Math.abs(n) >= 100 ? n : null;
+/** Hours after the start when a game could first be over, so unfinished games cost no credits. */
+const MIN_GAME_HOURS: Record<string, number> = { NFL: 2.8, NCAAF: 3, NBA: 2, NCAAB: 1.75, NHL: 2.25, MLB: 2, WNBA: 1.75 };
+const SCORES_KEPT_HOURS = 72;
+
+/** True while a final score may exist and the scores feed still lists it (three days). */
+export function mayBeFinal(startTime: string | null | undefined, league: string | null | undefined, now: number): boolean {
+  const hours = (now - Date.parse(startTime ?? "")) / 3600_000;
+  return hours >= (MIN_GAME_HOURS[league ?? ""] ?? 2.5) && hours <= SCORES_KEPT_HOURS;
+}
+
+export interface ScoreEvent {
+  id: string;
+  completed: boolean;
+  home_team: string;
+  away_team: string;
+  scores: Array<{ name: string; score: string }> | null;
+}
+
+export interface FinalScore {
+  home: string;
+  away: string;
+  homeScore: number;
+  awayScore: number;
+}
+
+/** The final score, or null when the game isn't over or a score is missing. */
+export function finalScore(event: ScoreEvent): FinalScore | null {
+  if (!event.completed) return null;
+  const read = (team: string) => {
+    const raw = event.scores?.find((s) => s.name === team)?.score;
+    return raw === undefined || raw === null || raw === "" ? NaN : Number(raw);
   };
-  const home = read("home");
-  const away = read("away");
-  return home !== null && away !== null ? { home, away } : null;
+  const homeScore = read(event.home_team);
+  const awayScore = read(event.away_team);
+  if (!Number.isFinite(homeScore) || !Number.isFinite(awayScore)) return null;
+  return { home: event.home_team, away: event.away_team, homeScore, awayScore };
+}
+
+const PICK_BOOKS = ["draftkings", "fanduel", "betmgm", "betrivers", "espnbet"];
+
+/** Moneyline from the first US book that prices both sides, in the order above. */
+export function bookMoneyline(event: FeedEvent): { home: number; away: number } | null {
+  for (const key of PICK_BOOKS) {
+    const outcomes = event.bookmakers?.find((b) => b.key === key)?.markets?.find((m) => m.key === "h2h")?.outcomes;
+    const home = outcomes?.find((o) => o.name === event.home_team)?.price;
+    const away = outcomes?.find((o) => o.name === event.away_team)?.price;
+    if (home && away) return { home, away };
+  }
+  return null;
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  betLine, betSide, closingLineValue, espnMoneyline, fairProbabilities, FeedEvent, gradeBet, pinnaclePrice, profitOnWin, sameTeam,
+  betLine, betSide, bookMoneyline, finalScore, mayBeFinal, closingLineValue, fairProbabilities, FeedEvent, gradeBet, pinnaclePrice, profitOnWin, sameTeam,
 } from "../../../../supabase/functions/_shared/bet-math";
 import { fairProbabilities as appFair } from "../sharpLine";
 import { summarizeClosingLine } from "../closingLineRecord";
@@ -91,12 +91,34 @@ describe("closing line value", () => {
 });
 
 describe("inputs", () => {
-  it("reads both ESPN price formats", () => {
-    expect(espnMoneyline({ moneyline: { home: { close: { odds: "-527" } }, away: { close: { odds: "+401" } } } })).toEqual({ home: -527, away: 401 });
-    expect(espnMoneyline({ homeTeamOdds: { moneyLine: -150 }, awayTeamOdds: { moneyLine: 130 } })).toEqual({ home: -150, away: 130 });
-    expect(espnMoneyline({ moneyline: { home: { close: { odds: "EVEN" } }, away: { close: { odds: "-120" } } } })).toEqual({ home: 100, away: -120 });
-    expect(espnMoneyline({ homeTeamOdds: {} })).toBeNull();
-    expect(espnMoneyline(undefined)).toBeNull();
+  it("looks for a final score only between a game's shortest length and three days", () => {
+    const start = "2027-01-01T01:15:00Z";
+    const at = (hours: number) => Date.parse(start) + hours * 3600_000;
+    expect(mayBeFinal(start, "NFL", at(2))).toBe(false);
+    expect(mayBeFinal(start, "NFL", at(3))).toBe(true);
+    expect(mayBeFinal(start, "NFL", at(73))).toBe(false);
+    expect(mayBeFinal(null, "NFL", at(3))).toBe(false);
+  });
+
+  it("reads a final score only when the game is over and both scores exist", () => {
+    const event = {
+      id: "1", completed: true, home_team: "Golden State Warriors", away_team: "Houston Rockets",
+      scores: [{ name: "Houston Rockets", score: "105" }, { name: "Golden State Warriors", score: "106" }],
+    };
+    expect(finalScore(event)).toEqual({ home: "Golden State Warriors", away: "Houston Rockets", homeScore: 106, awayScore: 105 });
+    expect(finalScore({ ...event, completed: false })).toBeNull();
+    expect(finalScore({ ...event, scores: null })).toBeNull();
+    expect(finalScore({ ...event, scores: [event.scores[0]] })).toBeNull();
+  });
+
+  it("takes the moneyline from the first book that prices both sides", () => {
+    const h2h = (...outcomes: Array<{ name: string; price: number }>) => [{ key: "h2h", outcomes }];
+    const event = { id: "1", home_team: "A", away_team: "B", commence_time: "", bookmakers: [
+      { key: "fanduel", markets: h2h({ name: "A", price: -120 }, { name: "B", price: 102 }) },
+      { key: "draftkings", markets: h2h({ name: "A", price: -118 }) },
+    ] };
+    expect(bookMoneyline(event)).toEqual({ home: -120, away: 102 });
+    expect(bookMoneyline({ ...event, bookmakers: [] })).toBeNull();
   });
   it("accepts a tracked bet from the slip", () => {
     const item = {
