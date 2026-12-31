@@ -15,7 +15,7 @@ import { Badge } from "@/components/ui/badge";
 import { TrendingUp, TrendingDown, Minus, ChevronDown, ChevronUp, Database, RefreshCw, Loader2 } from "lucide-react";
 import { Match } from "@/types/sports";
 import { useOddsHistory, OddsHistoryPoint } from "@/hooks/useOddsHistory";
-import { format } from "date-fns";
+import { format } from "@/lib/appTime";
 
 interface OddsLineChartProps {
   match: Match;

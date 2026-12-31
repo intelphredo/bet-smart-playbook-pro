@@ -22,7 +22,7 @@ import {
   Wifi,
   WifiOff
 } from "lucide-react";
-import { format, formatDistanceToNow } from "date-fns";
+import { format, formatDistanceToNow } from "@/lib/appTime";
 import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
 

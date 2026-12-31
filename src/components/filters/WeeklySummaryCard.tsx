@@ -12,7 +12,7 @@ import {
   ArrowUpRight,
   Flame
 } from "lucide-react";
-import { format, parseISO, startOfDay, addDays } from "date-fns";
+import { format, parseISO, startOfDay, addDays } from "@/lib/appTime";
 import { cn } from "@/lib/utils";
 
 interface WeeklySummaryCardProps {

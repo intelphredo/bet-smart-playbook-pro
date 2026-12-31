@@ -1,5 +1,5 @@
 import { UserBet } from '@/types/betting';
-import { startOfWeek, endOfWeek, subWeeks, isWithinInterval, format, differenceInHours, parseISO } from 'date-fns';
+import { startOfWeek, endOfWeek, subWeeks, isWithinInterval, format, differenceInHours, parseISO } from '@/lib/appTime';
 
 export interface WeeklyStats {
   totalBets: number;

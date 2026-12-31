@@ -1,3 +1,4 @@
+import { OpeningOddsLine, toOpeningGame } from "@/components/OpeningOddsLine";
 import { memo, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { Match } from "@/types/sports";
@@ -105,6 +106,8 @@ export const TopValuePanel = memo(function TopValuePanel({ matches }: TopValuePa
               {match.league && (
                 <Badge variant="outline" className="mt-1 text-[10px] h-5">{match.league}</Badge>
               )}
+
+              <OpeningOddsLine game={toOpeningGame(match)} home={homeName} away={awayName} className="mt-1.5" />
 
               {i === 0 && <SmartScoreBreakdown match={match} />}
 

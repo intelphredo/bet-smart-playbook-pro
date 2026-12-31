@@ -1,3 +1,4 @@
+import { APP_TIME_ZONE } from "@/lib/appTime";
 import { useState, useMemo } from 'react';
 import { SportLeague, SportradarStanding } from '@/types/sportradar';
 import { useSportradarStandings, useAllLeagueStandings } from '@/hooks/useSportradarStandings';
@@ -79,7 +80,7 @@ function LeagueStandings({ league }: { league: SportLeague }) {
       
       {dataUpdatedAt && (
         <p className="text-xs text-muted-foreground">
-          Last updated: {new Date(dataUpdatedAt).toLocaleTimeString()}
+          Last updated: {new Date(dataUpdatedAt).toLocaleTimeString([], { timeZone: APP_TIME_ZONE })}
         </p>
       )}
 

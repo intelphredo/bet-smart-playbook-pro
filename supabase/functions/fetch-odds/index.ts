@@ -1,6 +1,8 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { checkRateLimit, rateLimitResponse, RATE_LIMITS } from "../_shared/rate-limiter.ts";
 import { fetchWithRetry } from "../_shared/fetch-utils.ts";
+import { createClient } from "jsr:@supabase/supabase-js@2";
+import { openingRows } from "../_shared/bet-math.ts";
 import { ACTIVE_LEAGUES, SPORT_KEYS } from "../_shared/sport-keys.ts";
 
 const corsHeaders = {
@@ -19,6 +21,20 @@ const DEFAULT_BOOKMAKERS = Deno.env.get("ODDS_BOOKMAKERS") ||
 // Visitors share one upstream call for a few minutes instead of each spending credits
 const CACHE_TTL_MS = 5 * 60 * 1000;
 const cache = new Map<string, { at: number; body: string }>();
+
+/** Keeps the first price seen for each game. A failure here is logged and never breaks the odds. */
+// deno-lint-ignore no-explicit-any
+async function saveOpeningOdds(events: any[]) {
+  try {
+    const rows = openingRows(events, Date.now());
+    if (rows.length === 0) return;
+    const supabase = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+    const { error } = await supabase.rpc("save_opening_odds", { p_rows: rows });
+    if (error) console.error("Saving opening odds failed:", error);
+  } catch (error) {
+    console.error("Saving opening odds failed:", error);
+  }
+}
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -118,6 +134,8 @@ Deno.serve(async (req) => {
         { status: 502, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
+
+    await saveOpeningOdds(allEvents);
 
     const body = JSON.stringify({
       success: true,

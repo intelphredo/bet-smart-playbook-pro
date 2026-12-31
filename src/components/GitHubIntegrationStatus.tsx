@@ -1,3 +1,4 @@
+import { APP_TIME_ZONE } from "@/lib/appTime";
 import { useQuery } from '@tanstack/react-query';
 import { FunctionsHttpError } from '@supabase/supabase-js';
 import {
@@ -81,7 +82,7 @@ export default function GitHubIntegrationStatus() {
   const repository = statusQuery.data?.repository ?? null;
   const checkedAt = statusQuery.data?.checkedAt ? new Date(statusQuery.data.checkedAt) : null;
   const checkedLabel = checkedAt && !Number.isNaN(checkedAt.getTime())
-    ? checkedAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+    ? checkedAt.toLocaleTimeString([], { timeZone: APP_TIME_ZONE, hour: '2-digit', minute: '2-digit' })
     : null;
 
   const statusIcon = {

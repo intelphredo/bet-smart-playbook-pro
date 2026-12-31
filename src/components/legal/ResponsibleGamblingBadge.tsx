@@ -10,11 +10,11 @@ interface ResponsibleGamblingBadgeProps {
 export function ResponsibleGamblingBadge({ className }: ResponsibleGamblingBadgeProps) {
   return (
     <motion.div
-      initial={{ opacity: 0, x: 20 }}
+      initial={{ opacity: 0, x: -20 }}
       animate={{ opacity: 1, x: 0 }}
       transition={{ delay: 2, duration: 0.5 }}
       className={cn(
-        "fixed bottom-20 right-4 z-[80]",
+        "fixed bottom-20 left-4 z-[80]",
         className
       )}
     >

@@ -10,7 +10,7 @@ import {
 } from 'lucide-react';
 import { SteamMove } from '@/hooks/useSteamMoveDetector';
 import { cn } from '@/lib/utils';
-import { formatDistanceToNow } from 'date-fns';
+import { formatDistanceToNow } from '@/lib/appTime';
 
 interface SteamMoveAlertProps {
   moves: SteamMove[];

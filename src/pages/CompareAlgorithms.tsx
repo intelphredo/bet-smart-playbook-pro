@@ -28,7 +28,7 @@ import {
 import { InfoExplainer, EXPLAINERS } from "@/components/ui/InfoExplainer";
 import DateRangeFilter from "@/components/DateRangeFilter";
 import { PredictionDisclaimer } from "@/components/legal";
-import { subDays, differenceInDays } from "date-fns";
+import { subDays, differenceInDays } from "@/lib/appTime";
 
 const TIME_RANGES = [
   { value: '7', label: 'Last 7 days' },

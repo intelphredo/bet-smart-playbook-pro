@@ -20,7 +20,7 @@ import {
 import { History, TrendingUp, TrendingDown, Minus, Activity, Target, Gauge } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useCalibrationHistory, useCalibrationTrends, CalibrationHistoryRecord } from "@/hooks/useCalibrationHistory";
-import { format } from "date-fns";
+import { format } from "@/lib/appTime";
 
 interface CalibrationHistoryChartProps {
   days?: number;

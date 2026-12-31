@@ -10,7 +10,7 @@ import {
 } from '@/components/ui/popover';
 import { cn } from '@/lib/utils';
 import { SmartAlert } from '@/hooks/useSmartNotifications';
-import { format } from 'date-fns';
+import { format } from '@/lib/appTime';
 import { motion, AnimatePresence } from 'framer-motion';
 
 interface UpcomingAlertsBadgeProps {

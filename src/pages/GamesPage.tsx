@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from "react";
+import NavBar from "@/components/NavBar";
 import VirtualizedMatchList from "@/components/match/VirtualizedMatchList";
 import { useGames } from "@/hooks/useGames";
 import { GroupedLeagueSelect, LEAGUE_CATEGORIES } from "@/components/filters/GroupedLeagueSelect";
@@ -27,6 +28,8 @@ const GamesPage: React.FC = () => {
   }
 
   return (
+    <div className="min-h-screen bg-background">
+      <NavBar />
     <div className="container px-4 py-6 space-y-6">
       {/* Header with League Filter */}
       <Card className="border-primary/20">
@@ -60,6 +63,7 @@ const GamesPage: React.FC = () => {
       ) : (
         <VirtualizedMatchList games={filteredGames} />
       )}
+    </div>
     </div>
   );
 };

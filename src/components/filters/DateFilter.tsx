@@ -1,5 +1,5 @@
 import React, { useMemo } from "react";
-import { format, addDays, isToday, isTomorrow, startOfDay, isSameDay, parseISO } from "date-fns";
+import { format, addDays, isToday, isTomorrow, startOfDay, isSameDay, parseISO } from "@/lib/appTime";
 import { Button } from "@/components/ui/button";
 import { CalendarDays, TrendingUp, Trophy, Flame } from "lucide-react";
 import { cn } from "@/lib/utils";

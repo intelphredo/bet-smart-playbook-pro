@@ -20,7 +20,7 @@ import {
   Clock,
   Zap
 } from "lucide-react";
-import { format, parseISO, startOfDay, isAfter, isBefore, addDays, isToday, isTomorrow, isThisWeek } from "date-fns";
+import { format, parseISO, startOfDay, isAfter, isBefore, addDays, isToday, isTomorrow, isThisWeek } from "@/lib/appTime";
 import { cn } from "@/lib/utils";
 import { motion, AnimatePresence } from "framer-motion";
 

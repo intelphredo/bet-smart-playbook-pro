@@ -6,7 +6,7 @@
 import { useMemo } from 'react';
 import { useHistoricalPredictions } from './useHistoricalPredictions';
 import type { HistoricalPrediction } from './useHistoricalPredictions';
-import { format, getDay, getHours } from 'date-fns';
+import { format, getDay, getHours } from '@/lib/appTime';
 
 // ── Types ──────────────────────────────────────────────────────────────────
 

@@ -6,7 +6,7 @@ import { Trophy, TrendingUp, TrendingDown, Sparkles, Loader2, RefreshCw } from "
 import { cn } from "@/lib/utils";
 import { useNCAABRankings, RankedTeam, RankingsData } from "@/hooks/useNCAABRankings";
 import { Button } from "@/components/ui/button";
-import { format } from "date-fns";
+import { format } from "@/lib/appTime";
 
 interface RankingsRowProps {
   team: RankedTeam;

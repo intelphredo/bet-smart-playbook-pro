@@ -1,4 +1,5 @@
 
+import { APP_TIME_ZONE } from "@/lib/appTime";
 import { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -130,7 +131,7 @@ const AlgorithmDebugger = () => {
                         </Badge>
                       </TableCell>
                       <TableCell>{pred.confidence}%</TableCell>
-                      <TableCell>{new Date(pred.predicted_at).toLocaleString()}</TableCell>
+                      <TableCell>{new Date(pred.predicted_at).toLocaleString([], { timeZone: APP_TIME_ZONE })}</TableCell>
                     </TableRow>
                   ))}
                 </TableBody>

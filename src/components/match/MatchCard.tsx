@@ -1,5 +1,7 @@
 // src/components/match/MatchCard.tsx
 
+import { OpeningOddsLine } from "@/components/OpeningOddsLine";
+import { format, isToday, APP_TIME_ZONE } from "@/lib/appTime";
 import React from "react";
 import { Card, CardHeader, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -133,7 +135,7 @@ export const MatchCard: React.FC<MatchCardProps> = ({ game, expanded = false }) 
   const formatTime = (timeString: string) => {
     try {
       const date = new Date(timeString);
-      return date.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+      return format(date, isToday(date) ? 'h:mm a' : 'EEE, MMM d, h:mm a');
     } catch {
       return timeString;
     }
@@ -378,14 +380,28 @@ export const MatchCard: React.FC<MatchCardProps> = ({ game, expanded = false }) 
           </div>
         )}
 
+        <OpeningOddsLine
+          game={{
+            id: game.id,
+            league: game.league,
+            homeName: game.homeTeam,
+            awayName: game.awayTeam,
+            startTime: game.startTime,
+            oddsEventId: game.oddsEventId,
+            openingOdds: game.openingOdds,
+          }}
+          home={game.homeTeam}
+          away={game.awayTeam}
+        />
+
         {/* Footer Info */}
         <div className="flex items-center justify-between text-[10px] text-muted-foreground pt-2 border-t border-muted/20">
           <div className="flex items-center gap-1">
             <Clock className="h-3 w-3" />
             <span>
               Updated {lastUpdate 
-                ? new Date(lastUpdate).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) 
-                : new Date(game.lastUpdated).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}
+                ? new Date(lastUpdate).toLocaleTimeString([], { timeZone: APP_TIME_ZONE, hour: 'numeric', minute: '2-digit' }) 
+                : new Date(game.lastUpdated).toLocaleTimeString([], { timeZone: APP_TIME_ZONE, hour: 'numeric', minute: '2-digit' })}
             </span>
           </div>
           <div className="flex items-center gap-1 text-primary cursor-pointer hover:underline">

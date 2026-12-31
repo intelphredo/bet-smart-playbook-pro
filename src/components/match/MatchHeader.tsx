@@ -1,5 +1,6 @@
 // src/components/match/MatchHeader.tsx
 
+import { APP_TIME_ZONE } from "@/lib/appTime";
 import React from "react";
 import { UnifiedGame } from "@/hooks/useGames";
 import { Badge } from "@/components/ui/badge";
@@ -18,7 +19,7 @@ export const MatchHeader: React.FC<Props> = ({ game }) => {
         <Badge variant="outline">{game.league || "Unknown"}</Badge>
       </div>
       <p className="text-muted-foreground">
-        {new Date(game.startTime).toLocaleString()}
+        {new Date(game.startTime).toLocaleString([], { timeZone: APP_TIME_ZONE })}
       </p>
     </div>
   );

@@ -31,7 +31,7 @@ import {
 import { cn } from "@/lib/utils";
 import { Match } from "@/types/sports";
 import { CrossSectionData, CrossSectionInsight } from "@/hooks/useCrossSectionData";
-import { format } from "date-fns";
+import { format } from "@/lib/appTime";
 
 interface CrossSectionPanelProps {
   match: Match;

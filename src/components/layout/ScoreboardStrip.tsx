@@ -1,4 +1,5 @@
 // ESPN-style Scoreboard Strip - Horizontal scrolling live scores with premium styling
+import { APP_TIME_ZONE } from "@/lib/appTime";
 import { useRef } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -131,7 +132,7 @@ function ScoreCard({ match, onClick, index }: { match: Match; onClick: () => voi
     if (isFinished) return 'Final';
     
     const date = new Date(match.startTime);
-    return date.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    return date.toLocaleTimeString([], { timeZone: APP_TIME_ZONE, hour: 'numeric', minute: '2-digit' });
   };
 
   const showScores = isLive || isFinished;

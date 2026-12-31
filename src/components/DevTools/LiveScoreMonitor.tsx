@@ -5,6 +5,7 @@
  * for the DevTools panel.
  */
 
+import { APP_TIME_ZONE } from "@/lib/appTime";
 import { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -167,7 +168,7 @@ function WebSocketStatus({ data }: { data: LiveScoreMonitoringStats['websocket']
         </div>
         {data.lastMessage && (
           <p className="text-xs text-muted-foreground mt-2">
-            Last message: {new Date(data.lastMessage).toLocaleTimeString()}
+            Last message: {new Date(data.lastMessage).toLocaleTimeString([], { timeZone: APP_TIME_ZONE })}
           </p>
         )}
       </CardContent>

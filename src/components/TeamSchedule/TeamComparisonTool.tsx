@@ -46,7 +46,7 @@ import {
   RefreshCw,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { format, parseISO, isToday, isTomorrow, addDays } from "date-fns";
+import { format, parseISO, isToday, isTomorrow, addDays } from "@/lib/appTime";
 import { motion, AnimatePresence } from "framer-motion";
 import { useHeadToHead } from "@/hooks/useHeadToHead";
 import { TeamLogoImage } from "@/components/ui/TeamLogoImage";

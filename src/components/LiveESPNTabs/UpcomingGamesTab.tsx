@@ -3,7 +3,7 @@ import VirtualizedMatchGrid from "../VirtualizedMatchGrid";
 import LoadingCardGrid from "../LoadingCardGrid";
 import { Match } from "@/types/sports";
 import { useMemo } from "react";
-import { isToday, isTomorrow, startOfDay, addDays, parseISO } from "date-fns";
+import { isToday, isTomorrow, startOfDay, addDays, parseISO } from "@/lib/appTime";
 
 interface Props {
   isLoading: boolean;

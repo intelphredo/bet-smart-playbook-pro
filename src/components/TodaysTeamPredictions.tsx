@@ -5,11 +5,11 @@ import { applyAllAlgorithmPredictions, applyAlgorithmPredictions, AlgorithmType,
 import { applyAdvancedPredictions } from "@/utils/advancedPredictionAlgorithm";
 import { Match } from "@/types/sports";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
-import { format, isToday, parseISO, addDays, startOfDay, endOfDay } from "date-fns";
+import { format, isToday, parseISO, addDays, startOfDay, endOfDay } from "@/lib/appTime";
 import { Button } from "./ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./ui/select";
 import { Badge } from "@/components/ui/badge";
-import { formatDistanceToNow } from "date-fns";
+import { formatDistanceToNow } from "@/lib/appTime";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { lockedPickSide } from "@/hooks/useLockedPredictions";

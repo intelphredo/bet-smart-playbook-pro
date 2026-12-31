@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Match, League } from "@/types/sports";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { format } from "date-fns";
+import { format } from "@/lib/appTime";
 import { cn } from "@/lib/utils";
 import { Clock, Radio, CheckCircle2, Star } from "lucide-react";
 import MatchDetailModal from "./MatchDetailModal";

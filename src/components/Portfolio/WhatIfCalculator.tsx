@@ -10,7 +10,7 @@ import { cn } from '@/lib/utils';
 import {
   ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip, CartesianGrid
 } from 'recharts';
-import { format, parseISO } from 'date-fns';
+import { format, parseISO } from '@/lib/appTime';
 
 export default function WhatIfCalculator() {
   const [flatStake, setFlatStake] = useState('25');

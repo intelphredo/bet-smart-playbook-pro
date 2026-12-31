@@ -7,7 +7,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Download, FileSpreadsheet, FileText } from "lucide-react";
 import type { BacktestResult, BacktestBet } from "@/hooks/useBacktestSimulator";
-import { format } from "date-fns";
+import { format } from "@/lib/appTime";
 
 interface BacktestExportProps {
   result: BacktestResult;

@@ -1,3 +1,5 @@
+import { PinnacleExplainer } from "@/components/SharpEdges/PinnacleExplainer";
+import { useOpeningOddsByBook } from "@/hooks/useOpeningOdds";
 import { useState } from "react";
 import { RefreshCw } from "lucide-react";
 import NavBar from "@/components/NavBar";
@@ -19,6 +21,7 @@ export default function SharpEdges() {
   const [league, setLeague] = useState<League>("NFL");
   const [minEv, setMinEv] = useState(2);
   const { edges, gamesChecked, gamesWithSharpLine, isLoading, isError, isFetching, refetch } = useSharpEdges(league, minEv);
+  const openings = useOpeningOddsByBook(edges.map(e => e.matchId));
 
   return (
     <div className="flex min-h-screen flex-col bg-background">
@@ -55,6 +58,7 @@ export default function SharpEdges() {
           )}
         </div>
 
+        <PinnacleExplainer />
         <ClosingLineRecord />
 
         {isLoading && (
@@ -78,7 +82,7 @@ export default function SharpEdges() {
           </p>
         )}
         <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
-          {edges.map(edge => <SharpEdgeCard key={edge.id} edge={edge} />)}
+          {edges.map(edge => <SharpEdgeCard key={edge.id} edge={edge} openings={openings} />)}
         </div>
 
         <PredictionDisclaimer className="mt-6" />

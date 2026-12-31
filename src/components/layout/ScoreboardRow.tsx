@@ -1,10 +1,11 @@
 // ESPN-style compact match row for scoreboard views
+import { OpeningOddsLine, toOpeningGame } from "@/components/OpeningOddsLine";
 import { Match } from '@/types/sports';
 import { Badge } from '@/components/ui/badge';
 import { useNavigate } from 'react-router-dom';
 import { cn } from '@/lib/utils';
 import { Radio, Star, TrendingUp, TrendingDown } from 'lucide-react';
-import { format, parseISO } from 'date-fns';
+import { format, parseISO } from '@/lib/appTime';
 import SharpMoneyBadge from '@/components/MatchCard/SharpMoneyBadge';
 import { formatMoneylineOdds, getPrimaryOdds, PRIMARY_SPORTSBOOK } from '@/utils/sportsbook';
 import AnimatedScore from '@/components/ui/AnimatedScore';
@@ -215,6 +216,12 @@ export function ScoreboardRow({ match, showOdds = true }: ScoreboardRowProps) {
           size="sm"
         />
       </div>
+      <OpeningOddsLine
+        game={toOpeningGame(match)}
+        home={match.homeTeam?.shortName || match.homeTeam?.name || 'Home'}
+        away={match.awayTeam?.shortName || match.awayTeam?.name || 'Away'}
+        className="col-span-full"
+      />
     </div>
   );
 }

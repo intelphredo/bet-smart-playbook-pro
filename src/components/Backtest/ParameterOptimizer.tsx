@@ -28,7 +28,7 @@ import { cn } from "@/lib/utils";
 import { useBacktestOptimizer, OptimizationConfig, OptimizationResult } from "@/hooks/useBacktestOptimizer";
 import type { BacktestStrategy } from "@/hooks/useBacktestSimulator";
 import { BacktestDateRangePicker } from "./BacktestDateRangePicker";
-import { subDays } from "date-fns";
+import { subDays } from "@/lib/appTime";
 
 const STRATEGIES: { value: BacktestStrategy; label: string; icon: string }[] = [
   { value: 'all_agree', label: 'All 3 Agree', icon: '🤝' },

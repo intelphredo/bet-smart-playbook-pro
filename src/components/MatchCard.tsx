@@ -3,7 +3,7 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
-import { formatDistanceToNow, parseISO } from "date-fns";
+import { formatDistanceToNow, parseISO } from "@/lib/appTime";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import MatchParticipant from "./MatchCard/MatchParticipant";
 import OddsComparisonTable from "./MatchCard/OddsComparisonTable";

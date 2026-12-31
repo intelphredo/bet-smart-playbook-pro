@@ -1,6 +1,6 @@
 import { useState, useCallback } from 'react';
 import { getAlgorithmNameFromId } from '@/utils/predictions/algorithms';
-import { startOfDay, format, parseISO } from 'date-fns';
+import { startOfDay, format, parseISO } from '@/lib/appTime';
 import { fetchAllPredictions } from '@/utils/fetchAllPredictions';
 import type { BacktestStrategy, BacktestBet } from './useBacktestSimulator';
 import { getStrategyDisplayName } from './useBacktestSimulator';

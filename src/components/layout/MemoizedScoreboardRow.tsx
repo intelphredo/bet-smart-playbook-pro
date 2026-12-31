@@ -1,3 +1,4 @@
+import { OpeningOddsLine, toOpeningGame } from "@/components/OpeningOddsLine";
 import React, { memo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Match } from '@/types/sports';
@@ -7,7 +8,7 @@ import { TeamLogoImage } from '@/components/ui/TeamLogoImage';
 import FavoriteButton from '@/components/FavoriteButton';
 import PredictionReasoningBadge from '@/components/PredictionReasoningBadge';
 import { LockedBadge } from '@/components/ui/LockedBadge';
-import { format } from 'date-fns';
+import { format } from '@/lib/appTime';
 import { Clock, Radio, TrendingUp, Zap, ChevronRight, Users, Target } from 'lucide-react';
 import { formatMoneylineOdds, getPrimaryOdds } from '@/utils/sportsbook';
 import { isMatchLive } from '@/utils/matchStatus';
@@ -228,12 +229,19 @@ const MemoizedScoreboardRow = memo(function MemoizedScoreboardRow({
         <FavoriteButton type="match" id={match.id} size="sm" />
         <ChevronRight className="h-3 w-3 text-muted-foreground opacity-0 group-hover:opacity-100" />
       </div>
+      <OpeningOddsLine
+        game={toOpeningGame(match)}
+        home={match.homeTeam?.shortName || match.homeTeam?.name || 'Home'}
+        away={match.awayTeam?.shortName || match.awayTeam?.name || 'Away'}
+        className="col-span-full"
+      />
     </div>
   );
 }, (prevProps, nextProps) => {
   // Custom comparison - only re-render if match data actually changed
   return (
     prevProps.match.id === nextProps.match.id &&
+    prevProps.match.openingOdds === nextProps.match.openingOdds &&
     prevProps.match.status === nextProps.match.status &&
     prevProps.match.score?.home === nextProps.match.score?.home &&
     prevProps.match.score?.away === nextProps.match.score?.away &&

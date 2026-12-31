@@ -34,7 +34,7 @@ describe('ResponsibleGamblingBadge', () => {
     
     expect(container.firstChild).toHaveClass('fixed');
     expect(container.firstChild).toHaveClass('bottom-20');
-    expect(container.firstChild).toHaveClass('right-4');
+    expect(container.firstChild).toHaveClass('left-4');
   });
 
   it('contains a heart icon', () => {

@@ -20,7 +20,7 @@ import {
 } from 'lucide-react';
 import { useRecommendedPicks, RecommendedPick } from '@/hooks/useRecommendedPicks';
 import { AlgorithmType } from '@/utils/predictions/algorithms';
-import { format, parseISO, formatDistanceToNow } from 'date-fns';
+import { format, parseISO, formatDistanceToNow } from '@/lib/appTime';
 import { Link } from 'react-router-dom';
 import { cn } from '@/lib/utils';
 

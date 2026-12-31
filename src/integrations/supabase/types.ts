@@ -385,6 +385,63 @@ export type Database = {
         }
         Relationships: []
       }
+      opening_odds: {
+        Row: {
+          away_price: number | null
+          away_spread_price: number | null
+          away_team: string
+          book_id: string
+          book_name: string
+          event_id: string
+          first_seen_at: string
+          game_start_time: string
+          home_price: number | null
+          home_spread: number | null
+          home_spread_price: number | null
+          home_team: string
+          league: string
+          over_price: number | null
+          total: number | null
+          under_price: number | null
+        }
+        Insert: {
+          away_price?: number | null
+          away_spread_price?: number | null
+          away_team: string
+          book_id: string
+          book_name: string
+          event_id: string
+          first_seen_at?: string
+          game_start_time: string
+          home_price?: number | null
+          home_spread?: number | null
+          home_spread_price?: number | null
+          home_team: string
+          league: string
+          over_price?: number | null
+          total?: number | null
+          under_price?: number | null
+        }
+        Update: {
+          away_price?: number | null
+          away_spread_price?: number | null
+          away_team?: string
+          book_id?: string
+          book_name?: string
+          event_id?: string
+          first_seen_at?: string
+          game_start_time?: string
+          home_price?: number | null
+          home_spread?: number | null
+          home_spread_price?: number | null
+          home_team?: string
+          league?: string
+          over_price?: number | null
+          total?: number | null
+          under_price?: number | null
+        }
+        Relationships: []
+      }
       push_subscriptions: {
         Row: {
           created_at: string | null

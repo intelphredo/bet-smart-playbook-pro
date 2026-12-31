@@ -9,7 +9,7 @@ import {
 import { SharpMoneyGame } from '@/hooks/useSharpMoneyGames';
 import { SharpSignal } from '@/types/bettingTrends';
 import { cn } from '@/lib/utils';
-import { format } from 'date-fns';
+import { format } from '@/lib/appTime';
 import { motion } from 'framer-motion';
 import { TeamLogoImage } from '@/components/ui/TeamLogoImage';
 

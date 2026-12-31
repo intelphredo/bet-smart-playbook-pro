@@ -1,4 +1,5 @@
 
+import { APP_TIME_ZONE } from "@/lib/appTime";
 import { useMemo } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -79,7 +80,7 @@ export default function CreatorPanel() {
         </Badge>
         <Badge variant="outline" className="flex items-center gap-1">
           <Clock className="h-3 w-3" />
-          Last refresh: {new Date().toLocaleTimeString()}
+          Last refresh: {new Date().toLocaleTimeString([], { timeZone: APP_TIME_ZONE })}
         </Badge>
       </div>
 

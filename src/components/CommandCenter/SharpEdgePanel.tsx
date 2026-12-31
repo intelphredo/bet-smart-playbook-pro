@@ -1,3 +1,4 @@
+import { useOpeningOddsByBook } from "@/hooks/useOpeningOdds";
 import { memo } from "react";
 import { useNavigate } from "react-router-dom";
 import { ChevronRight, Scale } from "lucide-react";
@@ -11,6 +12,9 @@ import { useSharpEdges } from "@/hooks/useSharpEdges";
 export const SharpEdgePanel = memo(function SharpEdgePanel({ league }: { league: string }) {
   const navigate = useNavigate();
   const { edges, gamesWithSharpLine, isLoading, isError } = useSharpEdges(league as League | "ALL");
+
+  const shown = edges.slice(0, 3);
+  const openings = useOpeningOddsByBook(shown.map(e => e.matchId));
 
   return (
     <Card className="h-full border-primary/20">
@@ -37,8 +41,8 @@ export const SharpEdgePanel = memo(function SharpEdgePanel({ league }: { league:
               : "No Pinnacle lines to compare against yet."}
           </p>
         )}
-        {edges.slice(0, 3).map(edge => (
-          <SharpEdgeCard key={edge.id} edge={edge} compact />
+        {shown.map(edge => (
+          <SharpEdgeCard key={edge.id} edge={edge} openings={openings} compact />
         ))}
       </CardContent>
     </Card>

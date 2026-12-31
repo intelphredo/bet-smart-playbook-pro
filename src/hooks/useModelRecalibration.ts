@@ -4,7 +4,7 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { useEffect } from 'react';
-import { subDays, startOfDay } from 'date-fns';
+import { subDays, startOfDay } from '@/lib/appTime';
 import { fetchAllPredictions } from '@/utils/fetchAllPredictions';
 import { getAlgorithmNameFromId, ALGORITHM_IDS } from '@/utils/predictions/algorithms';
 import { 

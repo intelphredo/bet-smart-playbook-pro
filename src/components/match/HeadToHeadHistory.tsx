@@ -7,7 +7,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import TeamLogo from "./TeamLogo";
 import { League } from "@/types/sports";
 import { Trophy, TrendingUp, Calendar, Minus, RefreshCw, Wifi, WifiOff, MapPin, BarChart3, Home, Plane, Zap } from "lucide-react";
-import { format, parseISO } from "date-fns";
+import { format, parseISO } from "@/lib/appTime";
 import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
 import { useHeadToHead } from "@/hooks/useHeadToHead";

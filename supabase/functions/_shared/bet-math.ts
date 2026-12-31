@@ -21,6 +21,7 @@ export interface FeedEvent {
   commence_time: string;
   bookmakers?: Array<{
     key: string;
+    title?: string;
     last_update?: string;
     markets?: Array<{ key: string; outcomes: Array<{ name: string; price: number; point?: number }> }>;
   }>;
@@ -212,4 +213,49 @@ export function bookMoneyline(event: FeedEvent): { home: number; away: number } 
     if (home && away) return { home, away };
   }
   return null;
+}
+
+export interface OpeningRow {
+  event_id: string;
+  book_id: string;
+  book_name: string;
+  league: string;
+  home_team: string;
+  away_team: string;
+  game_start_time: string;
+  home_price: number | null;
+  away_price: number | null;
+  home_spread: number | null;
+  home_spread_price: number | null;
+  away_spread_price: number | null;
+  total: number | null;
+  over_price: number | null;
+  under_price: number | null;
+}
+
+/** One row per book for games that haven't started. A market counts only when both sides are priced. */
+export function openingRows(events: Array<FeedEvent & { league: string }>, now: number): OpeningRow[] {
+  return events.filter((e) => Date.parse(e.commence_time) > now).flatMap((e) =>
+    (e.bookmakers ?? []).flatMap((book) => {
+      const pair = (market: string, a: string, b: string) => {
+        const outcomes = book.markets?.find((m) => m.key === market)?.outcomes;
+        const first = outcomes?.find((o) => o.name === a);
+        const second = outcomes?.find((o) => o.name === b);
+        return first?.price && second?.price ? { first, second } : null;
+      };
+      const ml = pair("h2h", e.home_team, e.away_team);
+      const spread = pair("spreads", e.home_team, e.away_team);
+      const total = pair("totals", "Over", "Under");
+      if (!ml && !spread && !total) return [];
+      return [{
+        event_id: e.id, book_id: book.key, book_name: book.title ?? book.key, league: e.league,
+        home_team: e.home_team, away_team: e.away_team, game_start_time: e.commence_time,
+        home_price: ml?.first.price ?? null, away_price: ml?.second.price ?? null,
+        home_spread: spread?.first.point ?? null,
+        home_spread_price: spread?.first.price ?? null, away_spread_price: spread?.second.price ?? null,
+        total: total?.first.point ?? null,
+        over_price: total?.first.price ?? null, under_price: total?.second.price ?? null,
+      }];
+    })
+  );
 }

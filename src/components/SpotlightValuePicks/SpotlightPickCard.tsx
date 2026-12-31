@@ -6,7 +6,7 @@ import { TrendingUp, Target, Zap, ArrowRight } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { motion } from 'framer-motion';
-import { format, parseISO } from 'date-fns';
+import { format, parseISO } from '@/lib/appTime';
 
 export interface SpotlightPick {
   match: Match;

@@ -1,5 +1,6 @@
 // src/components/match/AutoRefreshIndicator.tsx
 
+import { APP_TIME_ZONE } from "@/lib/appTime";
 import React from "react";
 import { RefreshCw } from "lucide-react";
 
@@ -9,7 +10,7 @@ interface Props {
 
 export const AutoRefreshIndicator: React.FC<Props> = ({ lastUpdated }) => {
   const formattedTime = lastUpdated
-    ? new Date(lastUpdated).toLocaleTimeString()
+    ? new Date(lastUpdated).toLocaleTimeString([], { timeZone: APP_TIME_ZONE })
     : "N/A";
 
   return (

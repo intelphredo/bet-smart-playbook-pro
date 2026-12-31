@@ -7,7 +7,7 @@ import { Match } from '@/types/sports';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
-import { parseISO, addHours, isWithinInterval } from 'date-fns';
+import { parseISO, addHours, isWithinInterval } from '@/lib/appTime';
 import { useInjuryMonitor, MajorInjuryAlert } from './useInjuryMonitor';
 
 export interface SmartAlert {

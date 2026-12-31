@@ -1,4 +1,5 @@
 
+import { APP_TIME_ZONE } from "@/lib/appTime";
 import { ArbitrageOpportunity } from "@/types/sports";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -33,7 +34,7 @@ const ArbitrageOpportunityCard = ({ opportunity }: Props) => {
               </TooltipContent>
             </Tooltip>
           </div>
-          <div className="text-sm text-muted-foreground">{opportunity.match.league} &bull; {new Date(opportunity.match.startTime).toLocaleString()}</div>
+          <div className="text-sm text-muted-foreground">{opportunity.match.league} &bull; {new Date(opportunity.match.startTime).toLocaleString([], { timeZone: APP_TIME_ZONE })}</div>
         </div>
         <div className="flex flex-col items-end">
           <Tooltip>

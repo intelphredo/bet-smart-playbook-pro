@@ -50,6 +50,17 @@ export interface DataVerificationResult {
   discrepancies?: DataDiscrepancy[];
 }
 
+export interface OpeningOdds {
+  book: string;
+  /** False when it is the first price EdgeIQ saved, which can be later than the real opener */
+  isOpener: boolean;
+  /** American prices */
+  moneyline?: { home: number; away: number };
+  /** Home team's line */
+  spread?: { line: number; home: number; away: number };
+  total?: { line: number; over: number; under: number };
+}
+
 export interface Match {
   id: string;
   league: League;
@@ -64,6 +75,8 @@ export interface Match {
   liveOdds?: LiveOdds[];
   /** The odds feed's own id for this game. Recorded odds history is stored under it. */
   oddsEventId?: string;
+  /** The first line posted, while ESPN still lists it. See utils/betting/openingOdds. */
+  openingOdds?: OpeningOdds;
   prediction: {
     recommended: 'home' | 'away' | 'draw';
     confidence: number;
