@@ -32,8 +32,8 @@ export type Database = {
           key_factor: string | null
           league: string | null
           match_id: string
-          odds_at_prediction: number | null
           match_title: string | null
+          odds_at_prediction: number | null
           predicted_at: string
           prediction: string | null
           projected_score_away: number | null
@@ -43,6 +43,7 @@ export type Database = {
           status: string
           temporal_insight: string | null
         }
+        ComputedFields: never
         Insert: {
           accuracy_rating?: number | null
           actual_score_away?: number | null
@@ -60,8 +61,8 @@ export type Database = {
           key_factor?: string | null
           league?: string | null
           match_id: string
-          odds_at_prediction?: number | null
           match_title?: string | null
+          odds_at_prediction?: number | null
           predicted_at?: string
           prediction?: string | null
           projected_score_away?: number | null
@@ -88,8 +89,8 @@ export type Database = {
           key_factor?: string | null
           league?: string | null
           match_id?: string
-          odds_at_prediction?: number | null
           match_title?: string | null
+          odds_at_prediction?: number | null
           predicted_at?: string
           prediction?: string | null
           projected_score_away?: number | null
@@ -117,6 +118,7 @@ export type Database = {
           total_predictions: number
           win_rate: number
         }
+        ComputedFields: never
         Insert: {
           algorithm_id: string
           avg_confidence?: number
@@ -148,6 +150,7 @@ export type Database = {
           id: string
           name: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           description?: string | null
@@ -185,6 +188,7 @@ export type Database = {
           total_predictions: number | null
           underconfident_bins: number | null
         }
+        ComputedFields: never
         Insert: {
           adjusted_algorithms?: number | null
           adjusted_bins?: number | null
@@ -234,7 +238,7 @@ export type Database = {
       line_movement_tracking: {
         Row: {
           alerts_sent: boolean
-          current_odds: Json
+          current_odds: NonNullable<Json>
           detected_at: string
           id: string
           league: string | null
@@ -243,12 +247,13 @@ export type Database = {
           match_title: string | null
           movement_direction: string | null
           movement_percentage: number | null
-          previous_odds: Json
+          previous_odds: NonNullable<Json>
           sportsbook_id: string
         }
+        ComputedFields: never
         Insert: {
           alerts_sent?: boolean
-          current_odds: Json
+          current_odds: NonNullable<Json>
           detected_at?: string
           id?: string
           league?: string | null
@@ -257,12 +262,12 @@ export type Database = {
           match_title?: string | null
           movement_direction?: string | null
           movement_percentage?: number | null
-          previous_odds: Json
+          previous_odds: NonNullable<Json>
           sportsbook_id: string
         }
         Update: {
           alerts_sent?: boolean
-          current_odds?: Json
+          current_odds?: NonNullable<Json>
           detected_at?: string
           id?: string
           league?: string | null
@@ -271,7 +276,7 @@ export type Database = {
           match_title?: string | null
           movement_direction?: string | null
           movement_percentage?: number | null
-          previous_odds?: Json
+          previous_odds?: NonNullable<Json>
           sportsbook_id?: string
         }
         Relationships: []
@@ -298,6 +303,7 @@ export type Database = {
           total_line: number | null
           under_odds: number | null
         }
+        ComputedFields: never
         Insert: {
           away_odds?: number | null
           created_at?: string | null
@@ -353,6 +359,7 @@ export type Database = {
           subscription_status: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           created_at?: string
@@ -379,21 +386,22 @@ export type Database = {
         Row: {
           created_at: string | null
           id: string
-          subscription: Json
+          subscription: NonNullable<Json>
           updated_at: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           id?: string
-          subscription: Json
+          subscription: NonNullable<Json>
           updated_at?: string | null
           user_id: string
         }
         Update: {
           created_at?: string | null
           id?: string
-          subscription?: Json
+          subscription?: NonNullable<Json>
           updated_at?: string | null
           user_id?: string
         }
@@ -408,6 +416,7 @@ export type Database = {
           request_count: number | null
           window_start: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           endpoint: string
@@ -441,6 +450,7 @@ export type Database = {
           user_bet_id: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           actual_wager: number
           amount: number
@@ -483,6 +493,7 @@ export type Database = {
           started_at: string
           status: string
         }
+        ComputedFields: never
         Insert: {
           completed_at?: string | null
           created_at?: string
@@ -535,6 +546,7 @@ export type Database = {
           signal_type: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           actual_score_away?: number | null
           actual_score_home?: number | null
@@ -606,6 +618,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           cancel_at_period_end?: boolean | null
           created_at?: string
@@ -646,6 +659,7 @@ export type Database = {
           usage_date: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           feature_name: string
@@ -679,6 +693,7 @@ export type Database = {
           type: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           bet_id?: string | null
           created_at?: string
@@ -707,34 +722,34 @@ export type Database = {
       }
       user_bets: {
         Row: {
-          bet_type: string
           away_team: string | null
+          bet_type: string
           closing_captured_at: string | null
           closing_line: number | null
           closing_odds: number | null
-          game_start_time: string | null
-          home_team: string | null
-          line: number | null
-          odds_event_id: string | null
-          selection_side: string | null
           clv_percentage: number | null
           created_at: string | null
+          game_start_time: string | null
           game_started_at: string | null
           graded_at: string | null
+          home_team: string | null
           id: string
           kelly_stake_recommended: number | null
           league: string | null
+          line: number | null
           match_id: string
           match_title: string
           model_confidence: number | null
           model_ev_percentage: number | null
           notes: string | null
           odds_at_placement: number
+          odds_event_id: string | null
           opening_odds: number | null
           placed_at: string | null
           potential_payout: number
           result_profit: number | null
           selection: string
+          selection_side: string | null
           settled_at: string | null
           sportsbook: string | null
           stake: number
@@ -742,35 +757,36 @@ export type Database = {
           updated_at: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
-          bet_type: string
           away_team?: string | null
+          bet_type: string
           closing_captured_at?: string | null
           closing_line?: number | null
           closing_odds?: number | null
-          game_start_time?: string | null
-          home_team?: string | null
-          line?: number | null
-          odds_event_id?: string | null
-          selection_side?: string | null
           clv_percentage?: number | null
           created_at?: string | null
+          game_start_time?: string | null
           game_started_at?: string | null
           graded_at?: string | null
+          home_team?: string | null
           id?: string
           kelly_stake_recommended?: number | null
           league?: string | null
+          line?: number | null
           match_id: string
           match_title: string
           model_confidence?: number | null
           model_ev_percentage?: number | null
           notes?: string | null
           odds_at_placement: number
+          odds_event_id?: string | null
           opening_odds?: number | null
           placed_at?: string | null
           potential_payout: number
           result_profit?: number | null
           selection: string
+          selection_side?: string | null
           settled_at?: string | null
           sportsbook?: string | null
           stake: number
@@ -779,34 +795,34 @@ export type Database = {
           user_id: string
         }
         Update: {
-          bet_type?: string
           away_team?: string | null
+          bet_type?: string
           closing_captured_at?: string | null
           closing_line?: number | null
           closing_odds?: number | null
-          game_start_time?: string | null
-          home_team?: string | null
-          line?: number | null
-          odds_event_id?: string | null
-          selection_side?: string | null
           clv_percentage?: number | null
           created_at?: string | null
+          game_start_time?: string | null
           game_started_at?: string | null
           graded_at?: string | null
+          home_team?: string | null
           id?: string
           kelly_stake_recommended?: number | null
           league?: string | null
+          line?: number | null
           match_id?: string
           match_title?: string
           model_confidence?: number | null
           model_ev_percentage?: number | null
           notes?: string | null
           odds_at_placement?: number
+          odds_event_id?: string | null
           opening_odds?: number | null
           placed_at?: string | null
           potential_payout?: number
           result_profit?: number | null
           selection?: string
+          selection_side?: string | null
           settled_at?: string | null
           sportsbook?: string | null
           stake?: number
@@ -834,6 +850,7 @@ export type Database = {
           user_id: string
           wins: number | null
         }
+        ComputedFields: never
         Insert: {
           avg_clv?: number | null
           avg_odds?: number | null
@@ -872,46 +889,47 @@ export type Database = {
       }
       user_engagement: {
         Row: {
-          achievements: Json
+          achievements: NonNullable<Json>
           created_at: string
           current_streak: number
-          daily_challenges: Json
+          daily_challenges: NonNullable<Json>
           daily_challenges_date: string | null
           id: string
           last_active_date: string | null
           level: number
           longest_streak: number
-          stats: Json
+          stats: NonNullable<Json>
           updated_at: string
           user_id: string
           xp: number
         }
+        ComputedFields: never
         Insert: {
-          achievements?: Json
+          achievements?: NonNullable<Json>
           created_at?: string
           current_streak?: number
-          daily_challenges?: Json
+          daily_challenges?: NonNullable<Json>
           daily_challenges_date?: string | null
           id?: string
           last_active_date?: string | null
           level?: number
           longest_streak?: number
-          stats?: Json
+          stats?: NonNullable<Json>
           updated_at?: string
           user_id: string
           xp?: number
         }
         Update: {
-          achievements?: Json
+          achievements?: NonNullable<Json>
           created_at?: string
           current_streak?: number
-          daily_challenges?: Json
+          daily_challenges?: NonNullable<Json>
           daily_challenges_date?: string | null
           id?: string
           last_active_date?: string | null
           level?: number
           longest_streak?: number
-          stats?: Json
+          stats?: NonNullable<Json>
           updated_at?: string
           user_id?: string
           xp?: number
@@ -932,6 +950,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           balance?: number
           created_at?: string
@@ -976,6 +995,7 @@ export type Database = {
           updated_at: string
           venue_name: string
         }
+        ComputedFields: never
         Insert: {
           capacity?: number | null
           city: string
@@ -1032,6 +1052,7 @@ export type Database = {
           wind_gust: number | null
           wind_speed: number | null
         }
+        ComputedFields: never
         Insert: {
           condition: string
           condition_description?: string | null
@@ -1098,6 +1119,7 @@ export type Database = {
           user_id: string | null
           worst_clv: number | null
         }
+        ComputedFields: never
         Relationships: []
       }
       cron_job_status: {
@@ -1109,6 +1131,7 @@ export type Database = {
           nodename: string | null
           schedule: string | null
         }
+        ComputedFields: never
         Insert: {
           active?: boolean | null
           command?: string | null
@@ -1143,6 +1166,7 @@ export type Database = {
           win_rate: number | null
           wins: number | null
         }
+        ComputedFields: never
         Relationships: []
       }
     }
@@ -1156,12 +1180,24 @@ export type Database = {
         }
         Returns: boolean
       }
-      clean_expired_weather_cache: { Args: never; Returns: undefined }
-      cleanup_old_job_logs: { Args: never; Returns: number }
-      cleanup_old_odds_history: { Args: never; Returns: undefined }
-      cleanup_rate_limits: { Args: never; Returns: undefined }
+      clean_expired_weather_cache: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      cleanup_old_job_logs: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
+      cleanup_old_odds_history: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      cleanup_rate_limits: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       get_clv_leaderboard: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           avg_clv: number
           best_clv: number
@@ -1178,7 +1214,7 @@ export type Database = {
         }[]
       }
       get_cron_job_status: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           active: boolean
           jobname: string
@@ -1194,14 +1230,23 @@ export type Database = {
         Args: { p_feature_name: string; p_user_id: string }
         Returns: number
       }
-      manual_record_odds: { Args: never; Returns: Json }
+      manual_record_odds: { Args: Record<PropertyKey, never>; Returns: Json }
       recalculate_user_betting_stats: {
         Args: { p_user_id: string }
         Returns: undefined
       }
-      trigger_grade_predictions: { Args: never; Returns: undefined }
-      trigger_record_odds: { Args: never; Returns: undefined }
-      trigger_save_predictions: { Args: never; Returns: undefined }
+      trigger_grade_predictions: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      trigger_record_odds: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      trigger_save_predictions: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       update_user_preference: {
         Args: {
           new_value: Json
@@ -1228,12 +1273,12 @@ export type Tables<
   DefaultSchemaTableNameOrOptions extends
     | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
         DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -1257,11 +1302,11 @@ export type TablesInsert<
   DefaultSchemaTableNameOrOptions extends
     | keyof DefaultSchema["Tables"]
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -1282,11 +1327,11 @@ export type TablesUpdate<
   DefaultSchemaTableNameOrOptions extends
     | keyof DefaultSchema["Tables"]
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -1307,11 +1352,11 @@ export type Enums<
   DefaultSchemaEnumNameOrOptions extends
     | keyof DefaultSchema["Enums"]
     | { schema: keyof DatabaseWithoutInternals },
-  EnumName extends DefaultSchemaEnumNameOrOptions extends {
+  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaEnumNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -1324,11 +1369,11 @@ export type CompositeTypes<
   PublicCompositeTypeNameOrOptions extends
     | keyof DefaultSchema["CompositeTypes"]
     | { schema: keyof DatabaseWithoutInternals },
-  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
+  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
-    : never = never,
+    : never) = never,
 > = PublicCompositeTypeNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
