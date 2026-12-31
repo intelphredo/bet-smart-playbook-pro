@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { LiveOdds, Match } from "@/types/sports";
-import { devigMultiplicative, devigPower, fairProbabilities, findSharpEdges, withoutSharpBook } from "../sharpLine";
+import { devigMultiplicative, devigPower, fairProbabilities, findSharpEdges, hasFreshSharpPrice, withoutSharpBook } from "../sharpLine";
 import { attachRealOdds, hasRealOdds, toAmericanOdds, toDecimalOdds, valueAtPrice } from "../realOdds";
 
 const NOW = Date.parse("2027-01-10T18:00:00Z");
@@ -73,6 +73,13 @@ describe("findSharpEdges", () => {
     expect(find(game([quote("pinnacle", old), quote("fanduel", soft)]))).toHaveLength(0);
     expect(find(game([quote("pinnacle"), quote("fanduel", { ...soft, ...old })]))).toHaveLength(0);
     expect(find(game([quote("pinnacle"), quote("fanduel", soft)], { startTime: "2027-01-10T17:00:00Z" }))).toHaveLength(0);
+  });
+  it("drops an edge once either price passes 5 minutes", () => {
+    const at = (updatedAt: string) => game([quote("pinnacle", { updatedAt }), quote("fanduel", { homeWin: 2.1 })]);
+    expect(find(at("2027-01-10T17:55:00Z"))).toHaveLength(1);
+    expect(hasFreshSharpPrice([at("2027-01-10T17:55:00Z")], NOW)).toBe(true);
+    expect(find(at("2027-01-10T17:54:59Z"))).toHaveLength(0);
+    expect(hasFreshSharpPrice([at("2027-01-10T17:54:59Z")], NOW)).toBe(false);
   });
   it("does not compare a 3-way price with a 2-way one", () => {
     const sharp = quote("pinnacle", { homeWin: 2.5, awayWin: 2.9, draw: 3.4 });

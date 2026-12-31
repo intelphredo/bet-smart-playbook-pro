@@ -11,7 +11,7 @@ import { useSharpEdges } from "@/hooks/useSharpEdges";
 
 export const SharpEdgePanel = memo(function SharpEdgePanel({ league }: { league: string }) {
   const navigate = useNavigate();
-  const { edges, gamesWithSharpLine, isLoading, isError } = useSharpEdges(league as League | "ALL");
+  const { edges, gamesWithSharpLine, isStale, isLoading, isError } = useSharpEdges(league as League | "ALL");
 
   const shown = edges.slice(0, 3);
   const openings = useOpeningOddsByBook(shown.map(e => e.matchId));
@@ -36,7 +36,9 @@ export const SharpEdgePanel = memo(function SharpEdgePanel({ league }: { league:
         )}
         {!isLoading && !isError && edges.length === 0 && (
           <p className="py-6 text-center text-sm text-muted-foreground">
-            {gamesWithSharpLine > 0
+            {isStale
+              ? "Waiting for fresh prices. Tap View all for the latest."
+              : gamesWithSharpLine > 0
               ? `No price beats Pinnacle across ${gamesWithSharpLine} games.`
               : "No Pinnacle lines to compare against yet."}
           </p>

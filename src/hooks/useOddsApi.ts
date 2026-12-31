@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { League, Match, LiveOdds, Sportsbook } from "@/types/sports";
 import { SHARP_BOOK_ID } from "@/utils/betting/sharpLine";
-import { fetchOddsEvents, ODDS_FEED_TTL_MS } from "@/services/oddsFeed";
+import { fetchOddsEvents, oddsFeedTtl } from "@/services/oddsFeed";
 
 interface OddsApiEvent {
   id: string;
@@ -147,9 +147,9 @@ export function useOddsApi(league: League | "ALL" = "ALL") {
   const query = useQuery<Match[]>({
     queryKey: ["oddsApi", league],
     queryFn: () => fetchOddsFromEdgeFunction(league),
-    staleTime: ODDS_FEED_TTL_MS,
-    gcTime: 2 * ODDS_FEED_TTL_MS,
-    refetchInterval: ODDS_FEED_TTL_MS, // every refresh spends API credits
+    staleTime: oddsFeedTtl(league),
+    gcTime: 2 * oddsFeedTtl(league),
+    refetchInterval: oddsFeedTtl(league), // every refresh spends API credits
     retry: 2,
     retryDelay: (attemptIndex) => Math.min(1000 * 2 ** attemptIndex, 30000),
   });

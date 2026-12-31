@@ -57,9 +57,12 @@ export interface SharpEdgeOptions {
   now?: number;
 }
 
+/** Older prices may already be gone at the book, so they never count as an edge. */
+export const MAX_QUOTE_AGE_MINUTES = 5;
+
 const DEFAULTS = {
   minEvPercent: 2,
-  maxQuoteAgeMinutes: 15,
+  maxQuoteAgeMinutes: MAX_QUOTE_AGE_MINUTES,
   kellyFraction: 0.25,
   maxStakePercent: 1,
   suspiciousEvPercent: 10,
@@ -198,6 +201,12 @@ export function findSharpEdges(matches: Match[], options: SharpEdgeOptions = {})
     }
   }
   return edges.sort((a, b) => b.evPercent - a.evPercent);
+}
+
+/** False when every Pinnacle price is too old to compare against. */
+export function hasFreshSharpPrice(matches: Match[], now = Date.now()): boolean {
+  const oldest = now - MAX_QUOTE_AGE_MINUTES * 60_000;
+  return matches.some(m => m.liveOdds?.some(q => q.sportsbook.id === SHARP_BOOK_ID && Date.parse(q.updatedAt) >= oldest));
 }
 
 /** Games in the list that carry a Pinnacle quote. */
