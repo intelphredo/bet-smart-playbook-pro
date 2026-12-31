@@ -27,12 +27,14 @@ import {
   XCircle,
   CreditCard,
   ChevronRight,
-  Zap
+  Zap,
+  Github
 } from 'lucide-react';
 import { usePreferences } from '@/hooks/usePreferences';
 import { useAuth } from '@/hooks/useAuth';
 import { isDevMode } from '@/utils/devMode';
 import { usePushNotifications } from '@/hooks/usePushNotifications';
+import GitHubIntegrationStatus from '@/components/GitHubIntegrationStatus';
 
 const AVAILABLE_LEAGUES = ['NFL', 'NBA', 'MLB', 'NHL', 'NCAAF', 'NCAAB', 'SOCCER'];
 const AVAILABLE_SPORTSBOOKS = ['DraftKings', 'FanDuel', 'BetMGM', 'Caesars', 'PointsBet', 'BetRivers'];
@@ -139,7 +141,7 @@ export default function SettingsPage() {
         </Card>
 
         <Tabs defaultValue="display" className="space-y-6">
-          <TabsList className="grid grid-cols-2 md:grid-cols-5 gap-2 h-auto p-1">
+          <TabsList className="grid grid-cols-2 md:grid-cols-6 gap-2 h-auto p-1">
             <TabsTrigger value="display" className="flex items-center gap-2">
               <Palette className="h-4 w-4" />
               <span className="hidden sm:inline">Display</span>
@@ -159,6 +161,10 @@ export default function SettingsPage() {
             <TabsTrigger value="betting" className="flex items-center gap-2">
               <Settings2 className="h-4 w-4" />
               <span className="hidden sm:inline">Betting</span>
+            </TabsTrigger>
+            <TabsTrigger value="integrations" className="flex items-center gap-2">
+              <Github className="h-4 w-4" />
+              <span className="hidden sm:inline">Integrations</span>
             </TabsTrigger>
           </TabsList>
 
@@ -676,6 +682,11 @@ export default function SettingsPage() {
                 </div>
               </CardContent>
             </Card>
+          </TabsContent>
+
+          {/* Integrations Settings */}
+          <TabsContent value="integrations">
+            <GitHubIntegrationStatus />
           </TabsContent>
         </Tabs>
       </main>
