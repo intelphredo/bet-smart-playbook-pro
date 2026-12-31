@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { format, subDays, subMonths, startOfDay, eachDayOfInterval } from "date-fns";
+import { format, subDays, subMonths, startOfDay, eachDayOfInterval } from "@/lib/appTime";
 import { toast } from "sonner";
 import { fetchAllPredictions } from "@/utils/fetchAllPredictions";
 

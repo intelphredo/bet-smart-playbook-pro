@@ -16,7 +16,7 @@ import {
   Zap,
   Info
 } from "lucide-react";
-import { format } from "date-fns";
+import { format } from "@/lib/appTime";
 import { cn } from "@/lib/utils";
 import { UserBet, BetStatus } from "@/types/betting";
 

@@ -1,3 +1,4 @@
+import { APP_TIME_ZONE } from "@/lib/appTime";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { RefreshCw, Settings, Bell, Download } from "lucide-react";
@@ -12,7 +13,7 @@ interface QuickActionsProps {
 const QuickActions = ({ onRefresh, isLoading, lastUpdated }: QuickActionsProps) => {
   const formatTime = (date?: Date) => {
     if (!date) return "Never";
-    return date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    return date.toLocaleTimeString([], { timeZone: APP_TIME_ZONE, hour: "2-digit", minute: "2-digit" });
   };
 
   return (

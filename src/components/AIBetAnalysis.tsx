@@ -1,3 +1,4 @@
+import { APP_TIME_ZONE } from "@/lib/appTime";
 import { useState } from "react";
 import { Match } from "@/types/sports";
 import { supabase } from "@/integrations/supabase/client";
@@ -270,7 +271,7 @@ export default function AIBetAnalysis({ match, variant = "button", className }: 
 
         {analysis?.generatedAt && (
           <p className="text-xs text-muted-foreground text-center">
-            Generated {new Date(analysis.generatedAt).toLocaleString()}
+            Generated {new Date(analysis.generatedAt).toLocaleString([], { timeZone: APP_TIME_ZONE })}
           </p>
         )}
       </DialogContent>

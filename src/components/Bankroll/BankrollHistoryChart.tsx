@@ -8,7 +8,7 @@ import {
 } from "recharts";
 import { History, TrendingUp, TrendingDown, Calendar, DollarSign } from "lucide-react";
 import { useBetTracking } from "@/hooks/useBetTracking";
-import { format, parseISO, startOfDay, eachDayOfInterval, subDays } from "date-fns";
+import { format, parseISO, startOfDay, eachDayOfInterval, subDays } from "@/lib/appTime";
 
 interface BankrollHistoryChartProps {
   startingBankroll: number;

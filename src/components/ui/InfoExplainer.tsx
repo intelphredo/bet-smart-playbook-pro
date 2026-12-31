@@ -129,6 +129,12 @@ export const EXPLAINERS = {
     full: "Line Movement tracks how betting odds change from when they open until game time. Lines move based on betting action, injury news, weather, and other factors. Understanding why lines move can provide valuable insights into where sharp money is going.",
     icon: "📊",
   },
+  pinnacle: {
+    title: "Pinnacle",
+    short: "The sharp book prices are measured against",
+    full: "Pinnacle is a sportsbook with a small margin, high limits and a policy of taking bets from winning players, so its prices are widely used as the best public estimate of the real odds. EdgeIQ removes its margin to get a fair price, then looks for US books that pay more. You can't bet there from the US.",
+    icon: "🎯",
+  },
   opening_line: {
     title: "Opening Line",
     short: "Initial odds when betting opens",
@@ -274,7 +280,7 @@ export function GlossaryModal({ trigger, defaultOpen = false }: GlossaryModalPro
     "Sharp Money Signals": ["steam_move", "reverse_line", "money_split", "whale_bet", "sharp_action", "syndicate_play"],
     "Scores & Metrics": ["smart_score", "confidence", "expected_value", "clv", "kelly_criterion", "roi"],
     "Bet Types": ["moneyline", "spread", "totals", "arbitrage"],
-    "Line Movement": ["line_movement", "opening_line", "closing_line"],
+    "Line Movement": ["pinnacle", "line_movement", "opening_line", "closing_line"],
     "Betting Action": ["public_betting", "sharp_betting"],
     "Other Factors": ["live_odds", "injury_impact", "weather_impact", "momentum"],
   };

@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { ALGORITHM_IDS, getAlgorithmNameFromId } from '@/utils/predictions/algorithms';
-import { subDays, startOfDay, format } from 'date-fns';
+import { parseISO, subDays, startOfDay, format } from '@/lib/appTime';
 import { fetchAllPredictions } from '@/utils/fetchAllPredictions';
 
 export interface AlgorithmAccuracyStats {
@@ -161,7 +161,7 @@ export function useAlgorithmAccuracy(options: UseAlgorithmAccuracyOptions = {}) 
 
         const trend = Array.from(trendMap.entries())
           .map(([date, stats]) => ({
-            date: format(new Date(date), 'MMM d'),
+            date: format(parseISO(date), 'MMM d'),
             wins: stats.wins,
             losses: stats.losses,
             winRate: stats.wins + stats.losses > 0 

@@ -2,6 +2,7 @@
  * Small indicator showing when calibration is active and affecting predictions
  */
 
+import { APP_TIME_ZONE } from "@/lib/appTime";
 import { Badge } from "@/components/ui/badge";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Gauge, AlertTriangle, CheckCircle2, Zap } from "lucide-react";
@@ -105,7 +106,7 @@ export function CalibrationStatusIndicator({
             </div>
             {summary.lastUpdate && (
               <p className="text-xs text-muted-foreground">
-                Last updated: {new Date(summary.lastUpdate).toLocaleTimeString()}
+                Last updated: {new Date(summary.lastUpdate).toLocaleTimeString([], { timeZone: APP_TIME_ZONE })}
               </p>
             )}
           </div>

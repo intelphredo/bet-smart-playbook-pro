@@ -19,7 +19,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { format } from "date-fns";
+import { APP_TIME_ZONE, format } from "@/lib/appTime";
 import { 
   Brain, 
   TrendingUp, 
@@ -187,7 +187,7 @@ export default function AIPredictions() {
   const handleExportCSV = () => {
     const headers = ["Date", "Match", "League", "Prediction", "Confidence", "Status", "Score"];
     const rows = filteredPredictions.map(p => [
-      new Date(p.predicted_at).toLocaleDateString(),
+      new Date(p.predicted_at).toLocaleDateString([], { timeZone: APP_TIME_ZONE }),
       p.match_title || `${p.home_team} vs ${p.away_team}`,
       p.league || "Unknown",
       p.prediction || "-",

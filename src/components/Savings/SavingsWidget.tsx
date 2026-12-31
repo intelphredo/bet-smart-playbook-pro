@@ -11,7 +11,7 @@ import { Separator } from '@/components/ui/separator';
 import { useSavings } from '@/hooks/useSavings';
 import { useAuth } from '@/hooks/useAuth';
 import { cn } from '@/lib/utils';
-import { format, parseISO } from 'date-fns';
+import { format, parseISO } from '@/lib/appTime';
 import { SavingsGoalSection } from '@/components/Savings/SavingsGoalSection';
 
 function formatCurrency(value: number): string {

@@ -1,3 +1,5 @@
+import { useOddsFormat } from "@/contexts/OddsFormatContext";
+import { OpeningOddsLine, toOpeningGame } from "@/components/OpeningOddsLine";
 import React from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -6,7 +8,7 @@ import { Separator } from "@/components/ui/separator";
 import TeamLogo from "@/components/match/TeamLogo";
 import { League, Match } from "@/types/sports";
 import { ArrowLeft, Clock, Radio, Trophy, Info } from "lucide-react";
-import { format, parseISO } from "date-fns";
+import { formatTimeWithZone, format, parseISO } from "@/lib/appTime";
 import { motion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
@@ -28,14 +30,8 @@ const GameHeader: React.FC<GameHeaderProps> = ({ match, league }) => {
     awayWin: match.odds?.awayWin || 0,
   };
 
-  const formatOdds = (odds: number): string => {
-    if (!odds) return "N/A";
-    if (odds >= 2) {
-      const american = Math.round((odds - 1) * 100);
-      return american > 0 ? `+${american}` : `${american}`;
-    }
-    return odds > 0 ? `+${Math.round(odds)}` : `${Math.round(odds)}`;
-  };
+  const { formatOdds: showOdds } = useOddsFormat();
+  const formatOdds = (odds: number) => (odds > 1 ? showOdds(odds) : "N/A");
 
   return (
     <motion.div
@@ -155,9 +151,16 @@ const GameHeader: React.FC<GameHeaderProps> = ({ match, league }) => {
           <div className="flex items-center justify-center gap-2 text-sm text-muted-foreground mb-4">
             <Clock className="h-4 w-4 text-primary" />
             <span>
-              {format(parseISO(match.startTime), "EEEE, MMM d 'at' h:mm a")}
+              {format(parseISO(match.startTime), "EEEE, MMM d 'at'")} {formatTimeWithZone(match.startTime)}
             </span>
           </div>
+
+          <OpeningOddsLine
+            game={toOpeningGame(match)}
+            home={match.homeTeam?.shortName || "Home"}
+            away={match.awayTeam?.shortName || "Away"}
+            className="mb-4 text-center text-xs"
+          />
 
           {/* Quick bet summary strip */}
           {!isFinished && (

@@ -23,7 +23,7 @@ import {
   SignalROI
 } from '@/hooks/useSharpMoneyLeaderboard';
 import { cn } from '@/lib/utils';
-import { formatDistanceToNow } from 'date-fns';
+import { formatDistanceToNow } from '@/lib/appTime';
 import { motion } from 'framer-motion';
 
 const SIGNAL_CONFIG: Record<string, { icon: React.ElementType; color: string; label: string }> = {

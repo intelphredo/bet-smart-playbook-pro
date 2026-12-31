@@ -1,3 +1,4 @@
+import { APP_TIME_ZONE } from "@/lib/appTime";
 import { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -145,7 +146,7 @@ const NetworkMonitor = () => {
                     <div className="flex items-center gap-3 mt-1 text-[10px] text-muted-foreground">
                       <span>{req.duration}ms</span>
                       <span>{req.size}</span>
-                      <span>{req.timestamp.toLocaleTimeString()}</span>
+                      <span>{req.timestamp.toLocaleTimeString([], { timeZone: APP_TIME_ZONE })}</span>
                     </div>
                   </div>
                 ))}

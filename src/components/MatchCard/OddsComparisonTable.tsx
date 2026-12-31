@@ -1,3 +1,7 @@
+import { toOpeningGame } from "@/components/OpeningOddsLine";
+import { useOpeningOdds } from "@/hooks/useOpeningOdds";
+import { openingFor } from "@/utils/betting/openingOdds";
+import { toDecimalOdds } from "@/utils/betting/realOdds";
 import { useState } from "react";
 import { Trophy, TrendingUp, TrendingDown, Minus, Star } from "lucide-react";
 import { SPORTSBOOK_LOGOS, findBestOdds, sortOddsByPriority, PRIMARY_SPORTSBOOK } from "@/utils/sportsbook";
@@ -18,6 +22,10 @@ type MarketType = 'moneyline' | 'spread' | 'total';
 const OddsComparisonTable = ({ match }: Props) => {
   const [activeMarket, setActiveMarket] = useState<MarketType>('moneyline');
   const { formatOdds } = useOddsFormat();
+  const saved = useOpeningOdds();
+  const opening = openingFor(toOpeningGame(match), saved);
+  const openHome = opening?.moneyline && toDecimalOdds(opening.moneyline.home);
+  const openAway = opening?.moneyline && toDecimalOdds(opening.moneyline.away);
   
   if (!match.liveOdds || match.liveOdds.length === 0) return null;
 
@@ -337,30 +345,30 @@ const OddsComparisonTable = ({ match }: Props) => {
       </thead>
       <tbody className="divide-y divide-border">
         {/* Opening Odds Row */}
-        <tr className="bg-muted/30">
+        {opening?.moneyline && <tr className="bg-muted/30">
           <td className="px-3 py-2">
             <div className="flex items-center gap-2">
               <span className="w-6 h-6 rounded-full bg-muted flex items-center justify-center">
                 <Minus className="w-3 h-3 text-muted-foreground" />
               </span>
-              <span className="font-medium text-muted-foreground">Opening</span>
+              <span className="font-medium text-muted-foreground">{opening.isOpener ? "Opened" : "First saved"} ({opening.book})</span>
             </div>
           </td>
           <td className="px-3 py-2 text-center font-mono text-muted-foreground">
-            {formatOdds(match.odds?.homeWin)}
+            {formatOdds(openHome)}
           </td>
           {hasDrawMarket && (
             <td className="px-3 py-2 text-center font-mono text-muted-foreground">
-              {formatOdds(match.odds?.draw)}
+              —
             </td>
           )}
           <td className="px-3 py-2 text-center font-mono text-muted-foreground">
-            {formatOdds(match.odds?.awayWin)}
+            {formatOdds(openAway)}
           </td>
           <td className="px-3 py-2 text-right text-muted-foreground hidden sm:table-cell">
             —
           </td>
-        </tr>
+        </tr>}
 
         {/* Sportsbook Rows */}
         {sortedOdds.map((odd: LiveOdds) => {
@@ -381,21 +389,20 @@ const OddsComparisonTable = ({ match }: Props) => {
               <OddsCell 
                 value={odd.homeWin} 
                 isBest={isBestHome}
-                openingValue={match.odds?.homeWin}
+                openingValue={openHome}
               />
               
               {hasDrawMarket && (
                 <OddsCell 
                   value={odd.draw} 
                   isBest={isBestDraw}
-                  openingValue={match.odds?.draw}
                 />
               )}
               
               <OddsCell 
                 value={odd.awayWin} 
                 isBest={isBestAway}
-                openingValue={match.odds?.awayWin}
+                openingValue={openAway}
               />
               
               <td className="px-3 py-2 text-right text-xs text-muted-foreground hidden sm:table-cell">

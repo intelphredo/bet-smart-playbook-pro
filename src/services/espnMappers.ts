@@ -1,3 +1,4 @@
+import { espnOpeningOdds } from "@/utils/betting/openingOdds";
 import { Match, Team, League } from "@/types/sports";
 import { SPORTSBOOK_LOGOS, getTeamLogoUrl, getTeamInitials } from "@/utils/teamLogos";
 import { logger } from "@/utils/logger";
@@ -269,7 +270,8 @@ export const mapESPNEventToMatch = (event: ESPNEvent, league: League): Match | n
       },
       status,
       score,
-      liveOdds: []
+      liveOdds: [],
+      openingOdds: espnOpeningOdds(competition.odds?.[0], league),
     };
   } catch (error) {
     logger.error("Error mapping ESPN event: " + String(error));

@@ -11,7 +11,7 @@ import {
   ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip,
   BarChart, Bar, CartesianGrid
 } from 'recharts';
-import { format, parseISO } from 'date-fns';
+import { format, parseISO } from '@/lib/appTime';
 import { cn } from '@/lib/utils';
 
 interface PortfolioDashboardProps {

@@ -1,3 +1,4 @@
+import { APP_TIME_ZONE } from "@/lib/appTime";
 import { useMemo } from 'react';
 import { SportradarInjury, InjuryStatus } from '@/types/sportradar';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -103,7 +104,7 @@ function formatExpectedReturn(dateStr?: string): string | null {
   if (diffDays === 1) return 'Tomorrow';
   if (diffDays <= 7) return `${diffDays} days`;
   if (diffDays <= 30) return `${Math.ceil(diffDays / 7)} weeks`;
-  return returnDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  return returnDate.toLocaleDateString('en-US', { timeZone: APP_TIME_ZONE, month: 'short', day: 'numeric' });
 }
 
 function InjuryRow({ injury, compact }: { injury: SportradarInjury; compact?: boolean }) {
@@ -162,7 +163,7 @@ function InjuryRow({ injury, compact }: { injury: SportradarInjury; compact?: bo
             {injury.startDate && (
               <span className="flex items-center gap-1">
                 <Clock className="h-3 w-3" />
-                Since {new Date(injury.startDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+                Since {new Date(injury.startDate).toLocaleDateString('en-US', { timeZone: APP_TIME_ZONE, month: 'short', day: 'numeric' })}
               </span>
             )}
           </div>

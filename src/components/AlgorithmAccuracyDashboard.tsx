@@ -38,7 +38,7 @@ import {
 import { useAlgorithmAccuracy, useRecentPredictions, AlgorithmAccuracyStats, AlgorithmPrediction } from '@/hooks/useAlgorithmAccuracy';
 import { usePredictionSync } from '@/hooks/usePredictionSync';
 import { ALGORITHM_IDS } from '@/utils/predictions/algorithms';
-import { format, formatDistanceToNow } from 'date-fns';
+import { format, formatDistanceToNow } from '@/lib/appTime';
 import { PredictionCorrectionModal } from './PredictionCorrectionModal';
 import { BulkCorrectionModal } from './BulkCorrectionModal';
 

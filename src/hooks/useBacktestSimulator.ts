@@ -2,7 +2,7 @@ import { kellyFractionAt, toDecimalOdds } from "@/utils/betting/realOdds";
 import { createKnownWinRates } from "@/utils/betting/knownWinRates";
 import { useQuery } from '@tanstack/react-query';
 import { getAlgorithmNameFromId } from '@/utils/predictions/algorithms';
-import { subDays, startOfDay, format, parseISO } from 'date-fns';
+import { subDays, startOfDay, format, parseISO } from '@/lib/appTime';
 import { fetchAllPredictions } from '@/utils/fetchAllPredictions';
 import { SituationalFiltersState } from '@/components/Backtest/SituationalFilters';
 

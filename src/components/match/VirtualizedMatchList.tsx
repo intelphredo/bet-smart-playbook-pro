@@ -3,6 +3,7 @@
 import React from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import MatchCard from "./MatchCard";
+import { useNavigate } from "react-router-dom";
 import { UnifiedGame } from "@/hooks/useGames";
 
 interface Props {
@@ -10,12 +11,13 @@ interface Props {
 }
 
 export const VirtualizedMatchList: React.FC<Props> = ({ games }) => {
+  const navigate = useNavigate();
   const parentRef = React.useRef<HTMLDivElement>(null);
 
   const rowVirtualizer = useVirtualizer({
     count: games.length,
     getScrollElement: () => parentRef.current,
-    estimateSize: () => 140,
+    estimateSize: () => 280,
     overscan: 5,
   });
 
@@ -36,7 +38,10 @@ export const VirtualizedMatchList: React.FC<Props> = ({ games }) => {
           return (
             <div
               key={virtualRow.key}
-              className="absolute top-0 left-0 w-full"
+              ref={rowVirtualizer.measureElement}
+              data-index={virtualRow.index}
+              className="absolute left-0 top-0 w-full cursor-pointer p-2"
+              onClick={() => navigate(`/game/${game.id}`)}
               style={{
                 transform: `translateY(${virtualRow.start}px)`,
               }}

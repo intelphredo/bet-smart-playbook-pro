@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { ALGORITHM_IDS, getAlgorithmNameFromId } from '@/utils/predictions/algorithms';
-import { subDays, startOfDay, format } from 'date-fns';
+import { parseISO, subDays, startOfDay, format } from '@/lib/appTime';
 import { fetchAllPredictions } from '@/utils/fetchAllPredictions';
 
 export interface RecentResult {
@@ -459,7 +459,7 @@ export function useAlgorithmComparison(options: UseAlgorithmComparisonOptions = 
         if (algorithms.some(a => a.total > 0)) {
           dailyTrends.push({
             date,
-            displayDate: format(new Date(date), 'MMM d'),
+            displayDate: format(parseISO(date), 'MMM d'),
             algorithms,
           });
         }

@@ -1,3 +1,4 @@
+import { APP_TIME_ZONE } from "@/lib/appTime";
 import { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -161,7 +162,7 @@ const PerformanceMetrics = () => {
                   </defs>
                   <XAxis
                     dataKey="timestamp"
-                    tickFormatter={(ts) => new Date(ts).toLocaleTimeString().slice(0, 5)}
+                    tickFormatter={(ts) => new Date(ts).toLocaleTimeString([], { timeZone: APP_TIME_ZONE }).slice(0, 5)}
                     fontSize={10}
                     stroke="hsl(var(--muted-foreground))"
                   />

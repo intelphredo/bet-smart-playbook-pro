@@ -9,6 +9,8 @@ export const ODDS_FEED_TTL_MS = 5 * 60 * 1000;
 /** The app shows soccer scores but no soccer odds. */
 const SOCCER = new Set<string>(["SOCCER", "EPL", "LA_LIGA", "SERIE_A", "BUNDESLIGA", "LIGUE_1", "MLS", "CHAMPIONS_LEAGUE"]);
 
+export const isSoccerLeague = (league?: string) => SOCCER.has(league ?? "");
+
 const cache = new Map<string, { at: number; events: any[] }>();
 const inFlight = new Map<string, Promise<any[]>>();
 

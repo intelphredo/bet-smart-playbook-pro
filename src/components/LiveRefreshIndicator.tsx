@@ -1,3 +1,4 @@
+import { formatTimeWithZone } from "@/lib/appTime";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { RefreshCw, Radio } from "lucide-react";
@@ -25,7 +26,7 @@ export function LiveRefreshIndicator({
   if (!hasLiveGames) {
     return (
       <div className={cn("flex items-center gap-2 text-xs text-muted-foreground", className)}>
-        <span>Updated {lastRefresh.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</span>
+        <span>Updated {formatTimeWithZone(lastRefresh)}</span>
       </div>
     );
   }

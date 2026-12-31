@@ -21,7 +21,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { SavingsGoalSection } from '@/components/Savings/SavingsGoalSection';
 import { BetSlipScanner } from '@/components/Savings/BetSlipScanner';
 import { cn } from '@/lib/utils';
-import { format, parseISO, subDays, startOfDay } from 'date-fns';
+import { format, parseISO, subDays, startOfDay } from '@/lib/appTime';
 
 // ─── helpers ────────────────────────────────────────────────────────────────
 function fmt(v: number) {

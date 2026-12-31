@@ -30,7 +30,7 @@ import {
   FileSpreadsheet,
   Calendar
 } from "lucide-react";
-import { format, parseISO, startOfDay, addDays, isSameDay } from "date-fns";
+import { getHours, format, parseISO, startOfDay, addDays, isSameDay } from "@/lib/appTime";
 import { cn } from "@/lib/utils";
 import { 
   exportMatchesToCSV, 
@@ -148,7 +148,7 @@ export const WeeklyCalendarGrid: React.FC<WeeklyCalendarGridProps> = ({
     
     dayColumns.forEach((col, dayIndex) => {
       col.matches.forEach((match) => {
-        const hour = parseISO(match.startTime).getHours();
+        const hour = getHours(parseISO(match.startTime));
         if (hour >= 10 && hour <= 23) {
           hourTotals[hour] = (hourTotals[hour] || 0) + 1;
           const cellKey = `${hour}-${dayIndex}`;
@@ -189,7 +189,7 @@ export const WeeklyCalendarGrid: React.FC<WeeklyCalendarGridProps> = ({
   const getMatchesForTimeSlot = (dayColumn: DayColumn, hour: number) => {
     return dayColumn.matches.filter((match) => {
       const matchDate = parseISO(match.startTime);
-      return matchDate.getHours() === hour;
+      return getHours(matchDate) === hour;
     });
   };
 

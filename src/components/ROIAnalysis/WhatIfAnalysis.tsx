@@ -18,7 +18,7 @@ import {
   ResponsiveContainer,
   Legend,
 } from 'recharts';
-import { format } from 'date-fns';
+import { format } from '@/lib/appTime';
 
 interface WhatIfAnalysisProps {
   bets: UserBet[];

@@ -45,7 +45,7 @@ import {
   WeeklyStats,
   Insight,
 } from '@/utils/betting/performanceAnalyzer';
-import { format, startOfWeek, endOfWeek, subWeeks } from 'date-fns';
+import { format, startOfWeek, endOfWeek, subWeeks } from '@/lib/appTime';
 import { ChartContainer, ChartTooltipContent } from '@/components/ui/chart';
 
 const chartConfig = {

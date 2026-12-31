@@ -4,6 +4,7 @@ import { MatchCard } from '../MatchCard';
 import { UnifiedGame } from '@/hooks/useGames';
 
 // Mock the sportsbook utils
+vi.mock('@/components/OpeningOddsLine', () => ({ OpeningOddsLine: () => null }));
 vi.mock('@/utils/sportsbook', () => ({
   getPrimaryOdds: vi.fn().mockReturnValue(null),
   formatMoneylineOdds: vi.fn((odds) => odds > 0 ? `+${odds}` : `${odds}`),

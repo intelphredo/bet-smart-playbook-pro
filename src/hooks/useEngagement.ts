@@ -1,3 +1,4 @@
+import { format, subDays } from '@/lib/appTime';
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
@@ -110,7 +111,7 @@ function generateDailyChallenges(): DailyChallenge[] {
   return shuffled.slice(0, 3).map(c => ({ ...c, current: 0, completed: false }));
 }
 
-const today = () => new Date().toISOString().split('T')[0];
+const today = () => format(Date.now(), 'yyyy-MM-dd');
 
 export function useEngagement() {
   const { user, isDevMode } = useAuth();
@@ -223,9 +224,7 @@ export function useEngagement() {
     const todayStr = today();
     if (current.lastActiveDate === todayStr) return current;
 
-    const yesterday = new Date();
-    yesterday.setDate(yesterday.getDate() - 1);
-    const yesterdayStr = yesterday.toISOString().split('T')[0];
+    const yesterdayStr = format(subDays(Date.now(), 1), 'yyyy-MM-dd');
 
     let newStreak = current.currentStreak;
     if (current.lastActiveDate === yesterdayStr) {

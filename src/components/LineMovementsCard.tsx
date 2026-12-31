@@ -7,7 +7,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useLineMovements, LineMovement } from '@/hooks/useLineMovements';
 import VirtualizedList from '@/components/VirtualizedList';
 import { cn } from '@/lib/utils';
-import { formatDistanceToNow, format } from 'date-fns';
+import { formatDistanceToNow, format } from '@/lib/appTime';
 
 const MovementRow = memo(function MovementRow({ movement }: { movement: LineMovement }) {
   const isSteam = movement.movement_direction === 'steam';

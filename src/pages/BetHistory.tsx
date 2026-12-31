@@ -17,7 +17,7 @@ import {
 import { useBetSlip } from '@/components/BetSlip/BetSlipContext';
 import { useAuth } from '@/hooks/useAuth';
 import { UserBet, BetStatus } from '@/types/betting';
-import { format } from 'date-fns';
+import { format } from '@/lib/appTime';
 import { isDevMode } from '@/utils/devMode';
 import WeeklyPerformanceSummary from '@/components/WeeklyPerformanceSummary';
 import HistoricalPredictionsSection from '@/components/HistoricalPredictionsSection';

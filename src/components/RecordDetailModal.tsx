@@ -3,7 +3,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { CheckCircle2, XCircle } from "lucide-react";
-import { format } from "date-fns";
+import { format } from "@/lib/appTime";
 import { cn } from "@/lib/utils";
 import { getLeagueDisplayName } from "@/utils/teamLogos";
 

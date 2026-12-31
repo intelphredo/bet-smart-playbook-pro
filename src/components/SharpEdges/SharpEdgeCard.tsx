@@ -1,19 +1,48 @@
+import { APP_TIME_ZONE, formatTimeWithZone } from "@/lib/appTime";
+import { fromSaved, SavedOpening } from "@/utils/betting/openingOdds";
+import { toDecimalOdds } from "@/utils/betting/realOdds";
 import { AlertTriangle } from "lucide-react";
 import AddToBetSlipButton from "@/components/BetSlip/AddToBetSlipButton";
 import { Badge } from "@/components/ui/badge";
 import { useOddsFormat } from "@/contexts/OddsFormatContext";
-import { SharpEdge } from "@/utils/betting/sharpLine";
+import { SHARP_BOOK_ID, SharpEdge } from "@/utils/betting/sharpLine";
 
 const MARKET_LABEL = { moneyline: "Moneyline", spread: "Spread", total: "Total" } as const;
 
-export function SharpEdgeCard({ edge, compact = false }: { edge: SharpEdge; compact?: boolean }) {
+/** The first price saved for this side at one book, such as "-3 at -110". */
+function firstPrice(edge: SharpEdge, bookId: string, openings: SavedOpening[], formatOdds: (d: number) => string) {
+  const row = openings.find(o => o.event_id === edge.matchId && o.book_id === bookId);
+  if (!row) return null;
+  const { moneyline, spread, total } = fromSaved(row);
+  const show = (price?: number, line?: number) =>
+    price === undefined ? null : `${line === undefined ? "" : `${line} at `}${formatOdds(toDecimalOdds(price))}`;
+  if (edge.side === "over" || edge.side === "under") return show(total?.[edge.side], total?.line);
+  if (edge.side !== "home" && edge.side !== "away") return null;
+  if (edge.market === "moneyline") return show(moneyline?.[edge.side]);
+  if (!spread) return null;
+  return show(spread[edge.side], edge.side === "home" ? spread.line : 0 - spread.line);
+}
+
+interface Props {
+  edge: SharpEdge;
+  openings?: SavedOpening[];
+  compact?: boolean;
+}
+
+export function SharpEdgeCard({ edge, openings = [], compact = false }: Props) {
   const { formatOdds } = useOddsFormat();
-  const start = new Date(edge.startTime).toLocaleString([], {
+  const start = new Date(edge.startTime).toLocaleString("en-US", {
+    timeZone: APP_TIME_ZONE,
     weekday: "short",
     hour: "numeric",
     minute: "2-digit",
+    timeZoneName: "short",
   });
-  const quoted = new Date(edge.quotedAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  const first = [[edge.book, edge.bookId], ["Pinnacle", SHARP_BOOK_ID]].flatMap(([name, id]) => {
+    const price = firstPrice(edge, id, openings, formatOdds);
+    return price ? [`${name} ${price}`] : [];
+  });
+  const quoted = formatTimeWithZone(edge.quotedAt);
 
   return (
     <div className="rounded-lg border border-border/60 bg-card p-3" data-testid="sharp-edge">
@@ -46,6 +75,12 @@ export function SharpEdgeCard({ edge, compact = false }: { edge: SharpEdge; comp
           <dd className="font-mono text-sm">{formatOdds(edge.sharpPrice)}</dd>
         </div>
       </dl>
+
+      {first.length > 0 && (
+        <p className="mt-2 text-[11px] text-muted-foreground tabular-nums" data-testid="first-prices">
+          <span className="font-medium">First saved:</span> {first.join(" · ")}
+        </p>
+      )}
 
       {!compact && (
         <p className="mt-3 text-xs text-muted-foreground">

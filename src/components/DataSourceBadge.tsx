@@ -2,7 +2,7 @@ import { Badge } from "@/components/ui/badge";
 import { Wifi, WifiOff, Clock, RefreshCw, DollarSign } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { formatDistanceToNow } from "date-fns";
+import { formatDistanceToNow } from "@/lib/appTime";
 
 export interface DataSourceInfo {
   source: "live" | "mock";

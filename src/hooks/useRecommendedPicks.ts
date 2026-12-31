@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { useSportsData } from './useSportsData';
 import { applyAlgorithmPredictions, AlgorithmType, ALGORITHM_IDS } from '@/utils/predictions/algorithms';
 import { Match } from '@/types/sports';
-import { parseISO, isToday, addDays, isBefore } from 'date-fns';
+import { parseISO, isToday, addDays, isBefore } from '@/lib/appTime';
 
 export interface RecommendedPick {
   match: Match;

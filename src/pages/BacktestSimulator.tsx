@@ -59,7 +59,7 @@ import {
   type SituationalFiltersState,
 } from "@/components/Backtest";
 import { PredictionDisclaimer } from "@/components/legal";
-import { subDays, differenceInDays } from "date-fns";
+import { subDays, differenceInDays } from "@/lib/appTime";
 
 const STRATEGIES: { value: BacktestStrategy; label: string; icon: string }[] = [
   { value: 'all_agree', label: 'All 3 Agree', icon: '🤝' },

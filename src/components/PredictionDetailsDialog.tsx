@@ -24,7 +24,7 @@ import {
   Gem,
   ChartBar
 } from "lucide-react";
-import { format } from "date-fns";
+import { format } from "@/lib/appTime";
 import { cn } from "@/lib/utils";
 import { HistoricalPrediction } from "@/hooks/useHistoricalPredictions";
 import { getTeamLogoUrl, getTeamInitials } from "@/utils/teamLogos";
