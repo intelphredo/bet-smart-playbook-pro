@@ -149,7 +149,7 @@ describe('BetSlipItem Input Tests', () => {
 
       await user.type(getByPlaceholderText('0.00'), '25');
 
-      const button = getByRole('button', { name: /place bet.*\$25/i });
+      const button = getByRole('button', { name: /track bet.*\$25/i });
       expect(button).not.toBeDisabled();
     });
 
