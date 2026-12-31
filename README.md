@@ -84,7 +84,7 @@ VITE_SUPABASE_PUBLISHABLE_KEY=your_supabase_anon_key
 ### ⚖️ Sharp Edges
 - Compares each sportsbook's moneyline, spread and total with Pinnacle's price after its margin is removed
 - Flags a price only when it is good under two margin-removal methods and the lines match exactly
-- Pregame only; quotes older than 15 minutes are ignored
+- Pregame only; quotes older than 5 minutes are ignored
 - Setup: deploy `fetch-odds` and set the `ODDS_API_KEY` secret. Optional secrets: `ODDS_BOOKMAKERS`; `ODDS_LEAGUES` to change which leagues "ALL" fetches (default `NFL,NBA,NHL,NCAAF,NCAAB`; soccer odds are not supported); `ODDS_RECORD_INTERVAL_MINUTES` to turn on odds history recording, which is off by default because each run costs up to 3 credits per league
 
 ### 📈 Line Movement

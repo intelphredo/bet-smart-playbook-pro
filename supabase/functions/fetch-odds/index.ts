@@ -18,8 +18,8 @@ const ODDS_API_BASE_URL = "https://api.the-odds-api.com/v4";
 const DEFAULT_BOOKMAKERS = Deno.env.get("ODDS_BOOKMAKERS") ||
   "pinnacle,fanduel,draftkings,betmgm,betrivers,espnbet";
 
-// Visitors share one upstream call for a few minutes instead of each spending credits
-const CACHE_TTL_MS = 5 * 60 * 1000;
+// Visitors share one upstream call for two minutes instead of each spending credits
+const CACHE_TTL_MS = 2 * 60 * 1000;
 const cache = new Map<string, { at: number; body: string }>();
 
 /** Keeps the first price seen for each game. A failure here is logged and never breaks the odds. */

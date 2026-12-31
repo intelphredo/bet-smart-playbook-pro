@@ -13,6 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Skeleton } from "@/components/ui/skeleton";
 import { useSharpEdges } from "@/hooks/useSharpEdges";
 import { League } from "@/types/sports";
+import { MAX_QUOTE_AGE_MINUTES } from "@/utils/betting/sharpLine";
 
 const LEAGUES: League[] = ["NFL", "NBA", "NHL", "NCAAF", "NCAAB", "MLB"];
 const MIN_EDGES = [1, 2, 3, 5];
@@ -20,7 +21,7 @@ const MIN_EDGES = [1, 2, 3, 5];
 export default function SharpEdges() {
   const [league, setLeague] = useState<League>("NFL");
   const [minEv, setMinEv] = useState(2);
-  const { edges, gamesChecked, gamesWithSharpLine, isLoading, isError, isFetching, refetch } = useSharpEdges(league, minEv);
+  const { edges, gamesChecked, gamesWithSharpLine, isStale, isLoading, isError, isFetching, refetch } = useSharpEdges(league, minEv);
   const openings = useOpeningOddsByBook(edges.map(e => e.matchId));
 
   return (
@@ -31,7 +32,8 @@ export default function SharpEdges() {
         <h1 className="text-2xl font-bold">Sharp Edges</h1>
         <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
           Prices that beat Pinnacle's line after its margin is removed. An edge is an estimate, not a sure
-          win. Confirm the price in the sportsbook before betting.
+          win. Prices older than {MAX_QUOTE_AGE_MINUTES} minutes are left out. Confirm the price in the sportsbook
+          before betting.
         </p>
 
         <div className="my-5 flex flex-wrap items-center gap-3">
@@ -78,6 +80,8 @@ export default function SharpEdges() {
               ? `No upcoming ${league} games with odds.`
               : gamesWithSharpLine === 0
                 ? "Pinnacle has no lines on these games yet, so there is nothing to compare against."
+                : isStale
+                  ? `These prices are more than ${MAX_QUOTE_AGE_MINUTES} minutes old, so they aren't compared. New ones load every 2 minutes.`
                 : `No price beats Pinnacle by ${minEv}% right now. That is normal. Try again later.`}
           </p>
         )}

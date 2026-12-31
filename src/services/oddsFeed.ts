@@ -4,7 +4,10 @@ import { League } from "@/types/sports";
  * The one place the app calls the fetch-odds function. Each call spends Odds API
  * credits, so simultaneous callers share a request and results are reused briefly.
  */
-export const ODDS_FEED_TTL_MS = 5 * 60 * 1000;
+const MINUTE_MS = 60 * 1000;
+
+/** One league costs 3 credits, so it refreshes often enough for Sharp Edges. All five cost 15. */
+export const oddsFeedTtl = (league: string) => (league === "ALL" ? 5 : 2) * MINUTE_MS;
 
 /** The app shows soccer scores but no soccer odds. */
 const SOCCER = new Set<string>(["SOCCER", "EPL", "LA_LIGA", "SERIE_A", "BUNDESLIGA", "LIGUE_1", "MLS", "CHAMPIONS_LEAGUE"]);
@@ -34,7 +37,7 @@ export async function fetchOddsEvents(league: League | "ALL"): Promise<any[]> {
   if (SOCCER.has(league)) return [];
 
   const hit = cache.get(league);
-  if (hit && Date.now() - hit.at < ODDS_FEED_TTL_MS) return hit.events;
+  if (hit && Date.now() - hit.at < oddsFeedTtl(league)) return hit.events;
 
   const pending = inFlight.get(league);
   if (pending) return pending;

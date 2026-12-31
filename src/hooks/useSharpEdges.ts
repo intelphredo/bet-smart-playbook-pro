@@ -1,18 +1,30 @@
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { League } from "@/types/sports";
 import { useOddsApi } from "@/hooks/useOddsApi";
-import { countSharpGames, findSharpEdges } from "@/utils/betting/sharpLine";
+import { countSharpGames, findSharpEdges, hasFreshSharpPrice } from "@/utils/betting/sharpLine";
+
+const RECHECK_MS = 30_000;
 
 export function useSharpEdges(league: League | "ALL", minEvPercent = 2) {
   const { matches, isLoading, isError, isFetching, refetch } = useOddsApi(league);
-  const edges = useMemo(() => findSharpEdges(matches, { minEvPercent }), [matches, minEvPercent]);
-  return {
-    edges,
-    gamesChecked: matches.length,
-    gamesWithSharpLine: useMemo(() => countSharpGames(matches), [matches]),
-    isLoading,
-    isError,
-    isFetching,
-    refetch,
-  };
+
+  // Prices age while the page is open, so check again even when no new ones arrive
+  const [tick, setTick] = useState(0);
+  useEffect(() => {
+    const timer = setInterval(() => setTick(t => t + 1), RECHECK_MS);
+    return () => clearInterval(timer);
+  }, []);
+
+  const { edges, gamesWithSharpLine, isStale } = useMemo(() => {
+    const now = Date.now();
+    const gamesWithSharpLine = countSharpGames(matches);
+    return {
+      edges: findSharpEdges(matches, { minEvPercent, now }),
+      gamesWithSharpLine,
+      isStale: gamesWithSharpLine > 0 && !hasFreshSharpPrice(matches, now),
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [matches, minEvPercent, tick]);
+
+  return { edges, gamesChecked: matches.length, gamesWithSharpLine, isStale, isLoading, isError, isFetching, refetch };
 }
