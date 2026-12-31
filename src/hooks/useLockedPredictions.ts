@@ -6,6 +6,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { Match } from '@/types/sports';
+import { isSameTeam } from '@/utils/teamMatching';
 
 export interface LockedPrediction {
   id: string;
@@ -22,29 +23,52 @@ export interface LockedPrediction {
   away_team: string | null;
   match_title: string | null;
   league: string | null;
+  game_start_time: string | null;
 }
+
+const STATISTICAL_EDGE_ID = '85c48bbe-5b1a-4c1e-a0d5-e284e9e952f1';
 
 // In-memory cache of locked predictions for quick lookup
 const lockedPredictionsCache = new Map<string, LockedPrediction>();
 
+/** Which side a saved pick is on. The server saves "Utah Mammoth Win"; older rows hold "home". */
+export function lockedPickSide(
+  pick: Pick<LockedPrediction, 'prediction' | 'home_team' | 'away_team'>
+): 'home' | 'away' | 'draw' | null {
+  const text = pick.prediction?.trim() ?? '';
+  if (/^(home|away|draw)$/i.test(text)) return text.toLowerCase() as 'home' | 'away' | 'draw';
+  const team = text.replace(/\s+win$/i, '').toLowerCase();
+  if (team && team === pick.home_team?.toLowerCase()) return 'home';
+  if (team && team === pick.away_team?.toLowerCase()) return 'away';
+  return null;
+}
+
+const SAME_START_MS = 3 * 60 * 60 * 1000;
+
+/** Saved picks carry the odds feed's game id, so schedule games are matched by teams and start time. */
+function isForMatch(pick: LockedPrediction, match: Match): boolean {
+  if (pick.match_id === match.id || pick.match_id === match.oddsEventId) return true;
+  if (!pick.game_start_time || !pick.home_team || !pick.away_team || pick.league !== match.league) return false;
+  return (
+    Math.abs(Date.parse(pick.game_start_time) - Date.parse(match.startTime)) < SAME_START_MS &&
+    isSameTeam(pick.home_team, match.homeTeam?.name) &&
+    isSameTeam(pick.away_team, match.awayTeam?.name)
+  );
+}
+
 /**
- * Fetch all pending predictions for upcoming matches
+ * Fetch pending picks for games that are coming up or in progress
  */
-export function useLockedPredictions(matchIds?: string[]) {
+export function useLockedPredictions() {
   return useQuery({
-    queryKey: ['lockedPredictions', matchIds?.join(',')],
+    queryKey: ['lockedPredictions'],
     queryFn: async () => {
-      let query = supabase
+      const { data, error } = await supabase
         .from('algorithm_predictions')
         .select('*')
         .eq('status', 'pending')
-        .order('predicted_at', { ascending: false });
-      
-      if (matchIds && matchIds.length > 0) {
-        query = query.in('match_id', matchIds);
-      }
-      
-      const { data, error } = await query;
+        .gt('game_start_time', new Date(Date.now() - 12 * 60 * 60 * 1000).toISOString())
+        .order('game_start_time', { ascending: true });
       
       if (error) {
         console.error('Error fetching locked predictions:', error);
@@ -68,62 +92,19 @@ export function useLockedPredictions(matchIds?: string[]) {
 }
 
 /**
- * Check if a prediction is locked (exists in database)
- */
-export function isPredicitionLocked(matchId: string, algorithmId?: string): boolean {
-  if (algorithmId) {
-    return lockedPredictionsCache.has(`${matchId}-${algorithmId}`);
-  }
-  
-  // Check if any algorithm has a locked prediction for this match
-  for (const key of lockedPredictionsCache.keys()) {
-    if (key.startsWith(`${matchId}-`)) {
-      return true;
-    }
-  }
-  
-  return false;
-}
-
-/**
- * Get a locked prediction from cache
- */
-export function getLockedPrediction(matchId: string, algorithmId: string): LockedPrediction | undefined {
-  return lockedPredictionsCache.get(`${matchId}-${algorithmId}`);
-}
-
-/**
- * Get all locked predictions for a match (all algorithms)
- */
-export function getLockedPredictionsForMatch(matchId: string): LockedPrediction[] {
-  const predictions: LockedPrediction[] = [];
-  
-  for (const [key, prediction] of lockedPredictionsCache.entries()) {
-    if (key.startsWith(`${matchId}-`)) {
-      predictions.push(prediction);
-    }
-  }
-  
-  return predictions;
-}
-
-/**
  * Apply locked prediction to a match object
  * Returns the match with the locked prediction data if available
  */
 export function applyLockedPredictionToMatch(match: Match, algorithmId?: string): Match {
-  const predictions = getLockedPredictionsForMatch(match.id);
+  const predictions = [...lockedPredictionsCache.values()].filter(p => isForMatch(p, match));
   
-  if (predictions.length === 0) {
-    return match;
-  }
-  
-  // Use specific algorithm if provided, otherwise use the first one (usually Statistical Edge)
+  // Use the asked-for algorithm, otherwise Statistical Edge, the app's default
   const lockedPrediction = algorithmId 
     ? predictions.find(p => p.algorithm_id === algorithmId)
-    : predictions[0];
+    : predictions.find(p => p.algorithm_id === STATISTICAL_EDGE_ID) ?? predictions[0];
+  const side = lockedPrediction && lockedPickSide(lockedPrediction);
   
-  if (!lockedPrediction) {
+  if (!lockedPrediction || !side) {
     return match;
   }
   
@@ -132,7 +113,7 @@ export function applyLockedPredictionToMatch(match: Match, algorithmId?: string)
     ...match,
     prediction: {
       ...match.prediction,
-      recommended: lockedPrediction.prediction as 'home' | 'away',
+      recommended: side,
       confidence: lockedPrediction.confidence,
       projectedScore: {
         home: lockedPrediction.projected_score_home ?? match.prediction?.projectedScore?.home ?? 0,
@@ -143,42 +124,6 @@ export function applyLockedPredictionToMatch(match: Match, algorithmId?: string)
       lockedAt: lockedPrediction.predicted_at,
     },
   };
-}
-
-/**
- * Check database for locked prediction (async version for use in prediction engine)
- */
-export async function checkLockedPredictionAsync(
-  matchId: string, 
-  algorithmId: string
-): Promise<LockedPrediction | null> {
-  // First check cache
-  const cached = getLockedPrediction(matchId, algorithmId);
-  if (cached) {
-    return cached;
-  }
-  
-  // Query database
-  const { data, error } = await supabase
-    .from('algorithm_predictions')
-    .select('*')
-    .eq('match_id', matchId)
-    .eq('algorithm_id', algorithmId)
-    .maybeSingle();
-  
-  if (error) {
-    console.error('Error checking locked prediction:', error);
-    return null;
-  }
-  
-  if (data) {
-    // Update cache
-    const prediction = data as LockedPrediction;
-    lockedPredictionsCache.set(`${matchId}-${algorithmId}`, prediction);
-    return prediction;
-  }
-  
-  return null;
 }
 
 /**

@@ -78,7 +78,7 @@ const GameDetailPage: React.FC = () => {
     useExternalApis: true,
   });
 
-  useLockedPredictions(id ? [id] : undefined);
+  useLockedPredictions();
 
   const allMatches = useMemo(() => {
     const combined = [...upcomingMatches, ...liveMatches, ...finishedMatches];

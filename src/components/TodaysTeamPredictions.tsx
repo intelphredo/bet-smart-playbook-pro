@@ -12,6 +12,7 @@ import { Badge } from "@/components/ui/badge";
 import { formatDistanceToNow } from "date-fns";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import { lockedPickSide } from "@/hooks/useLockedPredictions";
 
 /**
  * TodaysTeamPredictions - Displays a table of all matches happening today and upcoming week with their predictions.
@@ -111,7 +112,7 @@ const TodaysTeamPredictions = () => {
         const predictionMap: Record<string, any> = {};
         data?.forEach(pred => {
           predictionMap[pred.match_id] = {
-            recommended: pred.prediction,
+            recommended: lockedPickSide(pred) ?? undefined,
             confidence: pred.confidence,
             algorithmId: pred.algorithm_id,
             projectedScore: {

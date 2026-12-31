@@ -6,7 +6,7 @@
  */
 
 import { Match, League } from "@/types/sports";
-import { getLockedPredictionsBulk } from "@/hooks/useLockedPredictions";
+import { getLockedPredictionsBulk, lockedPickSide } from "@/hooks/useLockedPredictions";
 import { 
   PredictionResult, 
   EnhancedMatch,
@@ -126,10 +126,11 @@ export class PredictionService {
       const lockedMap = await getLockedPredictionsBulk(matchIds);
       lockedMap.forEach((predictions, matchId) => {
         const locked = predictions.find(p => p.algorithm_id === engine.algorithmId) ?? predictions[0];
-        if (locked) {
+        const side = locked && lockedPickSide(locked);
+        if (locked && side) {
           results.set(matchId, {
             matchId,
-            recommended: locked.prediction as 'home' | 'away' | 'draw' | 'skip',
+            recommended: side,
             confidence: locked.confidence ?? 50,
             trueProbability: (locked.confidence ?? 50) / 100,
             projectedScore: {

@@ -1,473 +1,143 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { checkRateLimit, rateLimitResponse, RATE_LIMITS } from "../_shared/rate-limiter.ts";
-import { espnMoneyline } from "../_shared/bet-math.ts";
+import { bookMoneyline, toDecimal } from "../_shared/bet-math.ts";
+import { fetchMoneylines, fetchUpcomingEvents } from "../_shared/odds-api.ts";
+import { ACTIVE_LEAGUES } from "../_shared/sport-keys.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
-// Algorithm IDs - must match frontend
-const ALGORITHM_IDS = {
-  ML_POWER_INDEX: "f4ce9fdc-c41a-4a5c-9f18-5d732674c5b8",
-  VALUE_PICK_FINDER: "3a7e2d9b-8c5f-4b1f-9e17-7b31a4dce6c2",
-  STATISTICAL_EDGE: "85c48bbe-5b1a-4c1e-a0d5-e284e9e952f1",
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+
+// Picks are saved up to this long before the start, then never changed
+const WINDOW_MS = 36 * 3600_000;
+
+const TYPICAL_SCORE: Record<string, { avg: number; variance: number }> = {
+  NBA: { avg: 112, variance: 8 },
+  NFL: { avg: 23, variance: 7 },
+  MLB: { avg: 4.5, variance: 2 },
+  NHL: { avg: 3, variance: 1.5 },
+  NCAAF: { avg: 28, variance: 10 },
+  NCAAB: { avg: 72, variance: 8 },
+};
+const HOME_ADVANTAGE: Record<string, number> = { NBA: 0.035, NFL: 0.025, MLB: 0.02, NHL: 0.03, NCAAF: 0.04, NCAAB: 0.045 };
+const ML_HOME_ADVANTAGE: Record<string, number> = { NBA: 0.05, NFL: 0.045, MLB: 0.02 };
+
+/** Turns a home win probability into a pick, its confidence and a typical score. */
+function toPick(homeProb: number, league: string, minConfidence: number, maxConfidence: number) {
+  const recommended: "home" | "away" = homeProb >= 0.5 ? "home" : "away";
+  const confidence = Math.round(Math.max(homeProb, 1 - homeProb) * 100);
+  const { avg, variance } = TYPICAL_SCORE[league] ?? { avg: 100, variance: 10 };
+  const score = (side: string) => Math.round(avg + (recommended === side ? variance * 0.35 : -variance * 0.25));
+  return {
+    recommended,
+    confidence: Math.min(maxConfidence, Math.max(minConfidence, confidence)),
+    projectedHome: score("home"),
+    projectedAway: score("away"),
+  };
+}
+
+/** Home win probability in the price, with the book's margin taken out. */
+function marketHomeProbability(homeOdds: number, awayOdds: number): number {
+  const home = 1 / toDecimal(homeOdds);
+  return home / (home + 1 / toDecimal(awayOdds));
+}
+
+/**
+ * All three start from the market price and add a home-side adjustment. There are no team
+ * records here: the server has no source for them. IDs must match the app's.
+ */
+const ALGORITHMS: Record<string, (homeOdds: number, awayOdds: number, league: string) => ReturnType<typeof toPick>> = {
+  // Statistical Edge
+  "85c48bbe-5b1a-4c1e-a0d5-e284e9e952f1": (home, away, league) =>
+    toPick(marketHomeProbability(home, away) + (HOME_ADVANTAGE[league] ?? 0.03), league, 50, 85),
+  // ML Power Index
+  "f4ce9fdc-c41a-4a5c-9f18-5d732674c5b8": (home, away, league) =>
+    toPick(marketHomeProbability(home, away) + (ML_HOME_ADVANTAGE[league] ?? 0.03), league, 50, 82),
+  // Value Pick Finder: leans to the underdog when the prices are close
+  "3a7e2d9b-8c5f-4b1f-9e17-7b31a4dce6c2": (home, away, league) => {
+    const close = Math.abs(toDecimal(home) - toDecimal(away)) < 0.5;
+    const lean = close ? (home > away ? 0.03 : -0.03) : 0;
+    return toPick(marketHomeProbability(home, away) + 0.02 + lean, league, 50, 78);
+  },
 };
 
-const ALGORITHM_NAMES = {
-  [ALGORITHM_IDS.ML_POWER_INDEX]: "ML Power Index",
-  [ALGORITHM_IDS.VALUE_PICK_FINDER]: "Value Pick Finder",
-  [ALGORITHM_IDS.STATISTICAL_EDGE]: "Statistical Edge",
-};
-
-const ESPN_SPORT_MAP: Record<string, { sport: string; league: string }> = {
-  NFL: { sport: "football", league: "nfl" },
-  NBA: { sport: "basketball", league: "nba" },
-  MLB: { sport: "baseball", league: "mlb" },
-  NHL: { sport: "hockey", league: "nhl" },
-  NCAAF: { sport: "football", league: "college-football" },
-  NCAAB: { sport: "basketball", league: "mens-college-basketball" },
-  SOCCER: { sport: "soccer", league: "eng.1" },
-};
-
-interface ESPNEvent {
-  id: string;
-  name: string;
-  date: string;
-  status: {
-    type: {
-      state: string;
-      completed: boolean;
-    };
-  };
-  competitions: Array<{
-    id: string;
-    competitors: Array<{
-      homeAway: string;
-      score: string;
-      team: {
-        id: string;
-        displayName: string;
-        abbreviation: string;
-        logo?: string;
-      };
-      records?: Array<{ summary: string }>;
-    }>;
-    odds?: unknown[];
-  }>;
-}
-
-interface AlgorithmPrediction {
-  recommended: "home" | "away";
-  confidence: number;
-  projectedHome: number;
-  projectedAway: number;
-}
-
-// ML Power Index - Emphasizes historical data and form
-function generateMLPowerIndexPrediction(
-  homeTeam: string,
-  awayTeam: string,
-  homeOdds: number,
-  awayOdds: number,
-  league: string,
-  homeRecord?: string,
-  awayRecord?: string
-): AlgorithmPrediction {
-  const homeProb = homeOdds > 0 
-    ? 100 / (homeOdds + 100) 
-    : Math.abs(homeOdds) / (Math.abs(homeOdds) + 100);
-  const awayProb = awayOdds > 0 
-    ? 100 / (awayOdds + 100) 
-    : Math.abs(awayOdds) / (Math.abs(awayOdds) + 100);
-
-  // ML Power Index puts more weight on records/form
-  let adjustedHomeProb = homeProb + 0.03; // Base home advantage
-  
-  // Parse records if available (e.g., "10-5")
-  if (homeRecord && awayRecord) {
-    const parseRecord = (r: string) => {
-      const parts = r.split("-").map(Number);
-      return parts.length >= 2 ? parts[0] / (parts[0] + parts[1]) : 0.5;
-    };
-    const homeWinPct = parseRecord(homeRecord);
-    const awayWinPct = parseRecord(awayRecord);
-    const recordDiff = homeWinPct - awayWinPct;
-    adjustedHomeProb += recordDiff * 0.15; // Higher weight on records
-  }
-
-  // League-specific adjustments for ML model
-  if (league === "NBA") adjustedHomeProb += 0.02;
-  else if (league === "NFL") adjustedHomeProb += 0.015;
-  else if (league === "MLB") adjustedHomeProb -= 0.01;
-
-  const recommended = adjustedHomeProb >= 0.5 ? "home" : "away";
-  const rawConfidence = recommended === "home" ? adjustedHomeProb : (1 - adjustedHomeProb);
-  const confidence = Math.min(82, Math.max(48, Math.round(rawConfidence * 100)));
-
-  const leagueScores: Record<string, { avg: number; variance: number }> = {
-    NBA: { avg: 112, variance: 8 },
-    NFL: { avg: 23, variance: 7 },
-    MLB: { avg: 4.5, variance: 2 },
-    NHL: { avg: 3, variance: 1.5 },
-    NCAAF: { avg: 28, variance: 10 },
-    NCAAB: { avg: 72, variance: 8 },
-    SOCCER: { avg: 1.3, variance: 0.8 },
-  };
-
-  const scores = leagueScores[league] || { avg: 100, variance: 10 };
-  const projectedHome = Math.round(scores.avg + (recommended === "home" ? scores.variance * 0.35 : -scores.variance * 0.25));
-  const projectedAway = Math.round(scores.avg + (recommended === "away" ? scores.variance * 0.35 : -scores.variance * 0.25));
-
-  return { recommended, confidence, projectedHome, projectedAway };
-}
-
-// Value Pick Finder - Focuses on finding betting value through odds analysis
-function generateValuePickPrediction(
-  homeTeam: string,
-  awayTeam: string,
-  homeOdds: number,
-  awayOdds: number,
-  league: string
-): AlgorithmPrediction {
-  const homeProb = homeOdds > 0 
-    ? 100 / (homeOdds + 100) 
-    : Math.abs(homeOdds) / (Math.abs(homeOdds) + 100);
-  const awayProb = awayOdds > 0 
-    ? 100 / (awayOdds + 100) 
-    : Math.abs(awayOdds) / (Math.abs(awayOdds) + 100);
-
-  // Value Pick Finder looks for market inefficiencies
-  // Higher confidence on underdogs when odds are close
-  const impliedTotal = homeProb + awayProb;
-  const vig = impliedTotal - 1;
-  
-  // Adjust for perceived value
-  const adjustedHomeProb = homeProb - (vig / 2);
-  const adjustedAwayProb = awayProb - (vig / 2);
-  
-  // Value algorithm slightly favors underdogs in close matchups
-  let valueAdjustment = 0;
-  if (Math.abs(homeOdds - awayOdds) < 50) {
-    // Close game - look for value on underdog
-    valueAdjustment = homeOdds > awayOdds ? 0.03 : -0.03;
-  }
-
-  const finalHomeProb = adjustedHomeProb + 0.02 + valueAdjustment; // Small home edge
-  
-  const recommended = finalHomeProb >= 0.5 ? "home" : "away";
-  const rawConfidence = recommended === "home" ? finalHomeProb : (1 - finalHomeProb);
-  const confidence = Math.min(78, Math.max(52, Math.round(rawConfidence * 100)));
-
-  const leagueScores: Record<string, { avg: number; variance: number }> = {
-    NBA: { avg: 112, variance: 9 },
-    NFL: { avg: 23, variance: 8 },
-    MLB: { avg: 4.5, variance: 2.5 },
-    NHL: { avg: 3, variance: 1.8 },
-    NCAAF: { avg: 28, variance: 11 },
-    NCAAB: { avg: 72, variance: 9 },
-    SOCCER: { avg: 1.3, variance: 1 },
-  };
-
-  const scores = leagueScores[league] || { avg: 100, variance: 10 };
-  const projectedHome = Math.round(scores.avg + (recommended === "home" ? scores.variance * 0.3 : -scores.variance * 0.2));
-  const projectedAway = Math.round(scores.avg + (recommended === "away" ? scores.variance * 0.3 : -scores.variance * 0.2));
-
-  return { recommended, confidence, projectedHome, projectedAway };
-}
-
-// Statistical Edge - Primary algorithm, considers situational factors
-function generateStatisticalEdgePrediction(
-  homeTeam: string,
-  awayTeam: string,
-  homeOdds: number,
-  awayOdds: number,
-  league: string,
-  homeRecord?: string,
-  awayRecord?: string
-): AlgorithmPrediction {
-  const homeProb = homeOdds > 0 
-    ? 100 / (homeOdds + 100) 
-    : Math.abs(homeOdds) / (Math.abs(homeOdds) + 100);
-  const awayProb = awayOdds > 0 
-    ? 100 / (awayOdds + 100) 
-    : Math.abs(awayOdds) / (Math.abs(awayOdds) + 100);
-
-  // Statistical Edge considers multiple factors
-  let adjustedHomeProb = homeProb;
-  
-  // 1. Home court/field advantage varies by sport
-  const homeAdvantages: Record<string, number> = {
-    NBA: 0.035,
-    NFL: 0.025,
-    MLB: 0.02,
-    NHL: 0.03,
-    NCAAF: 0.04,
-    NCAAB: 0.045,
-    SOCCER: 0.03,
-  };
-  adjustedHomeProb += homeAdvantages[league] || 0.03;
-  
-  // 2. Record analysis with moderate weight
-  if (homeRecord && awayRecord) {
-    const parseRecord = (r: string) => {
-      const parts = r.split("-").map(Number);
-      return parts.length >= 2 ? parts[0] / (parts[0] + parts[1]) : 0.5;
-    };
-    const homeWinPct = parseRecord(homeRecord);
-    const awayWinPct = parseRecord(awayRecord);
-    adjustedHomeProb += (homeWinPct - awayWinPct) * 0.1;
-  }
-  
-  const recommended = adjustedHomeProb >= 0.5 ? "home" : "away";
-  const rawConfidence = recommended === "home" ? adjustedHomeProb : (1 - adjustedHomeProb);
-  const confidence = Math.min(85, Math.max(50, Math.round(rawConfidence * 100)));
-
-  const leagueScores: Record<string, { avg: number; variance: number }> = {
-    NBA: { avg: 112, variance: 8 },
-    NFL: { avg: 23, variance: 7 },
-    MLB: { avg: 4.5, variance: 2 },
-    NHL: { avg: 3, variance: 1.5 },
-    NCAAF: { avg: 28, variance: 10 },
-    NCAAB: { avg: 72, variance: 8 },
-    SOCCER: { avg: 1.3, variance: 0.8 },
-  };
-
-  const scores = leagueScores[league] || { avg: 100, variance: 10 };
-  const projectedHome = Math.round(scores.avg + (recommended === "home" ? scores.variance * 0.3 : -scores.variance * 0.2));
-  const projectedAway = Math.round(scores.avg + (recommended === "away" ? scores.variance * 0.3 : -scores.variance * 0.2));
-
-  return { recommended, confidence, projectedHome, projectedAway };
-}
-
-async function fetchUpcomingGames(league: string): Promise<ESPNEvent[]> {
-  const config = ESPN_SPORT_MAP[league];
-  if (!config) return [];
-
-  try {
-    const url = `https://site.api.espn.com/apis/site/v2/sports/${config.sport}/${config.league}/scoreboard`;
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 10000);
-    const response = await fetch(url, { signal: controller.signal });
-    clearTimeout(timeoutId);
-    
-    if (!response.ok) {
-      console.error(`ESPN API error for ${league}: ${response.status}`);
-      return [];
-    }
-
-    const data = await response.json();
-    const events: ESPNEvent[] = data.events || [];
-
-    // Filter for upcoming games only (scheduled, not started)
-    return events.filter((ev) => {
-      const state = ev.status?.type?.state;
-      return state === "pre" || (!ev.status?.type?.completed && state !== "in");
-    });
-  } catch (error) {
-    console.error(`Error fetching ${league} games:`, error);
-    return [];
-  }
-}
-
+/**
+ * Saves one pick per algorithm for games in the next 36 hours. Listing games is free; prices
+ * cost 1 credit per league, and only when that league has a game without picks.
+ */
 Deno.serve(async (req) => {
-  if (req.method === "OPTIONS") {
-    return new Response(null, { headers: corsHeaders });
-  }
+  if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
-  // Apply rate limiting for save predictions
-  const rateLimitResult = await checkRateLimit(req, {
-    ...RATE_LIMITS.SCHEDULED,
-    endpoint: "save-predictions",
-  });
-  if (!rateLimitResult.allowed) {
-    return rateLimitResponse(rateLimitResult, corsHeaders);
-  }
-
-  const startTime = Date.now();
+  const rateLimitResult = await checkRateLimit(req, { ...RATE_LIMITS.SCHEDULED, endpoint: "save-predictions" });
+  if (!rateLimitResult.allowed) return rateLimitResponse(rateLimitResult, corsHeaders);
 
   try {
-    const supabaseUrl = Deno.env.get("SUPABASE_URL");
-    const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    const supabase = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+    const now = Date.now();
+    let games = 0;
+    let saved = 0;
+    const errors: string[] = [];
 
-    if (!supabaseUrl || !supabaseServiceKey) {
-      return new Response(
-        JSON.stringify({ success: false, error: "Missing configuration" }),
-        { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
-    }
-
-    const supabase = createClient(supabaseUrl, supabaseServiceKey);
-
-    console.log("Starting prediction save process for all 3 algorithms");
-
-    // Get request body for optional parameters
-    let targetLeagues = ["NBA", "NFL", "MLB", "NHL", "NCAAB", "NCAAF", "SOCCER"];
-    let generateAllAlgorithms = true;
-
-    if (req.method === "POST") {
+    for (const league of ACTIVE_LEAGUES) {
       try {
-        const body = await req.json();
-        if (body.leagues) targetLeagues = body.leagues;
-        if (body.generateAllAlgorithms !== undefined) generateAllAlgorithms = body.generateAllAlgorithms;
-      } catch {
-        // Use defaults
-      }
-    }
+        const upcoming = await fetchUpcomingEvents(league, now, now + WINDOW_MS);
+        games += upcoming.length;
+        if (upcoming.length === 0) continue;
 
-    // Determine which algorithms to generate
-    const algorithmsToGenerate = generateAllAlgorithms 
-      ? [ALGORITHM_IDS.STATISTICAL_EDGE, ALGORITHM_IDS.ML_POWER_INDEX, ALGORITHM_IDS.VALUE_PICK_FINDER]
-      : [ALGORITHM_IDS.STATISTICAL_EDGE]; // Default to primary only
+        const { data: existing, error } = await supabase
+          .from("algorithm_predictions")
+          .select("match_id")
+          .in("match_id", upcoming.map((e) => e.id));
+        if (error) throw error;
+        const done = new Set((existing ?? []).map((p) => p.match_id));
+        const fresh = upcoming.filter((e) => !done.has(e.id));
+        if (fresh.length === 0) continue;
 
-    // Fetch upcoming games from all leagues in parallel
-    const gamePromises = targetLeagues.map(async (league) => {
-      const games = await fetchUpcomingGames(league);
-      return games.map((game) => ({ game, league }));
-    });
-    
-    const gamesResults = await Promise.all(gamePromises);
-    const allGames = gamesResults.flat();
-
-    console.log(`Found ${allGames.length} upcoming games across ${targetLeagues.length} leagues`);
-
-    if (allGames.length === 0) {
-      return new Response(
-        JSON.stringify({ success: true, data: { saved: 0, message: "No upcoming games found" } }),
-        { headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
-    }
-
-    // Get existing predictions to avoid duplicates
-    const matchIds = allGames.map((g) => g.game.id);
-    const { data: existingPredictions } = await supabase
-      .from("algorithm_predictions")
-      .select("match_id, algorithm_id")
-      .in("match_id", matchIds)
-      .in("algorithm_id", algorithmsToGenerate);
-
-    const existingSet = new Set(
-      (existingPredictions || []).map((p) => `${p.match_id}-${p.algorithm_id}`)
-    );
-
-    // Generate and save predictions for new games - all 3 algorithms
-    const predictionsToInsert: any[] = [];
-
-    for (const { game, league } of allGames) {
-      const competition = game.competitions?.[0];
-      if (!competition?.competitors) continue;
-
-      const homeTeam = competition.competitors.find((c) => c.homeAway === "home");
-      const awayTeam = competition.competitors.find((c) => c.homeAway === "away");
-
-      if (!homeTeam || !awayTeam) continue;
-
-      // Get odds if available
-      const price = espnMoneyline(competition.odds?.[0]);
-      // Without a posted price, treat the market as even so only the records decide
-      const homeOdds = price?.home ?? -110;
-      const awayOdds = price?.away ?? -110;
-      
-      // Get records if available
-      const homeRecord = homeTeam.records?.[0]?.summary;
-      const awayRecord = awayTeam.records?.[0]?.summary;
-
-      const homeTeamName = homeTeam.team.displayName;
-      const awayTeamName = awayTeam.team.displayName;
-      const matchTitle = `${awayTeamName} @ ${homeTeamName}`;
-
-      // Generate predictions for each algorithm
-      for (const algorithmId of algorithmsToGenerate) {
-        const key = `${game.id}-${algorithmId}`;
-        if (existingSet.has(key)) {
-          continue; // Skip existing prediction
+        const rows = [];
+        for (const event of await fetchMoneylines(league, fresh.map((e) => e.id))) {
+          const price = bookMoneyline(event);
+          // Only priced games that haven't started and have no picks yet
+          if (!price || done.has(event.id) || Date.parse(event.commence_time) <= Date.now()) continue;
+          for (const [algorithmId, predict] of Object.entries(ALGORITHMS)) {
+            const pick = predict(price.home, price.away, league);
+            rows.push({
+              match_id: event.id,
+              league,
+              algorithm_id: algorithmId,
+              prediction: `${pick.recommended === "home" ? event.home_team : event.away_team} Win`,
+              confidence: pick.confidence,
+              projected_score_home: pick.projectedHome,
+              projected_score_away: pick.projectedAway,
+              odds_at_prediction: price[pick.recommended],
+              game_start_time: event.commence_time,
+              status: "pending",
+              is_live_prediction: false,
+              predicted_at: new Date().toISOString(),
+              home_team: event.home_team,
+              away_team: event.away_team,
+              match_title: `${event.away_team} @ ${event.home_team}`,
+            });
+          }
         }
-
-        let prediction: AlgorithmPrediction;
-        
-        switch (algorithmId) {
-          case ALGORITHM_IDS.ML_POWER_INDEX:
-            prediction = generateMLPowerIndexPrediction(
-              homeTeamName, awayTeamName, homeOdds, awayOdds, league, homeRecord, awayRecord
-            );
-            break;
-          case ALGORITHM_IDS.VALUE_PICK_FINDER:
-            // Value is a comparison with the price, so there is no pick without one
-            if (!price) continue;
-            prediction = generateValuePickPrediction(
-              homeTeamName, awayTeamName, homeOdds, awayOdds, league
-            );
-            break;
-          case ALGORITHM_IDS.STATISTICAL_EDGE:
-          default:
-            prediction = generateStatisticalEdgePrediction(
-              homeTeamName, awayTeamName, homeOdds, awayOdds, league, homeRecord, awayRecord
-            );
-            break;
-        }
-
-        const predictionText = prediction.recommended === "home" 
-          ? `${homeTeamName} Win`
-          : `${awayTeamName} Win`;
-
-        predictionsToInsert.push({
-          match_id: game.id,
-          league,
-          algorithm_id: algorithmId,
-          prediction: predictionText,
-          confidence: prediction.confidence,
-          projected_score_home: prediction.projectedHome,
-          projected_score_away: prediction.projectedAway,
-          odds_at_prediction: price ? price[prediction.recommended] : null,
-          status: "pending",
-          is_live_prediction: false,
-          predicted_at: new Date().toISOString(),
-          home_team: homeTeamName,
-          away_team: awayTeamName,
-          match_title: matchTitle,
-        });
+        if (rows.length === 0) continue;
+        const { error: insertError } = await supabase.from("algorithm_predictions").insert(rows);
+        if (insertError) throw insertError;
+        saved += rows.length;
+      } catch (e) {
+        console.error(`Saving ${league} picks failed:`, e);
+        errors.push(e instanceof Error ? e.message : `Saving ${league} picks failed`);
       }
     }
 
-    console.log(`Saving ${predictionsToInsert.length} new predictions across ${algorithmsToGenerate.length} algorithms`);
-
-    if (predictionsToInsert.length > 0) {
-      const { error: insertError } = await supabase
-        .from("algorithm_predictions")
-        .insert(predictionsToInsert);
-
-      if (insertError) {
-        console.error("Error inserting predictions:", insertError);
-        throw insertError;
-      }
-    }
-
-    const duration = Date.now() - startTime;
-    console.log(`Prediction save completed in ${duration}ms`);
-
-    return new Response(
-      JSON.stringify({
-        success: true,
-        data: {
-          saved: predictionsToInsert.length,
-          skipped: (allGames.length * algorithmsToGenerate.length) - predictionsToInsert.length,
-          leagues: targetLeagues,
-          algorithms: algorithmsToGenerate.map(id => ALGORITHM_NAMES[id]),
-          duration_ms: duration,
-        },
-      }),
-      { headers: { ...corsHeaders, "Content-Type": "application/json" } }
-    );
-
+    const ok = errors.length === 0;
+    return json({ success: ok, data: { games, saved }, ...(ok ? {} : { errors }) }, ok ? 200 : 502);
   } catch (error) {
     console.error("Error in save-predictions:", error);
-    return new Response(
-      JSON.stringify({
-        success: false,
-        error: error instanceof Error ? error.message : "Unknown error",
-      }),
-      { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-    );
+    return json({ success: false, error: "Could not save picks" }, 500);
   }
 });

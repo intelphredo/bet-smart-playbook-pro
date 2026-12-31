@@ -65,9 +65,8 @@ const Index = () => {
     useExternalApis: true,
   });
 
-  // Hydrate locked predictions
-  const allMatchIds = useMemo(() => [...rawUpcoming, ...rawLive].map(m => m.id), [rawUpcoming, rawLive]);
-  useLockedPredictions(allMatchIds.length > 0 ? allMatchIds : undefined);
+  // Load the picks saved on the server, so they are shown instead of new ones
+  useLockedPredictions();
 
   // Apply smart scores
   const upcomingMatches = useMemo(() => applySmartScores(rawUpcoming), [rawUpcoming]);

@@ -26,6 +26,7 @@ export type Database = {
           biases_identified: Json | null
           confidence: number | null
           debate_reasoning: string | null
+          game_start_time: string | null
           home_team: string | null
           id: string
           is_live_prediction: boolean | null
@@ -55,6 +56,7 @@ export type Database = {
           biases_identified?: Json | null
           confidence?: number | null
           debate_reasoning?: string | null
+          game_start_time?: string | null
           home_team?: string | null
           id?: string
           is_live_prediction?: boolean | null
@@ -83,6 +85,7 @@ export type Database = {
           biases_identified?: Json | null
           confidence?: number | null
           debate_reasoning?: string | null
+          game_start_time?: string | null
           home_team?: string | null
           id?: string
           is_live_prediction?: boolean | null
