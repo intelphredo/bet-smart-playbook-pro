@@ -1,5 +1,5 @@
 import { useState, useMemo, memo, useCallback } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import NavBar from '@/components/NavBar';
 import PageFooter from '@/components/PageFooter';
 import AppBreadcrumb from '@/components/layout/AppBreadcrumb';
@@ -22,6 +22,7 @@ import { isDevMode } from '@/utils/devMode';
 import WeeklyPerformanceSummary from '@/components/WeeklyPerformanceSummary';
 import VirtualizedList from '@/components/VirtualizedList';
 import BetDetailsDialog from '@/components/BetDetailsDialog';
+import { SyncButton } from '@/components/Portfolio/SyncButton';
 import SyncSportsbookDialog from '@/components/Portfolio/SyncSportsbookDialog';
 import ManualBetEntryDialog from '@/components/Portfolio/ManualBetEntryDialog';
 import PortfolioDashboard from '@/components/Portfolio/PortfolioDashboard';
@@ -115,7 +116,7 @@ const BetRow = memo(function BetRow({
 
 export default function BetHistory() {
   const navigate = useNavigate();
-  const { user } = useAuth();
+  const { user, loading } = useAuth();
   const devMode = isDevMode();
   const { bets, stats, isLoading, updateBetStatus, refetch } = useBetSlip();
   const [statusFilter, setStatusFilter] = useState<string>('all');
@@ -123,7 +124,10 @@ export default function BetHistory() {
   const [activeTab, setActiveTab] = useState<string>('portfolio');
   const [selectedBet, setSelectedBet] = useState<UserBet | null>(null);
   const [betDialogOpen, setBetDialogOpen] = useState(false);
-  const [syncOpen, setSyncOpen] = useState(false);
+  // In the address, so the menu, the home page and sign-in can all open it
+  const [params, setParams] = useSearchParams();
+  const syncOpen = params.get('sync') === '1';
+  const setSyncOpen = (open: boolean) => setParams(open ? { sync: '1' } : {}, { replace: true });
   const [manualEntryOpen, setManualEntryOpen] = useState(false);
 
   const handleBetClick = useCallback((bet: UserBet) => {
@@ -161,34 +165,37 @@ export default function BetHistory() {
       <main className="flex-1 container px-4 py-6">
         <AppBreadcrumb className="mb-4" />
         
-        <div className="flex items-center justify-between mb-6">
-          <h1 className="text-2xl font-bold">My Bets</h1>
-          <div className="flex items-center gap-2">
+        <div className="mb-6 space-y-3">
+          <div className="flex items-center justify-between">
+            <h1 className="text-2xl font-bold">My Bets</h1>
             {isAuthenticated && (
-              <Button
-                size="sm"
-                className="gap-1.5 min-h-[44px]"
-                onClick={() => setManualEntryOpen(true)}
-              >
-                <Plus className="h-3.5 w-3.5" />
+              <Button variant="outline" size="icon" className="h-11 w-11" onClick={handleRefresh} disabled={isRefreshing} aria-label="Refresh bets">
+                {isRefreshing ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
+              </Button>
+            )}
+          </div>
+          <div className="flex gap-2">
+            <SyncButton className="min-h-[44px] flex-1 sm:flex-none" />
+            {isAuthenticated && (
+              <Button variant="outline" className="min-h-[44px] gap-1.5" onClick={() => setManualEntryOpen(true)}>
+                <Plus className="h-4 w-4" />
                 Add Bet
               </Button>
             )}
-            {user && (
-              <Button size="sm" variant="outline" className="gap-1.5 min-h-[44px]" onClick={() => setSyncOpen(true)}>
-                <Scan className="h-3.5 w-3.5" />
-                Sync
-              </Button>
-            )}
-            <Button variant="outline" size="icon" className="h-10 w-10 min-h-[44px]" onClick={handleRefresh} disabled={isRefreshing}>
-              {isRefreshing ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <RefreshCw className="h-4 w-4" />
-              )}
-            </Button>
           </div>
         </div>
+
+        {!isAuthenticated && !loading && (
+          <Card className="mb-6">
+            <CardContent className="space-y-3 py-6 text-center">
+              <p className="font-medium">{syncOpen ? "Sign in to sync your sportsbook" : "Sign in to see your bets"}</p>
+              <p className="text-sm text-muted-foreground">
+                Bets are saved to your EdgeIQ account. You then add them from sportsbook screenshots.
+              </p>
+              <Button className="min-h-[44px]" onClick={() => navigate(`/auth?next=${encodeURIComponent("/bet-history?sync=1")}`)}>Sign in</Button>
+            </CardContent>
+          </Card>
+        )}
 
         {/* Modals */}
         {user && <SyncSportsbookDialog open={syncOpen} onOpenChange={setSyncOpen} />}
@@ -255,7 +262,7 @@ export default function BetHistory() {
                       <TrendingUp className="h-12 w-12 mx-auto text-muted-foreground/50 mb-4" />
                       <p className="text-muted-foreground">
                         {statusFilter === 'all' 
-                          ? 'No bets yet. Tap "Sync" to bring them in from your sportsbook.'
+                          ? 'No bets yet. Tap "Sync sportsbook" to bring them in from your sportsbook.'
                           : `No ${statusFilter} bets found.`}
                       </p>
                       {statusFilter === 'all' && (

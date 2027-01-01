@@ -21,6 +21,7 @@ import {
   Settings,
   TrendingUp,
   Target,
+  ImagePlus,
   Sparkles,
   ChevronRight,
   LogIn,
@@ -40,6 +41,7 @@ const navGroups = [
     { path: "/calculators", label: "Calculators", icon: Calculator },
   ] },
   { title: "My bets", items: [
+    { path: "/bet-history?sync=1", label: "Sync Sportsbook", icon: ImagePlus },
     { path: "/bet-history", label: "Bet History", icon: History },
     { path: "/roi", label: "My Results", icon: BarChart2 },
     { path: "/bankroll", label: "Bankroll", icon: Wallet },
