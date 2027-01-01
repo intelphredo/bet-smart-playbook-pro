@@ -14,7 +14,7 @@ import FavoriteButton from '@/components/FavoriteButton';
 import { useOddsMovement } from '@/hooks/useOddsMovement';
 import { RankingsBadge } from '@/components/NCAAB';
 import { useNCAABRankings, getTeamRanking } from '@/hooks/useNCAABRankings';
-import { isMatchLive } from '@/utils/matchStatus';
+import { isMatchLive, finishedLabel } from '@/utils/matchStatus';
 
 interface ScoreboardRowProps {
   match: Match;
@@ -33,7 +33,7 @@ export function ScoreboardRow({ match, showOdds = true }: ScoreboardRowProps) {
   const awayRank = isNCAAB ? getTeamRanking(rankings, match.awayTeam?.name || '') : null;
   const formatGameTime = () => {
     if (isLive) return match.score?.period || 'LIVE';
-    if (isFinished) return 'Final';
+    if (isFinished) return finishedLabel(match.score?.period);
 
     try {
       const date = parseISO(match.startTime);

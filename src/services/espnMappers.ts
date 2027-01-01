@@ -1,3 +1,4 @@
+import { finishedLabel } from "@/utils/matchStatus";
 import { espnOpeningOdds } from "@/utils/betting/openingOdds";
 import { Match, Team, League } from "@/types/sports";
 import { SPORTSBOOK_LOGOS, getTeamLogoUrl, getTeamInitials } from "@/utils/teamLogos";
@@ -175,6 +176,9 @@ export const mapESPNEventToMatch = (event: ESPNEvent, league: League): Match | n
       const periodNum = event.status?.period || 1;
       const clock = event.status?.displayClock || "";
       const description = event.status?.type?.description || "";
+
+      // ESPN keeps the last clock on finished games; don't show it
+      if (status === "finished") return finishedLabel(description);
       
       // ESPN provides accurate descriptions - use them directly when meaningful
       // Examples: "1st Half 15:23", "Halftime", "End of 1st Half", "Q3 5:22", "Final"

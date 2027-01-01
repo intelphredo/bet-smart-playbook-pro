@@ -8,6 +8,7 @@ import { Match } from '@/types/sports';
 vi.mock('@/utils/matchStatus', () => ({
   isMatchLive: vi.fn((status) => status === 'live' || status === 'in'),
   isMatchFinished: vi.fn((status) => status === 'finished' || status === 'post'),
+  finishedLabel: () => 'Final',
 }));
 
 // Mock LiveScoresContext

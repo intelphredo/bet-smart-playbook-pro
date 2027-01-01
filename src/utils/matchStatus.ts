@@ -23,6 +23,9 @@ export const LIVE_STATUSES = [
   "in progress"
 ];
 
+const hasWholeWord = (text: string, phrase: string): boolean =>
+  new RegExp(`(^|[^a-z0-9])${phrase}($|[^a-z0-9])`).test(text);
+
 /**
  * Determines if a match is currently live based on its status string
  * Uses comprehensive matching against ESPN API states and internal status values
@@ -32,14 +35,15 @@ export const isMatchLive = (status: string | undefined | null): boolean => {
   
   const s = status.toLowerCase().trim();
   
-  // Direct match or contains any live status indicator
-  return LIVE_STATUSES.some(liveStatus => 
-    s === liveStatus || s.includes(liveStatus)
-  ) || 
-  // Additional pattern matching for period/quarter with clock (e.g., "1st Half 12:45")
-  /^(1st|2nd|3rd|4th|q[1-4]|p[1-3]|ot\d?)\s/.test(s) ||
-  // Match patterns like "Q1 5:30" or "P2 10:00"
-  /^[qp]\d\s+\d/.test(s);
+  // A finished game is never live. Checked first because "Final/OT" also
+  // contains a live word.
+  if (isMatchFinished(s)) return false;
+
+  // Whole words only: "in" must not match "finished", and "ot" must not match
+  // "not started". A bare "in" counts only when it is the entire status.
+  return LIVE_STATUSES.some(liveStatus =>
+    s === liveStatus || (liveStatus !== "in" && hasWholeWord(s, liveStatus))
+  );
 };
 
 /**
@@ -58,3 +62,10 @@ export const isMatchFinished = (status: string | undefined | null): boolean => {
          s.includes("full time") ||
          s.includes("game over");
 };
+
+/**
+ * Label for a game that is over: "Final", or the reason it has no real result.
+ * Never a leftover clock such as "Q4 12:00".
+ */
+export const finishedLabel = (period: string | undefined | null): string =>
+  period && /final|postpone|cancel|suspend|abandon|forfeit/i.test(period) ? period : "Final";

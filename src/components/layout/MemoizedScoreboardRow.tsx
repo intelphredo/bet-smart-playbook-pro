@@ -11,7 +11,7 @@ import { LockedBadge } from '@/components/ui/LockedBadge';
 import { format } from '@/lib/appTime';
 import { Clock, Radio, TrendingUp, Zap, ChevronRight, Users, Target } from 'lucide-react';
 import { formatMoneylineOdds, getPrimaryOdds } from '@/utils/sportsbook';
-import { isMatchLive } from '@/utils/matchStatus';
+import { isMatchLive, finishedLabel } from '@/utils/matchStatus';
 import { Progress } from '@/components/ui/progress';
 import {
   Tooltip,
@@ -39,7 +39,7 @@ const MemoizedScoreboardRow = memo(function MemoizedScoreboardRow({
   
   const formatGameTime = () => {
     if (isLive) return match.score?.period || 'LIVE';
-    if (isFinished) return 'Final';
+    if (isFinished) return finishedLabel(match.score?.period);
     try {
       return format(new Date(match.startTime), 'h:mm a');
     } catch {
