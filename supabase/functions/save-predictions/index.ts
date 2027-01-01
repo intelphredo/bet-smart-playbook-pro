@@ -2,6 +2,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { checkRateLimit, rateLimitResponse, RATE_LIMITS } from "../_shared/rate-limiter.ts";
 import { findPick, PICK_ALGORITHM_ID } from "../_shared/bet-math.ts";
+import { saveEdges } from "../_shared/edge-store.ts";
 import { fetchPrices, fetchUpcomingEvents } from "../_shared/odds-api.ts";
 import { sendPriceAlerts } from "../_shared/push-store.ts";
 import { ACTIVE_LEAGUES } from "../_shared/sport-keys.ts";
@@ -39,6 +40,7 @@ Deno.serve(async (req) => {
     let games = 0;
     let saved = 0;
     let alerted = 0;
+    let edges = 0;
     const errors: string[] = [];
 
     for (const league of ACTIVE_LEAGUES) {
@@ -51,6 +53,11 @@ Deno.serve(async (req) => {
         // Right away, while the price is fresh. Trouble with alerts must not stop the picks.
         alerted += await sendPriceAlerts(supabase, events, league).catch((e) => {
           console.error(`Alerts for ${league} failed:`, e);
+          return 0;
+        });
+        // For learning which edges are real. Trouble here must not stop the picks either.
+        edges += await saveEdges(supabase, events, league).catch((e) => {
+          console.error(`Logging ${league} edges failed:`, e);
           return 0;
         });
 
@@ -103,7 +110,7 @@ Deno.serve(async (req) => {
     }
 
     const ok = errors.length === 0;
-    return json({ success: ok, data: { games, saved, alerted }, ...(ok ? {} : { errors }) }, ok ? 200 : 502);
+    return json({ success: ok, data: { games, saved, alerted, edges }, ...(ok ? {} : { errors }) }, ok ? 200 : 502);
   } catch (error) {
     console.error("Error in save-predictions:", error);
     return json({ success: false, error: "Could not save picks" }, 500);
