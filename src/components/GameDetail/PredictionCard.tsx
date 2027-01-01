@@ -101,10 +101,10 @@ export function PredictionCard({ match }: { match: Match }) {
               {isOver && "We only pick when a sportsbook pays at least 2% over the fair price."}
               {isLive && "We made no pick before the start, and we don't pick during games: live prices change faster than we can check them."}
               {!isLive && !isOver && (options.length > 0
-                ? "No sportsbook pays enough over the fair price. We check again through the day."
+                ? "No sportsbook pays enough over the fair price. We check every half hour from 7 AM to 10 PM."
                 : books.length > 0
-                  ? "There's no recent price to compare at your sportsbooks yet. We check again through the day."
-                  : "Pinnacle has no recent price on this game, so we can't tell what's fair yet. We check again through the day.")}
+                  ? "There's no recent price to compare at your sportsbooks yet. We check every half hour from 7 AM to 10 PM."
+                  : "Pinnacle has no recent price on this game, so we can't tell what's fair yet. We check every half hour from 7 AM to 10 PM.")}
             </p>
           </div>
         )}

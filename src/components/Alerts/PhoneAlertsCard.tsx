@@ -79,7 +79,7 @@ export function PhoneAlertsCard() {
           </>
         )}
         <p className="border-t pt-3 text-xs text-muted-foreground">
-          EdgeIQ checks prices once an hour from 7 AM to 9 PM Mountain, so it won't catch them all. Nothing is sent from 11 PM
+          EdgeIQ checks prices every half hour from 7 AM to 10 PM Mountain, so it won't catch them all. Nothing is sent from 11 PM
           to 7 AM. An alert is a price worth checking, not a bet you have to make.
         </p>
       </CardContent>

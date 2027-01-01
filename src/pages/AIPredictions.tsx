@@ -72,7 +72,7 @@ export default function AIPredictions() {
         <Card>
           <CardHeader className="pb-3"><CardTitle className="text-lg">How a pick is made</CardTitle></CardHeader>
           <CardContent className="space-y-2 text-sm">
-            <p>Every few hours EdgeIQ takes Pinnacle's price on each game and removes its margin. That gives a fair price.</p>
+            <p>Every half hour from 7 AM to 10 PM Mountain, EdgeIQ takes Pinnacle's price on each game and removes its margin. That gives a fair price.</p>
             <p>If one of nine US sportsbooks pays at least 2% more than fair for the same bet, or for one with a better number (Over 44 instead of 44.5), that bet is a pick. That covers winners, spreads and over/unders. One per game, at most.</p>
             <p>Gaps of 10% or more are skipped, because they are usually an old or wrong price.</p>
             <p className="text-muted-foreground">
