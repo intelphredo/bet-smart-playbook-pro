@@ -473,25 +473,89 @@ export type Database = {
         }
         Relationships: []
       }
+      push_keys: {
+        Row: {
+          created_at: string
+          id: boolean
+          private_key: NonNullable<Json>
+          public_key: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: boolean
+          private_key: NonNullable<Json>
+          public_key: string
+        }
+        Update: {
+          created_at?: string
+          id?: boolean
+          private_key?: NonNullable<Json>
+          public_key?: string
+        }
+        Relationships: []
+      }
+      push_sent: {
+        Row: {
+          event_id: string
+          sent_at: string
+          subscription_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          event_id: string
+          sent_at?: string
+          subscription_id: string
+        }
+        Update: {
+          event_id?: string
+          sent_at?: string
+          subscription_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "push_sent_subscription_id_fkey"
+            columns: ["subscription_id"]
+            isOneToOne: false
+            referencedRelation: "push_subscriptions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       push_subscriptions: {
         Row: {
+          books: string[]
           created_at: string | null
+          endpoint: string | null
           id: string
+          paused_until: string | null
+          prices: boolean
+          results: boolean
           subscription: NonNullable<Json>
           updated_at: string | null
           user_id: string
         }
         ComputedFields: never
         Insert: {
+          books?: string[]
           created_at?: string | null
+          endpoint?: never
           id?: string
+          paused_until?: string | null
+          prices?: boolean
+          results?: boolean
           subscription: NonNullable<Json>
           updated_at?: string | null
           user_id: string
         }
         Update: {
+          books?: string[]
           created_at?: string | null
+          endpoint?: never
           id?: string
+          paused_until?: string | null
+          prices?: boolean
+          results?: boolean
           subscription?: NonNullable<Json>
           updated_at?: string | null
           user_id?: string
