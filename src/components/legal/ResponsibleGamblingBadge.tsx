@@ -14,7 +14,7 @@ export function ResponsibleGamblingBadge({ className }: ResponsibleGamblingBadge
       animate={{ opacity: 1, x: 0 }}
       transition={{ delay: 2, duration: 0.5 }}
       className={cn(
-        "fixed bottom-20 left-4 z-[80]",
+        "fixed bottom-20 left-4 z-40",
         className
       )}
     >

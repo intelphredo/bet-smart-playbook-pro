@@ -25,7 +25,7 @@ import AlgorithmAccuracyDashboard from '@/components/AlgorithmAccuracyDashboard'
 import AlgorithmComparisonDashboard from '@/components/AlgorithmComparisonDashboard';
 import VirtualizedList from '@/components/VirtualizedList';
 import BetDetailsDialog from '@/components/BetDetailsDialog';
-import { BetSlipScanner } from '@/components/Savings/BetSlipScanner';
+import SyncSportsbookDialog from '@/components/Portfolio/SyncSportsbookDialog';
 import ManualBetEntryDialog from '@/components/Portfolio/ManualBetEntryDialog';
 import PortfolioDashboard from '@/components/Portfolio/PortfolioDashboard';
 import BetsVsAIPicks from '@/components/Portfolio/BetsVsAIPicks';
@@ -128,7 +128,7 @@ export default function BetHistory() {
   const [activeTab, setActiveTab] = useState<string>(!user && !devMode ? 'predictions' : 'portfolio');
   const [selectedBet, setSelectedBet] = useState<UserBet | null>(null);
   const [betDialogOpen, setBetDialogOpen] = useState(false);
-  const [scannerOpen, setScannerOpen] = useState(false);
+  const [syncOpen, setSyncOpen] = useState(false);
   const [manualEntryOpen, setManualEntryOpen] = useState(false);
 
   const handleBetClick = useCallback((bet: UserBet) => {
@@ -179,15 +179,12 @@ export default function BetHistory() {
                 Add Bet
               </Button>
             )}
-            <Button
-              size="sm"
-              variant="outline"
-              className="gap-1.5 min-h-[44px]"
-              onClick={() => setScannerOpen(true)}
-            >
-              <Scan className="h-3.5 w-3.5" />
-              Scan
-            </Button>
+            {user && (
+              <Button size="sm" variant="outline" className="gap-1.5 min-h-[44px]" onClick={() => setSyncOpen(true)}>
+                <Scan className="h-3.5 w-3.5" />
+                Sync
+              </Button>
+            )}
             <Button variant="outline" size="icon" className="h-10 w-10 min-h-[44px]" onClick={handleRefresh} disabled={isRefreshing}>
               {isRefreshing ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
@@ -199,7 +196,7 @@ export default function BetHistory() {
         </div>
 
         {/* Modals */}
-        <BetSlipScanner open={scannerOpen} onOpenChange={setScannerOpen} />
+        {user && <SyncSportsbookDialog open={syncOpen} onOpenChange={setSyncOpen} />}
         <ManualBetEntryDialog open={manualEntryOpen} onOpenChange={setManualEntryOpen} />
 
         {/* Main Tabs */}
@@ -283,7 +280,7 @@ export default function BetHistory() {
                       <TrendingUp className="h-12 w-12 mx-auto text-muted-foreground/50 mb-4" />
                       <p className="text-muted-foreground">
                         {statusFilter === 'all' 
-                          ? 'No bets yet. Tap "Add Bet" to start tracking.'
+                          ? 'No bets yet. Tap "Sync" to bring them in from your sportsbook.'
                           : `No ${statusFilter} bets found.`}
                       </p>
                       {statusFilter === 'all' && (

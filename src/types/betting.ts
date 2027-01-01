@@ -1,4 +1,4 @@
-export type BetType = 'moneyline' | 'spread' | 'total';
+export type BetType = 'moneyline' | 'spread' | 'total' | 'parlay' | 'prop';
 export type BetStatus = 'pending' | 'won' | 'lost' | 'push' | 'cancelled';
 
 export interface UserBet {
@@ -23,6 +23,7 @@ export interface UserBet {
   closing_line?: number;
   line?: number;
   odds_event_id?: string;
+  selection_side?: string;
   game_start_time?: string;
   model_confidence?: number;
   model_ev_percentage?: number;

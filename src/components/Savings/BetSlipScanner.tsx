@@ -120,7 +120,7 @@ export function BetSlipScanner({ open, onOpenChange }: BetSlipScannerProps) {
         throw new Error(error.message || 'Scan failed');
       }
 
-      if (!data?.success) {
+      if (!data?.success || !data.data) {
         throw new Error(data?.error || 'Could not read the bet slip');
       }
 

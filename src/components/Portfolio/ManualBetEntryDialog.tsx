@@ -11,6 +11,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { BetStatus } from '@/types/betting';
+import { SPORTSBOOKS as BOOKS } from '@/utils/betting/sportsbooks';
 import { isDevMode } from '@/utils/devMode';
 
 interface ManualBetEntryDialogProps {
@@ -18,13 +19,15 @@ interface ManualBetEntryDialogProps {
   onOpenChange: (open: boolean) => void;
 }
 
-const LEAGUES = ['NBA', 'NFL', 'MLB', 'NHL', 'NCAAF', 'NCAAB', 'MLS', 'Other'];
+const LEAGUES = ['NBA', 'NFL', 'MLB', 'NHL', 'NCAAF', 'NCAAB', 'Other'];
 const BET_TYPES = [
   { value: 'moneyline', label: 'Moneyline' },
   { value: 'spread', label: 'Spread' },
   { value: 'total', label: 'Over/Under' },
+  { value: 'parlay', label: 'Parlay' },
+  { value: 'prop', label: 'Prop / other' },
 ];
-const SPORTSBOOKS = ['DraftKings', 'FanDuel', 'BetMGM', 'Caesars', 'PointsBet', 'BetRivers', 'Other'];
+const SPORTSBOOKS = [...BOOKS.map(b => b.name), 'Other'];
 
 export default function ManualBetEntryDialog({ open, onOpenChange }: ManualBetEntryDialogProps) {
   const { user } = useAuth();
