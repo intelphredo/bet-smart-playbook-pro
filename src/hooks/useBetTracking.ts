@@ -299,6 +299,10 @@ export function useBetTracking() {
     }
   }, [user, fetchBets, fetchStats, devMode, bets]);
 
+  const refetch = useCallback(async () => {
+    await Promise.all([fetchBets(), fetchStats()]);
+  }, [fetchBets, fetchStats]);
+
   return {
     bets,
     stats,
@@ -310,6 +314,6 @@ export function useBetTracking() {
     placeBet,
     updateBetStatus,
     deleteBet,
-    refetch: fetchBets,
+    refetch,
   };
 }

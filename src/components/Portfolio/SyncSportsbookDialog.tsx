@@ -16,6 +16,7 @@ import { BetStatus } from "@/types/betting";
 import {
   ImportedBet, importedProfit, KnownGame, mergeScreens, missingFields, planImport, readScannedBet, ScannedBet, toBetRow,
 } from "@/utils/betting/importBets";
+import { isPeriodBet } from "@/utils/betting/periodBets";
 import { SPORTSBOOKS } from "@/utils/betting/sportsbooks";
 
 const MAX_SCREENSHOTS = 10;
@@ -272,7 +273,10 @@ function BetRow({ bet, action, chosen, canSave, onChoose, onEdit }: {
     bet.unsure && "Hard to read. Check the numbers.",
     bet.bonusBet && "Bonus bet. Saving it counts the stake as your own money.",
     bet.cashedOut && "Cashed out.",
-    bet.status === "pending" && action === "new" && (bet.game ? "Grades itself after the game." : "You'll mark the result yourself."),
+    bet.status === "pending" && action === "new" && (bet.game ? "Grades itself after the game."
+      : isPeriodBet({ bet_type: bet.betType, selection: bet.selection, match_title: bet.matchTitle, league: bet.league ?? undefined })
+        ? "Grades itself when that part of the game ends, next time EdgeIQ is open."
+        : "You'll mark the result yourself."),
   ].filter(Boolean);
 
   return (
