@@ -24,7 +24,7 @@ export const AIPredictionsPanel = memo(function AIPredictionsPanel({ matches }: 
   }, [matches]);
 
   const stats = histData?.stats;
-  const winRate = stats ? (stats.winRate || 0).toFixed(1) : null;
+  const winRate = stats && stats.settled > 0 ? stats.winRate.toFixed(1) : null;
   const totalPredictions = stats?.total || 0;
   const recentLossCategory = useMemo(() => {
     if (!histData?.predictions) return null;
@@ -66,6 +66,9 @@ export const AIPredictionsPanel = memo(function AIPredictionsPanel({ matches }: 
               <TrendingUp className="h-3 w-3" />
               <span>Win Rate: <span className={cn("font-semibold", Number(winRate) >= 52 ? "text-green-500" : "text-muted-foreground")}>{winRate}%</span></span>
             </div>
+          )}
+          {stats && totalPredictions > 0 && !winRate && (
+            <span className="text-muted-foreground">No results yet</span>
           )}
         </div>
 

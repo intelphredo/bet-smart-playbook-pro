@@ -8,7 +8,7 @@ import { useNavigate } from 'react-router-dom';
 import { cn } from '@/lib/utils';
 import AnimatedScore from '@/components/ui/AnimatedScore';
 import { TeamLogoImage } from '@/components/ui/TeamLogoImage';
-import { isMatchLive, isMatchFinished } from '@/utils/matchStatus';
+import { isMatchLive, isMatchFinished, finishedLabel } from '@/utils/matchStatus';
 import { useLiveScoresContext } from '@/providers/LiveScoresProvider';
 import { LivePulse, StaleDataWarning } from '@/components/ui/LiveScoreIndicators';
 
@@ -129,7 +129,7 @@ function ScoreCard({ match, onClick, index }: { match: Match; onClick: () => voi
 
   const formatTime = () => {
     if (isLive) return period || 'LIVE';
-    if (isFinished) return 'Final';
+    if (isFinished) return finishedLabel(match.score?.period);
     
     const date = new Date(match.startTime);
     return date.toLocaleTimeString([], { timeZone: APP_TIME_ZONE, hour: 'numeric', minute: '2-digit' });
