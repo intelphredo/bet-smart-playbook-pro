@@ -1,4 +1,5 @@
 import { useLocation, Link } from "react-router-dom";
+import { MAIN_TABS, sectionFor } from "@/config/navigation";
 import { Home, ChevronRight } from "lucide-react";
 import {
   Breadcrumb,
@@ -12,17 +13,18 @@ import {
 // Route configuration with labels and icons
 const ROUTE_CONFIG: Record<string, { label: string; parent?: string }> = {
   "/": { label: "Dashboard" },
-  "/standings": { label: "Standings", parent: "/" },
-  "/injuries": { label: "Injuries", parent: "/" },
+  "/more": { label: "More" },
+  "/games": { label: "Games", parent: "/more" },
+  "/standings": { label: "Standings", parent: "/more" },
+  "/injuries": { label: "Injuries", parent: "/more" },
   "/odds": { label: "Best Odds", parent: "/" },
-  "/calculators": { label: "Calculators", parent: "/" },
+  "/calculators": { label: "Calculators", parent: "/more" },
   "/roi": { label: "My Results", parent: "/" },
   "/ai-predictions": { label: "EdgeIQ Picks", parent: "/" },
   "/bankroll": { label: "Bankroll Manager", parent: "/" },
   "/bet-history": { label: "Bet History", parent: "/" },
-  "/savings": { label: "Savings Vault", parent: "/" },
-  "/alerts": { label: "Alerts", parent: "/" },
-  "/settings": { label: "Settings", parent: "/" },
+  "/alerts": { label: "Alerts", parent: "/more" },
+  "/settings": { label: "Settings", parent: "/more" },
   "/auth": { label: "Sign In" },
 };
 
@@ -81,6 +83,9 @@ export default function AppBreadcrumb({ additionalItems, className }: AppBreadcr
   const location = useLocation();
   const breadcrumbs = generateBreadcrumbs(location.pathname);
   
+  // The main buttons and tabs already show where you are
+  if (!additionalItems?.length && (sectionFor(location.pathname) || MAIN_TABS.some(t => t.path === location.pathname))) return null;
+
   // Don't show breadcrumbs on home page unless there are additional items
   if (location.pathname === "/" && (!additionalItems || additionalItems.length === 0)) {
     return null;
