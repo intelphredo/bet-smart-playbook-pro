@@ -15,7 +15,7 @@ function TeamInjuries({ team, league, injuries }: { team: Team; league: League; 
   return (
     <section>
       <h3 className="mb-1 flex items-center gap-2 font-semibold">
-        <TeamLogo teamName={team.name} league={league} size="sm" />
+        <TeamLogo teamName={team.name} logoUrl={team.logo} league={league} size="sm" />
         {team.name} <span className="text-sm font-normal text-muted-foreground">({injuries.length})</span>
       </h3>
       {injuries.length === 0 && <p className="text-sm text-muted-foreground">Nobody on ESPN's injury report.</p>}
