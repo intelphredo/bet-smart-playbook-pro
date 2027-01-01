@@ -16,7 +16,7 @@ import { getLeagueLogoUrl, getLeagueDisplayName } from '@/utils/teamLogos';
 import { useQueryClient } from '@tanstack/react-query';
 
 // Get all available leagues from categories (main leagues only for standings)
-const STANDINGS_LEAGUES: SportLeague[] = ['NBA', 'NFL', 'MLB', 'NHL', 'SOCCER'];
+const STANDINGS_LEAGUES: SportLeague[] = ['NBA', 'NFL', 'MLB', 'NHL'];
 const ALL_LEAGUES = Object.values(LEAGUE_CATEGORIES).flatMap(cat => cat.leagues);
 
 function LeagueStandings({ league }: { league: SportLeague }) {

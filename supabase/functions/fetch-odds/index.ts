@@ -13,10 +13,10 @@ const corsHeaders = {
 const ODDS_API_BASE_URL = "https://api.the-odds-api.com/v4";
 
 // Pinnacle is the sharp reference; the rest are books to bet at. Up to 10 books cost the
-// same as one region. Caesars (williamhill_us) and Fanatics need a paid Odds API plan:
-// add them with the ODDS_BOOKMAKERS secret.
+// same as one region, so don't add an 11th. Caesars (williamhill_us) and Fanatics only
+// return prices on a paid Odds API plan. Keep src/utils/betting/sportsbooks.ts in step.
 const DEFAULT_BOOKMAKERS = Deno.env.get("ODDS_BOOKMAKERS") ||
-  "pinnacle,fanduel,draftkings,betmgm,betrivers,espnbet";
+  "pinnacle,fanduel,draftkings,betmgm,williamhill_us,fanatics,betrivers,espnbet,hardrockbet,ballybet";
 
 // Visitors share one upstream call for two minutes instead of each spending credits
 const CACHE_TTL_MS = 2 * 60 * 1000;

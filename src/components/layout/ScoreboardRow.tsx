@@ -6,7 +6,6 @@ import { useNavigate } from 'react-router-dom';
 import { cn } from '@/lib/utils';
 import { Radio, Star, TrendingUp, TrendingDown } from 'lucide-react';
 import { format, parseISO } from '@/lib/appTime';
-import SharpMoneyBadge from '@/components/MatchCard/SharpMoneyBadge';
 import { formatMoneylineOdds, getPrimaryOdds, PRIMARY_SPORTSBOOK } from '@/utils/sportsbook';
 import AnimatedScore from '@/components/ui/AnimatedScore';
 import { TeamLogoImage } from '@/components/ui/TeamLogoImage';
@@ -202,13 +201,6 @@ export function ScoreboardRow({ match, showOdds = true }: ScoreboardRowProps) {
 
       {/* Sharp/Badges + Favorite - 2 cols */}
       <div className="col-span-2 flex items-center justify-end gap-1">
-        <SharpMoneyBadge
-          matchId={match.id}
-          homeTeam={match.homeTeam?.name || ''}
-          awayTeam={match.awayTeam?.name || ''}
-          league={match.league}
-          compact
-        />
         <FavoriteButton
           type="match"
           id={match.id}

@@ -49,6 +49,8 @@ export interface SharpEdge {
 }
 
 export interface SharpEdgeOptions {
+  /** Book ids to look at. Empty means every book. */
+  books?: string[];
   minEvPercent?: number;
   maxQuoteAgeMinutes?: number;
   kellyFraction?: number;
@@ -61,6 +63,7 @@ export interface SharpEdgeOptions {
 export const MAX_QUOTE_AGE_MINUTES = 5;
 
 const DEFAULTS = {
+  books: [] as string[],
   minEvPercent: 2,
   maxQuoteAgeMinutes: MAX_QUOTE_AGE_MINUTES,
   kellyFraction: 0.25,
@@ -100,7 +103,7 @@ export function fairProbabilities(prices: number[]): number[] | null {
   return a.map((p, i) => Math.min(p, b[i]));
 }
 
-interface Side {
+export interface Side {
   side: BetTracking["side"];
   selection: string;
   line?: number;
@@ -109,7 +112,7 @@ interface Side {
 
 const signed = (n: number) => (n > 0 ? `+${n}` : `${n}`);
 
-function marketSides(quote: LiveOdds, match: Match): Record<SharpMarket, Side[] | null> {
+export function marketSides(quote: LiveOdds, match: Match): Record<SharpMarket, Side[] | null> {
   const home = match.homeTeam.name;
   const away = match.awayTeam.name;
 
@@ -164,6 +167,7 @@ export function findSharpEdges(matches: Match[], options: SharpEdgeOptions = {})
 
       for (const quote of quotes) {
         if (quote.sportsbook.id === SHARP_BOOK_ID || !isFresh(quote)) continue;
+        if (o.books.length > 0 && !o.books.includes(quote.sportsbook.id)) continue;
         const sides = marketSides(quote, match)[market];
         // Same number of outcomes: a 3-way price is not comparable to a 2-way one
         if (!sides || sides.length !== sharpSides.length) continue;

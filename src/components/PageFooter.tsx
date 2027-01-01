@@ -24,9 +24,10 @@ const footerLinks = [
   { path: "/", label: "Home", icon: Home },
   { path: "/standings", label: "Standings", icon: Trophy },
   { path: "/injuries", label: "Injuries", icon: AlertTriangle },
-  { path: "/algorithms", label: "Algorithms", icon: BarChart2 },
+  { path: "/sharp-edges", label: "Sharp Edges", icon: TrendingUp },
+  { path: "/odds", label: "Best Odds", icon: BarChart2 },
   { path: "/bankroll", label: "Bankroll", icon: Wallet },
-  { path: "/scenarios", label: "Scenarios", icon: BookOpen },
+  { path: "/calculators", label: "Calculators", icon: BookOpen },
   { path: "/bet-history", label: "Bet History", icon: History },
   { path: "/settings", label: "Settings", icon: Settings },
 ];
@@ -34,13 +35,7 @@ const footerLinks = [
 const features = [
   { icon: Zap, label: "Real-time Odds" },
   { icon: TrendingUp, label: "AI Predictions" },
-  { icon: Shield, label: "Sharp Money" },
-];
-
-const socialLinks = [
-  { icon: Twitter, label: "Twitter", href: "#" },
-  { icon: Github, label: "GitHub", href: "#" },
-  { icon: Mail, label: "Contact", href: "#" },
+  { icon: Shield, label: "Pinnacle Comparison" },
 ];
 
 const containerVariants = {
@@ -182,21 +177,6 @@ const PageFooter = () => (
             </span>
           </motion.div>
 
-          {/* Social links */}
-          <div className="flex items-center gap-2 mt-5">
-            {socialLinks.map(({ icon: Icon, label, href }) => (
-              <motion.a
-                key={label}
-                href={href}
-                className="p-2 rounded-lg bg-muted/30 hover:bg-primary/10 border border-transparent hover:border-primary/20 transition-all duration-300 group"
-                whileHover={{ y: -2 }}
-                whileTap={{ scale: 0.95 }}
-                aria-label={label}
-              >
-                <Icon className="h-4 w-4 text-muted-foreground group-hover:text-primary transition-colors" />
-              </motion.a>
-            ))}
-          </div>
         </motion.div>
         
         {/* Quick Links */}

@@ -11,15 +11,16 @@ import { SharpEdgeCard } from "@/components/SharpEdges/SharpEdgeCard";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
+import { SportsbookFilter } from "@/components/Odds/SportsbookFilter";
 import { useSharpEdges } from "@/hooks/useSharpEdges";
 import { League } from "@/types/sports";
 import { MAX_QUOTE_AGE_MINUTES } from "@/utils/betting/sharpLine";
 
-const LEAGUES: League[] = ["NFL", "NBA", "NHL", "NCAAF", "NCAAB", "MLB"];
+const LEAGUES: (League | "ALL")[] = ["ALL", "NFL", "NBA", "NHL", "NCAAF", "NCAAB", "MLB"];
 const MIN_EDGES = [1, 2, 3, 5];
 
 export default function SharpEdges() {
-  const [league, setLeague] = useState<League>("NFL");
+  const [league, setLeague] = useState<League | "ALL">("NFL");
   const [minEv, setMinEv] = useState(2);
   const { edges, gamesChecked, gamesWithSharpLine, isStale, isLoading, isError, isFetching, refetch } = useSharpEdges(league, minEv);
   const openings = useOpeningOddsByBook(edges.map(e => e.matchId));
@@ -37,10 +38,10 @@ export default function SharpEdges() {
         </p>
 
         <div className="my-5 flex flex-wrap items-center gap-3">
-          <Select value={league} onValueChange={v => setLeague(v as League)}>
+          <Select value={league} onValueChange={v => setLeague(v as League | "ALL")}>
             <SelectTrigger className="w-32" aria-label="League"><SelectValue /></SelectTrigger>
             <SelectContent>
-              {LEAGUES.map(l => <SelectItem key={l} value={l}>{l}</SelectItem>)}
+              {LEAGUES.map(l => <SelectItem key={l} value={l}>{l === "ALL" ? "All leagues" : l}</SelectItem>)}
             </SelectContent>
           </Select>
           <Select value={String(minEv)} onValueChange={v => setMinEv(Number(v))}>
@@ -49,7 +50,8 @@ export default function SharpEdges() {
               {MIN_EDGES.map(n => <SelectItem key={n} value={String(n)}>{n}% edge or more</SelectItem>)}
             </SelectContent>
           </Select>
-          <Button variant="outline" size="sm" onClick={() => refetch()} disabled={isFetching}>
+          <SportsbookFilter />
+          <Button variant="outline" size="sm" className="h-10" onClick={() => refetch()} disabled={isFetching}>
             <RefreshCw className={`mr-2 h-4 w-4 ${isFetching ? "animate-spin" : ""}`} aria-hidden />
             Refresh
           </Button>
@@ -70,18 +72,17 @@ export default function SharpEdges() {
         )}
         {!isLoading && isError && (
           <p className="rounded-lg border p-6 text-sm">
-            Live odds couldn't be loaded. Check that ODDS_API_KEY is set for the fetch-odds function and has
-            credits left.
+            Live odds couldn't be loaded. Try again in a few minutes.
           </p>
         )}
         {!isLoading && !isError && edges.length === 0 && (
           <p className="rounded-lg border p-6 text-sm">
             {gamesChecked === 0
-              ? `No upcoming ${league} games with odds.`
+              ? `No upcoming ${league === "ALL" ? "" : `${league} `}games with odds.`
               : gamesWithSharpLine === 0
                 ? "Pinnacle has no lines on these games yet, so there is nothing to compare against."
                 : isStale
-                  ? `These prices are more than ${MAX_QUOTE_AGE_MINUTES} minutes old, so they aren't compared. New ones load every 2 minutes.`
+                  ? `These prices are more than ${MAX_QUOTE_AGE_MINUTES} minutes old, so they aren't compared. New ones load every ${league === "ALL" ? 5 : 2} minutes.`
                 : `No price beats Pinnacle by ${minEv}% right now. That is normal. Try again later.`}
           </p>
         )}

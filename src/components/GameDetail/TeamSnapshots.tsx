@@ -6,6 +6,7 @@ import { League, Match } from "@/types/sports";
 import { Home, Plane, Zap, TrendingUp, Calendar, Users } from "lucide-react";
 import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
+import type { TeamSeasonRecord } from "@/services/espnHeadToHead";
 import { useHeadToHead } from "@/hooks/useHeadToHead";
 
 interface TeamSnapshotsProps {
@@ -61,8 +62,10 @@ const TeamSnapshots: React.FC<TeamSnapshotsProps> = ({ match, league }) => {
 
   const { data: h2hData } = useHeadToHead(homeTeamInfo, awayTeamInfo);
 
-  const homeRecord = h2hData?.team1SeasonRecord;
-  const awayRecord = h2hData?.team2SeasonRecord;
+  // A 0-0 record means the lookup found nothing, not a winless, lossless team
+  const known = (r?: TeamSeasonRecord) => (r && r.wins + r.losses > 0 ? r : undefined);
+  const homeRecord = known(h2hData?.team1SeasonRecord);
+  const awayRecord = known(h2hData?.team2SeasonRecord);
 
   const getStreakColor = (streak: string | number | undefined | null) => {
     if (!streak) return "";

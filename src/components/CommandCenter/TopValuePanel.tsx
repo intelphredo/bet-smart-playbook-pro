@@ -56,7 +56,7 @@ export const TopValuePanel = memo(function TopValuePanel({ matches }: TopValuePa
             </div>
             <CardTitle className="text-base">Top Rated Value</CardTitle>
           </div>
-          <Button variant="ghost" size="sm" className="text-xs h-7 text-primary" onClick={() => navigate('/top-rated')}>
+          <Button variant="ghost" size="sm" className="text-xs h-7 text-primary" onClick={() => navigate('/games')}>
             View All <ChevronRight className="h-3 w-3 ml-0.5" />
           </Button>
         </div>

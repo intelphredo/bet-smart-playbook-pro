@@ -9,7 +9,6 @@ import { OddsFormatProvider } from "@/contexts/OddsFormatContext";
 import { BetSlipProvider } from "@/components/BetSlip/BetSlipContext";
 import FloatingBetSlip from "@/components/BetSlip/FloatingBetSlip";
 import { PreferencesProvider } from "@/hooks/usePreferences";
-import SharpMoneyMonitor from "@/components/SharpMoneyMonitor";
 import AnimatedRoutes from "@/components/layout/AnimatedRoutes";
 import OnboardingModal from "@/components/onboarding/OnboardingModal";
 import { CalibrationProvider } from "@/components/ModelCalibration";
@@ -115,7 +114,6 @@ function App() {
                     <Router>
                       <AnimatedRoutes />
                       <FloatingBetSlip />
-                      <SharpMoneyMonitor />
                       <OnboardingModal />
                       <BettingAssistant />
                       <CookieConsent />
