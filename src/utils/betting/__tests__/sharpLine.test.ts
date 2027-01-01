@@ -12,8 +12,7 @@ const game = (liveOdds: LiveOdds[], over: Partial<Match> = {}): Match => ({
   id: "g1", league: "NFL", startTime: "2027-01-10T21:00:00Z", status: "scheduled",
   homeTeam: { id: "h", name: "Denver Broncos", shortName: "DEN", logo: "" },
   awayTeam: { id: "a", name: "Kansas City Chiefs", shortName: "KC", logo: "" },
-  odds: { homeWin: 0, awayWin: 0 }, liveOdds,
-  prediction: { recommended: "home", confidence: 50, projectedScore: { home: 0, away: 0 } }, ...over,
+  odds: { homeWin: 0, awayWin: 0 }, liveOdds, ...over,
 });
 const find = (m: Match, o = {}) => findSharpEdges([m], { now: NOW, ...o });
 

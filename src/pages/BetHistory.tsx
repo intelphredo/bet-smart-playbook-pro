@@ -20,16 +20,11 @@ import { UserBet, BetStatus } from '@/types/betting';
 import { format } from '@/lib/appTime';
 import { isDevMode } from '@/utils/devMode';
 import WeeklyPerformanceSummary from '@/components/WeeklyPerformanceSummary';
-import HistoricalPredictionsSection from '@/components/HistoricalPredictionsSection';
-import AlgorithmAccuracyDashboard from '@/components/AlgorithmAccuracyDashboard';
-import AlgorithmComparisonDashboard from '@/components/AlgorithmComparisonDashboard';
 import VirtualizedList from '@/components/VirtualizedList';
 import BetDetailsDialog from '@/components/BetDetailsDialog';
 import SyncSportsbookDialog from '@/components/Portfolio/SyncSportsbookDialog';
 import ManualBetEntryDialog from '@/components/Portfolio/ManualBetEntryDialog';
 import PortfolioDashboard from '@/components/Portfolio/PortfolioDashboard';
-import BetsVsAIPicks from '@/components/Portfolio/BetsVsAIPicks';
-import WhatIfCalculator from '@/components/Portfolio/WhatIfCalculator';
 
 const statusConfig: Record<BetStatus, { icon: React.ElementType; color: string; label: string }> = {
   pending: { icon: Clock, color: 'text-yellow-500', label: 'Pending' },
@@ -125,7 +120,7 @@ export default function BetHistory() {
   const { bets, stats, isLoading, updateBetStatus, refetch } = useBetSlip();
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [isRefreshing, setIsRefreshing] = useState(false);
-  const [activeTab, setActiveTab] = useState<string>(!user && !devMode ? 'predictions' : 'portfolio');
+  const [activeTab, setActiveTab] = useState<string>('portfolio');
   const [selectedBet, setSelectedBet] = useState<UserBet | null>(null);
   const [betDialogOpen, setBetDialogOpen] = useState(false);
   const [syncOpen, setSyncOpen] = useState(false);
@@ -216,26 +211,6 @@ export default function BetHistory() {
                 </TabsTrigger>
               )}
               {isAuthenticated && (
-                <TabsTrigger value="vs-ai" className="flex items-center gap-2 min-h-[44px]">
-                  <Brain className="h-4 w-4" />
-                  You vs AI
-                </TabsTrigger>
-              )}
-              {isAuthenticated && (
-                <TabsTrigger value="what-if" className="flex items-center gap-2 min-h-[44px]">
-                  <Calculator className="h-4 w-4" />
-                  What If
-                </TabsTrigger>
-              )}
-              <TabsTrigger value="predictions" className="flex items-center gap-2 min-h-[44px]">
-                <Zap className="h-4 w-4" />
-                AI History
-              </TabsTrigger>
-              <TabsTrigger value="accuracy" className="flex items-center gap-2 min-h-[44px]">
-                <Award className="h-4 w-4" />
-                Accuracy
-              </TabsTrigger>
-              {isAuthenticated && (
                 <TabsTrigger value="summary" className="flex items-center gap-2 min-h-[44px]">
                   <Calendar className="h-4 w-4" />
                   Weekly
@@ -313,28 +288,6 @@ export default function BetHistory() {
               </Card>
             </TabsContent>
           )}
-
-          {/* You vs AI Tab */}
-          {isAuthenticated && (
-            <TabsContent value="vs-ai" className="mt-6">
-              <BetsVsAIPicks bets={bets} />
-            </TabsContent>
-          )}
-
-          {/* What If Calculator Tab */}
-          {isAuthenticated && (
-            <TabsContent value="what-if" className="mt-6">
-              <WhatIfCalculator />
-            </TabsContent>
-          )}
-
-          <TabsContent value="predictions" className="mt-6">
-            <HistoricalPredictionsSection />
-          </TabsContent>
-
-          <TabsContent value="accuracy" className="mt-6">
-            <AlgorithmAccuracyDashboard />
-          </TabsContent>
 
           {isAuthenticated && (
             <TabsContent value="summary" className="mt-6">

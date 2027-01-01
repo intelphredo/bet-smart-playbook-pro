@@ -5,7 +5,6 @@ import PageFooter from "@/components/PageFooter";
 import { SidebarNav } from "@/components/layout/SidebarNav";
 import { ScoreboardRow } from "@/components/layout/ScoreboardRow";
 import { useSportsData } from "@/hooks/useSportsData";
-import { applySmartScores } from "@/utils/smartScoreCalculator";
 import TopLoader from "@/components/ui/TopLoader";
 import LiveRefreshIndicator from "@/components/LiveRefreshIndicator";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -21,7 +20,7 @@ export default function LiveGamesPage() {
   const [leagueFilter, setLeagueFilter] = useState<string>("all");
   
   const {
-    liveMatches: rawLive,
+    liveMatches,
     isLoading,
     isFetching,
     refetchWithTimestamp,
@@ -35,7 +34,6 @@ export default function LiveGamesPage() {
     useExternalApis: true,
   });
 
-  const liveMatches = useMemo(() => applySmartScores(rawLive), [rawLive]);
 
   // Filter by league
   const filteredMatches = useMemo(() => {

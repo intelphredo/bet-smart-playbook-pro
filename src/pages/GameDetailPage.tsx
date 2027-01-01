@@ -1,42 +1,25 @@
-import React, { useMemo, lazy, Suspense, useCallback, useRef, useState } from "react";
+import React, { useMemo, useCallback, useRef, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { useSportsData } from "@/hooks/useSportsData";
-import { applySmartScores } from "@/utils/smartScoreCalculator";
 import { Match, League } from "@/types/sports";
 import NavBar from "@/components/NavBar";
 import AppBreadcrumb from "@/components/layout/AppBreadcrumb";
 import HeadToHeadHistory from "@/components/match/HeadToHeadHistory";
 import TeamNewsInjuries from "@/components/match/TeamNewsInjuries";
 import { GamePrices } from "@/components/Odds/GamePrices";
-import { useAlgorithmComparison } from "@/hooks/usePredictions";
-import { useLocalEnsemble, useFullEnsemble } from "@/hooks/useEnsemblePrediction";
-import { MatchData } from "@/domain/prediction/interfaces";
-import { Skeleton } from "@/components/ui/skeleton";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { AlertTriangle, ArrowLeft } from "lucide-react";
-import { useLockedPredictions } from "@/hooks/useLockedPredictions";
 import { motion } from "framer-motion";
-import CollapsibleSection from "@/components/GameDetail/CollapsibleSection";
 
 // New section components
 import {
   GameHeader,
   TeamSnapshots,
-  AIPredictionDashboard,
-  EnsembleSummary,
+  WinChanceCard,
 } from "@/components/GameDetail";
 
-// Lazy-load heavy analytics
-const DebateAnalysisCard = lazy(() => import("@/components/DebateAnalysisCard"));
-const MonteCarloCard = lazy(() => import("@/components/MonteCarloCard"));
-const MLBWorldModelCard = lazy(() => import("@/components/MLBWorldModelCard"));
-
-import { useDebateAnalysis } from "@/hooks/useDebateAnalysis";
-import { useMonteCarloUncertainty } from "@/hooks/useMonteCarloUncertainty";
-import { getMCConfigForLeague } from "@/domain/prediction/monteCarloEngine";
-
-const SECTION_LABELS = ["Header", "Teams", "AI", "Ensemble", "Prices", "H2H", "More"];
+const SECTION_LABELS = ["Header", "Teams", "Win chance", "Prices", "H2H"];
 
 const GameDetailPage: React.FC = () => {
   const { id } = useParams();
@@ -72,57 +55,10 @@ const GameDetailPage: React.FC = () => {
     useExternalApis: true,
   });
 
-  useLockedPredictions();
-
-  const allMatches = useMemo(() => {
-    const combined = [...upcomingMatches, ...liveMatches, ...finishedMatches];
-    return applySmartScores(combined);
-  }, [upcomingMatches, liveMatches, finishedMatches]);
-
-  const match = useMemo(() => allMatches.find((m) => m.id === id), [allMatches, id]);
-
-  const matchData: MatchData | null = useMemo(() => {
-    if (!match) return null;
-    return {
-      id: match.id,
-      homeTeam: {
-        id: match.homeTeam?.id || "home",
-        name: match.homeTeam?.name || "Home",
-        shortName: match.homeTeam?.shortName || "HME",
-        record: match.homeTeam?.record,
-        recentForm: match.homeTeam?.recentForm,
-        logo: match.homeTeam?.logo,
-      },
-      awayTeam: {
-        id: match.awayTeam?.id || "away",
-        name: match.awayTeam?.name || "Away",
-        shortName: match.awayTeam?.shortName || "AWY",
-        record: match.awayTeam?.record,
-        recentForm: match.awayTeam?.recentForm,
-        logo: match.awayTeam?.logo,
-      },
-      league: (match.league as League) || "NBA",
-      startTime: match.startTime,
-      status: match.status || "scheduled",
-      odds: match.odds,
-    };
-  }, [match]);
-
-  const { predictions: algPredictions, consensus, isLoading: consensusLoading } = useAlgorithmComparison({ match: match || null, enabled: !!match });
-  const localEnsemble = useLocalEnsemble(consensus, matchData);
-  const { data: fullEnsemble, isLoading: metaLoading } = useFullEnsemble(consensus, matchData, !!consensus && !!matchData);
-
-  const predictionsArray = useMemo(() => Array.from(algPredictions.values()), [algPredictions]);
-  const debateWeights = useMemo(() => consensus?.weights ?? [], [consensus]);
-  const { debate, isLoading: debateLoading, error: debateError } = useDebateAnalysis({
-    match: match || null,
-    predictions: predictionsArray,
-    weights: debateWeights,
-    enabled: !!match && predictionsArray.length > 0,
-  });
-
-  const mcConfig = getMCConfigForLeague(match?.league);
-  const mcResult = useMonteCarloUncertainty(localEnsemble, mcConfig);
+  const match = useMemo(
+    () => [...upcomingMatches, ...liveMatches, ...finishedMatches].find((m) => m.id === id),
+    [upcomingMatches, liveMatches, finishedMatches, id]
+  );
 
   // Loading state
   if (isLoading) {
@@ -181,7 +117,7 @@ const GameDetailPage: React.FC = () => {
 
         {/* Swipe dots indicator — mobile only */}
         <div className="flex items-center justify-center gap-1.5 py-1 md:hidden">
-          {SECTION_LABELS.slice(0, 6).map((label, i) => (
+          {SECTION_LABELS.map((label, i) => (
             <button
               key={label}
               onClick={() => {
@@ -206,24 +142,9 @@ const GameDetailPage: React.FC = () => {
           <TeamSnapshots match={match} league={league} />
         </div>
 
-        {/* SECTION 3: AI Prediction Dashboard */}
+        {/* SECTION 3: The market's view and EdgeIQ's pick */}
         <div ref={(el) => { sectionRefs.current[sectionIndex++] = el; }}>
-          <AIPredictionDashboard match={match} league={league} />
-        </div>
-
-        {/* SECTION 4: Ensemble Analysis — collapsible on mobile */}
-        <div ref={(el) => { sectionRefs.current[sectionIndex++] = el; }}>
-          {localEnsemble && (
-            <CollapsibleSection title="Show Ensemble Details" defaultOpen={false} desktopAlwaysOpen>
-              <EnsembleSummary
-                ensemble={localEnsemble}
-                metaSynthesis={fullEnsemble?.metaSynthesis}
-                isLoadingMeta={metaLoading}
-                homeTeamName={match.homeTeam?.name || "Home"}
-                awayTeamName={match.awayTeam?.name || "Away"}
-              />
-            </CollapsibleSection>
-          )}
+          <WinChanceCard match={match} />
         </div>
 
         {/* Every book's price */}
@@ -250,44 +171,6 @@ const GameDetailPage: React.FC = () => {
               league={league}
             />
           </motion.div>
-        </div>
-
-        {/* Advanced sections — collapsible on mobile */}
-        <div ref={(el) => { sectionRefs.current[sectionIndex++] = el; }}>
-          <CollapsibleSection title="Show Advanced Analytics" defaultOpen={false} desktopAlwaysOpen>
-            <div className="space-y-6">
-              {/* AI Debate Analysis */}
-              {(debate || debateLoading) && (
-                <Suspense fallback={<Skeleton className="h-48 w-full rounded-lg" />}>
-                  <DebateAnalysisCard
-                    debate={debate}
-                    isLoading={debateLoading}
-                    error={debateError}
-                    homeTeam={match.homeTeam?.name || "Home"}
-                    awayTeam={match.awayTeam?.name || "Away"}
-                  />
-                </Suspense>
-              )}
-
-              {/* Monte Carlo Uncertainty */}
-              {mcResult && (
-                <Suspense fallback={<Skeleton className="h-48 w-full rounded-lg" />}>
-                  <MonteCarloCard
-                    mc={mcResult}
-                    homeTeam={match.homeTeam?.name || "Home"}
-                    awayTeam={match.awayTeam?.name || "Away"}
-                  />
-                </Suspense>
-              )}
-
-              {/* MLB World Model */}
-              {league === "MLB" && (
-                <Suspense fallback={<Skeleton className="h-48 w-full rounded-lg" />}>
-                  <MLBWorldModelCard />
-                </Suspense>
-              )}
-            </div>
-          </CollapsibleSection>
         </div>
 
         {/* Team News & Injuries */}

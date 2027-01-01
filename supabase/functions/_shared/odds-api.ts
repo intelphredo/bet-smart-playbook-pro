@@ -4,6 +4,11 @@ import { SPORT_KEYS } from "./sport-keys.ts";
 
 const BASE_URL = "https://api.the-odds-api.com/v4/sports";
 
+// Pinnacle is the sharp reference; the rest are books to bet at. Up to 10 books cost the
+// same as one region, so don't add an 11th. Keep src/utils/betting/sportsbooks.ts in step.
+export const BOOKMAKERS = Deno.env.get("ODDS_BOOKMAKERS") ||
+  "pinnacle,fanduel,draftkings,betmgm,williamhill_us,fanatics,betrivers,espnbet,hardrockbet,ballybet";
+
 async function get<T>(league: string, path: string, params: Record<string, string>): Promise<T[]> {
   const apiKey = Deno.env.get("ODDS_API_KEY");
   if (!apiKey) throw new Error("Odds API key not configured");
@@ -32,12 +37,13 @@ export function fetchUpcomingEvents(league: string, fromMs: number, toMs: number
   return get<FeedEvent>(league, "events", { commenceTimeFrom: isoSeconds(fromMs), commenceTimeTo: isoSeconds(toMs) });
 }
 
-/** Moneylines at US books for the given games. 1 credit per call. */
-export function fetchMoneylines(league: string, eventIds: string[]): Promise<FeedEvent[]> {
+/** Pinnacle and nine US books for games that start in the window. 3 credits per call. */
+export function fetchPrices(league: string, fromMs: number, toMs: number): Promise<FeedEvent[]> {
   return get<FeedEvent>(league, "odds", {
-    markets: "h2h",
-    bookmakers: "draftkings,fanduel,betmgm,betrivers,espnbet",
+    markets: "h2h,spreads,totals",
+    bookmakers: BOOKMAKERS,
     oddsFormat: "american",
-    eventIds: eventIds.join(","),
+    commenceTimeFrom: isoSeconds(fromMs),
+    commenceTimeTo: isoSeconds(toMs),
   });
 }

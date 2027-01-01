@@ -17,7 +17,7 @@ const ROUTE_CONFIG: Record<string, { label: string; parent?: string }> = {
   "/odds": { label: "Best Odds", parent: "/" },
   "/calculators": { label: "Calculators", parent: "/" },
   "/roi": { label: "My Results", parent: "/" },
-  "/learning": { label: "What Went Wrong", parent: "/" },
+  "/ai-predictions": { label: "EdgeIQ Picks", parent: "/" },
   "/bankroll": { label: "Bankroll Manager", parent: "/" },
   "/bet-history": { label: "Bet History", parent: "/" },
   "/savings": { label: "Savings Vault", parent: "/" },

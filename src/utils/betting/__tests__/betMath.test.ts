@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  betLine, betSide, bookMoneyline, finalScore, mayBeFinal, closingLineValue, fairProbabilities, FeedEvent, gradeBet, pinnaclePrice, profitOnWin, sameTeam,
+  betLine, betSide, finalScore, mayBeFinal, closingLineValue, fairProbabilities, FeedEvent, gradeBet, pinnaclePrice, profitOnWin, sameTeam,
 } from "../../../../supabase/functions/_shared/bet-math";
 import { fairProbabilities as appFair } from "../sharpLine";
 import { summarizeClosingLine } from "../closingLineRecord";
@@ -111,15 +111,6 @@ describe("inputs", () => {
     expect(finalScore({ ...event, scores: [event.scores[0]] })).toBeNull();
   });
 
-  it("takes the moneyline from the first book that prices both sides", () => {
-    const h2h = (...outcomes: Array<{ name: string; price: number }>) => [{ key: "h2h", outcomes }];
-    const event = { id: "1", home_team: "A", away_team: "B", commence_time: "", bookmakers: [
-      { key: "fanduel", markets: h2h({ name: "A", price: -120 }, { name: "B", price: 102 }) },
-      { key: "draftkings", markets: h2h({ name: "A", price: -118 }) },
-    ] };
-    expect(bookMoneyline(event)).toEqual({ home: -120, away: 102 });
-    expect(bookMoneyline({ ...event, bookmakers: [] })).toBeNull();
-  });
   it("accepts a tracked bet from the slip", () => {
     const item = {
       matchId: "e", matchTitle: "Chiefs @ Broncos", league: "NFL", betType: "spread", selection: "Denver Broncos -3", odds: -108,

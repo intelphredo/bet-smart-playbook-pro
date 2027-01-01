@@ -123,11 +123,6 @@ function mapOddsApiEventToMatch(event: OddsApiEvent): Match {
       draw: drawOutcome ? americanToDecimal(drawOutcome.price) : undefined,
     },
     liveOdds,
-    prediction: {
-      recommended: "home",
-      confidence: 50,
-      projectedScore: { home: 0, away: 0 },
-    },
     status,
   };
 }

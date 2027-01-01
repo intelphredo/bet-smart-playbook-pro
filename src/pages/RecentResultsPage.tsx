@@ -3,7 +3,6 @@ import { useNavigate } from "react-router-dom";
 import NavBar from "@/components/NavBar";
 import PageFooter from "@/components/PageFooter";
 import { useSportsData } from "@/hooks/useSportsData";
-import { applySmartScores } from "@/utils/smartScoreCalculator";
 import { ScoreboardRow } from "@/components/layout/ScoreboardRow";
 import { ArrowLeft, Trophy, ChevronLeft, ChevronRight, Calendar, X, ArrowUpDown } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -50,7 +49,7 @@ const RecentResultsPage = () => {
   const [sortBy, setSortBy] = useState<SortOption>('time-desc');
 
   const {
-    finishedMatches: rawFinished,
+    finishedMatches,
     isLoading,
   } = useSportsData({
     league: selectedLeague as any,
@@ -58,7 +57,6 @@ const RecentResultsPage = () => {
     useExternalApis: true,
   });
 
-  const finishedMatches = useMemo(() => applySmartScores(rawFinished), [rawFinished]);
 
   // Helper to calculate score margin
   const getScoreMargin = (match: typeof finishedMatches[0]) => {

@@ -355,44 +355,6 @@ export default function SettingsPage() {
                 </CardContent>
               </Card>
 
-              {/* Intelligent Alerts Card */}
-              <Card className="border-2 border-primary/10">
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <Zap className="h-5 w-5 text-primary" />
-                    Alerts
-                  </CardTitle>
-                  <CardDescription>Shown in the app while you have it open. Results of bets you track always appear.</CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <Label>AI confidence</Label>
-                      <p className="text-sm text-muted-foreground">Model confidence crosses 80% threshold</p>
-                    </div>
-                    <Switch
-                      checked={localPrefs.notifications.ai_confidence}
-                      onCheckedChange={(checked) =>
-                        setLocalPrefs({ ...localPrefs, notifications: { ...localPrefs.notifications, ai_confidence: checked } })
-                      }
-                    />
-                  </div>
-
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <Label>Daily briefing</Label>
-                      <p className="text-sm text-muted-foreground">Summary of today's high-value opportunities</p>
-                    </div>
-                    <Switch
-                      checked={localPrefs.notifications.daily_briefing}
-                      onCheckedChange={(checked) =>
-                        setLocalPrefs({ ...localPrefs, notifications: { ...localPrefs.notifications, daily_briefing: checked } })
-                      }
-                    />
-                  </div>
-                </CardContent>
-              </Card>
-
             </div>
           </TabsContent>
 

@@ -44,14 +44,6 @@ export const mapSportRadarToMatch = (data: any, league: League): Match[] => {
           draw: league === 'SOCCER' ? 0 : undefined
         },
         status: mapGameStatus(game.status),
-        prediction: {
-          recommended: 'home', // Default, should be updated with real prediction
-          confidence: 50, // Default, should be updated with real confidence
-          projectedScore: {
-            home: 0,
-            away: 0
-          }
-        }
       };
 
       // Add score if available

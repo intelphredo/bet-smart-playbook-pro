@@ -266,8 +266,7 @@ const fetchTeamSeasonRecord = async (
 
     // Get streak
     const streak = team?.streak?.displayValue || 
-      (statMap.streak as string) || 
-      `${wins > losses ? "W" : "L"}1`;
+      (statMap.streak as string) || "";
 
     // Get points for/against
     const pointsFor = parseInt(statMap.pointsFor as string) || 
@@ -284,9 +283,9 @@ const fetchTeamSeasonRecord = async (
       losses,
       ties,
       winPercentage: Math.round(winPct * 1000) / 10,
-      streak: streak || "-",
-      homeRecord: homeRecord || `${Math.floor(wins / 2)}-${Math.floor(losses / 2)}`,
-      awayRecord: awayRecord || `${Math.ceil(wins / 2)}-${Math.ceil(losses / 2)}`,
+      streak,
+      homeRecord,
+      awayRecord,
       last10: last10 || "",
       pointsFor,
       pointsAgainst,

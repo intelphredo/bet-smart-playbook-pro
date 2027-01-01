@@ -71,11 +71,6 @@ const createMockMatch = (overrides: Partial<Match> = {}): Match => ({
   status: 'live',
   league: 'NBA',
   odds: { homeWin: -150, awayWin: 130 },
-  prediction: {
-    recommended: 'home',
-    confidence: 65,
-    projectedScore: { home: 110, away: 105 },
-  },
   ...overrides,
 });
 

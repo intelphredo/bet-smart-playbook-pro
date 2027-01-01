@@ -2,9 +2,6 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { fetchESPNEvents } from "@/services/espnApi";
 import { mapESPNEventToMatch } from "@/services/espnMappers";
 import { mapOddsApiToMatch } from "@/services/oddsApiMappers";
-import { runComprehensiveAnalysis } from "@/utils/predictions/factors/comprehensiveFactors";
-import { generateStatisticalEdgePrediction } from "@/utils/predictions/algorithms/statisticalEdge";
-import { generateValuePickPrediction } from "@/utils/predictions/algorithms/valuePickFinder";
 
 const team = (id: string, name: string, homeAway: string, rec: string) => ({
   id, homeAway, team: { id, name, abbreviation: name.slice(0, 3).toUpperCase(), displayName: name, logo: "" },
@@ -33,14 +30,8 @@ describe("no generated data", () => {
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("down")));
     expect(await fetchESPNEvents("NFL")).toEqual([]);
   });
-  it("predicts the same thing twice, with no EV when there are no odds", () => {
-    const match = mapESPNEventToMatch(event, "NFL")!;
-    for (const predict of [generateStatisticalEdgePrediction, generateValuePickPrediction]) {
-      const first = predict(match).prediction;
-      expect(first.evPercentage).toBeUndefined();
-      expect(Number.isFinite(first.confidence)).toBe(true);
-      expect(predict(match).prediction).toEqual(first);
-    }
+  it("attaches no prediction to a game", () => {
+    expect(mapESPNEventToMatch(event, "NFL")).not.toHaveProperty("prediction");
   });
   it("reads American prices from the feed as decimals", () => {
     const [m] = mapOddsApiToMatch([{
@@ -50,27 +41,5 @@ describe("no generated data", () => {
     }], [], "NFL");
     expect(m.odds.homeWin).toBeCloseTo(1.6667, 4);
     expect(m.odds.awayWin).toBeCloseTo(2.3, 4);
-  });
-});
-
-describe("prediction factors", () => {
-  it("uses only home field and record when nothing else is known", () => {
-    const { factors, reasoning } = runComprehensiveAnalysis(mapESPNEventToMatch(event, "NFL")!);
-    const moved = factors.filter(f => f.impact !== 0).map(f => f.name);
-    expect(moved).toEqual(["Home Court", "Season Record"]);
-    expect(reasoning.join(" ")).not.toMatch(/coach|matchup historically|back-to-back|rest|streak|HOT/i);
-  });
-  it("names both records when one team is clearly better", () => {
-    const m = mapESPNEventToMatch(event, "NFL")!;
-    m.awayTeam.record = "2-11";
-    const record = runComprehensiveAnalysis(m).factors.find(f => f.name === "Season Record")!;
-    expect(record).toMatchObject({ favoredTeam: "home", impact: 4 });
-    expect(record.description).toContain("10-3");
-  });
-  it("uses real recent results when present", () => {
-    const m = mapESPNEventToMatch(event, "NFL")!;
-    m.homeTeam.recentForm = ["W", "W", "W", "W", "W"];
-    m.awayTeam.recentForm = ["L", "L", "L", "L", "L"];
-    expect(runComprehensiveAnalysis(m).factors.find(f => f.name === "Momentum")!.impact).toBeGreaterThan(0);
   });
 });

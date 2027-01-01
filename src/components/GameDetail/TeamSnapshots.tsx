@@ -22,7 +22,9 @@ interface TeamStatProps {
 }
 
 const TeamStat: React.FC<TeamStatProps> = ({ icon, label, value, colorize }) => {
-  const displayValue = value ?? "—";
+  // ESPN leaves many of these out, mostly in college sports: show what exists
+  if (!value) return null;
+  const displayValue = value;
   const isPositive = typeof displayValue === "string" && displayValue.startsWith("+");
   const isNegative = typeof displayValue === "string" && displayValue.startsWith("-");
 
@@ -75,8 +77,10 @@ const TeamSnapshots: React.FC<TeamSnapshotsProps> = ({ match, league }) => {
     return "";
   };
 
-  const formatDiff = (diff: number | undefined) => {
-    if (diff === undefined || diff === null || isNaN(diff) || !isFinite(diff)) return "—";
+  const formatDiff = (record?: TeamSeasonRecord) => {
+    const diff = record?.pointDifferential;
+    // 0 scored and 0 allowed means the totals are missing
+    if (diff === undefined || !isFinite(diff) || !(record.pointsFor + record.pointsAgainst > 0)) return null;
     return `${diff > 0 ? "+" : ""}${diff} pt diff`;
   };
 
@@ -152,7 +156,7 @@ const TeamSnapshots: React.FC<TeamSnapshotsProps> = ({ match, league }) => {
             />
           }
           label="Pt Diff"
-          value={formatDiff(record?.pointDifferential)}
+          value={formatDiff(record)}
           colorize
         />
         <TeamStat
