@@ -7,14 +7,13 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { GroupedLeagueSelect, LEAGUE_CATEGORIES } from "@/components/filters/GroupedLeagueSelect";
 import LiveRefreshIndicator from "@/components/LiveRefreshIndicator";
-import { Radio, Clock, Flame, DollarSign, RefreshCw, Trophy } from "lucide-react";
+import { Radio, Clock, DollarSign, RefreshCw, Trophy } from "lucide-react";
 
 const ALL_LEAGUES = Object.values(LEAGUE_CATEGORIES).flatMap(cat => cat.leagues);
 
 interface CommandCenterTopBarProps {
   liveCount: number;
   upcomingCount: number;
-  hotPicksCount: number;
   sharpEdgeCount: number;
   selectedLeague: string;
   onLeagueChange: (league: string) => void;
@@ -31,7 +30,6 @@ interface CommandCenterTopBarProps {
 export const CommandCenterTopBar = memo(function CommandCenterTopBar({
   liveCount,
   upcomingCount,
-  hotPicksCount,
   sharpEdgeCount,
   selectedLeague,
   onLeagueChange,
@@ -71,14 +69,6 @@ export const CommandCenterTopBar = memo(function CommandCenterTopBar({
               <Clock className="h-3.5 w-3.5" />
               <span>Upcoming: {upcomingCount}</span>
             </div>
-
-            {/* Hot picks */}
-            {hotPicksCount > 0 && (
-              <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-medium bg-orange-500/10 text-orange-500">
-                <Flame className="h-3.5 w-3.5" />
-                <span>Hot: {hotPicksCount}</span>
-              </div>
-            )}
 
             {/* Prices beating Pinnacle by 2% or more */}
             {sharpEdgeCount > 0 && (

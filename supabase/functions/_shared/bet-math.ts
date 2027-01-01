@@ -23,7 +23,7 @@ export interface FeedEvent {
     key: string;
     title?: string;
     last_update?: string;
-    markets?: Array<{ key: string; outcomes: Array<{ name: string; price: number; point?: number }> }>;
+    markets?: Array<{ key: string; last_update?: string; outcomes: Array<{ name: string; price: number; point?: number }> }>;
   }>;
 }
 
@@ -202,17 +202,70 @@ export function finalScore(event: ScoreEvent): FinalScore | null {
   return { home: event.home_team, away: event.away_team, homeScore, awayScore };
 }
 
-const PICK_BOOKS = ["draftkings", "fanduel", "betmgm", "betrivers", "espnbet"];
+/** Saved picks carry this id. Change it if the rule changes, so records never mix. */
+export const PICK_ALGORITHM_ID = "price-edge-v1";
+const MIN_EDGE_PERCENT = 2;
+/** Gaps this big are nearly always an old or mistaken price, so they never count as a pick. */
+const MAX_EDGE_PERCENT = 10;
+const MAX_QUOTE_AGE_MS = 5 * 60_000;
 
-/** Moneyline from the first US book that prices both sides, in the order above. */
-export function bookMoneyline(event: FeedEvent): { home: number; away: number } | null {
-  for (const key of PICK_BOOKS) {
-    const outcomes = event.bookmakers?.find((b) => b.key === key)?.markets?.find((m) => m.key === "h2h")?.outcomes;
-    const home = outcomes?.find((o) => o.name === event.home_team)?.price;
-    const away = outcomes?.find((o) => o.name === event.away_team)?.price;
-    if (home && away) return { home, away };
+export interface Pick {
+  betType: "moneyline" | "spread" | "total";
+  side: BetSide;
+  line: number | null;
+  selection: string;
+  book: string;
+  /** American price at the book */
+  odds: number;
+  fairProbability: number;
+  edgePercent: number;
+}
+
+const PICK_MARKETS = [["h2h", "moneyline"], ["spreads", "spread"], ["totals", "total"]] as const;
+
+/**
+ * The best bet on an upcoming game, or null. A bet qualifies only when a book pays 2% to 10%
+ * more than Pinnacle's fair price on exactly the same line, with both prices under 5 minutes old.
+ */
+export function findPick(event: FeedEvent, now: number): Pick | null {
+  if (!(Date.parse(event.commence_time) > now)) return null;
+  const pinnacle = event.bookmakers?.find((b) => b.key === "pinnacle");
+  const signed = (n: number) => (n > 0 ? `+${n}` : `${n}`);
+  let best: Pick | null = null;
+
+  for (const [key, betType] of PICK_MARKETS) {
+    const quote = (book?: NonNullable<FeedEvent["bookmakers"]>[number]) => {
+      const market = book?.markets?.find((m) => m.key === key);
+      const age = now - Date.parse(market?.last_update ?? book?.last_update ?? "");
+      return market && age <= MAX_QUOTE_AGE_MS ? market.outcomes : null;
+    };
+    const sharp = quote(pinnacle);
+    const fair = sharp && fairProbabilities(sharp.map((o) => toDecimal(o.price)));
+    if (!sharp || !fair) continue;
+
+    for (const book of event.bookmakers ?? []) {
+      const outcomes = book.key === "pinnacle" ? null : quote(book);
+      if (!outcomes || outcomes.length !== sharp.length) continue;
+      sharp.forEach((target, i) => {
+        const offer = outcomes.find((o) => o.name === target.name && (o.point ?? null) === (target.point ?? null));
+        if (!offer) return;
+        const edgePercent = (fair[i] * toDecimal(offer.price) - 1) * 100;
+        if (!(edgePercent >= MIN_EDGE_PERCENT && edgePercent < MAX_EDGE_PERCENT)) return;
+        if (best && best.edgePercent >= edgePercent) return;
+        const side: BetSide | null = target.name === event.home_team ? "home" : target.name === event.away_team ? "away"
+          : target.name === "Over" ? "over" : target.name === "Under" ? "under" : target.name === "Draw" ? "draw" : null;
+        if (!side) return;
+        best = {
+          betType, side, line: target.point ?? null,
+          selection: target.point === undefined ? target.name
+            : betType === "total" ? `${target.name} ${target.point}` : `${target.name} ${signed(target.point)}`,
+          book: book.title ?? book.key, odds: offer.price, fairProbability: fair[i],
+          edgePercent: Math.round(edgePercent * 100) / 100,
+        };
+      });
+    }
   }
-  return null;
+  return best;
 }
 
 export interface OpeningRow {

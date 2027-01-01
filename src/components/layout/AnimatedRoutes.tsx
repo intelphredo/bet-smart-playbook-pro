@@ -19,12 +19,9 @@ const Calculators = lazy(() => import("@/pages/Calculators"));
 const ROITracker = lazy(() => import("@/pages/ROITracker"));
 const AIPredictions = lazy(() => import("@/pages/AIPredictions"));
 const RecentResultsPage = lazy(() => import("@/pages/RecentResultsPage"));
-const CompareAlgorithms = lazy(() => import("@/pages/CompareAlgorithms"));
-const BacktestSimulator = lazy(() => import("@/pages/BacktestSimulator"));
 const BankrollManager = lazy(() => import("@/pages/BankrollManager"));
 const BetHistory = lazy(() => import("@/pages/BetHistory"));
 const SavingsPage = lazy(() => import("@/pages/SavingsPage"));
-const LearningCenter = lazy(() => import("@/pages/LearningCenter"));
 const Settings = lazy(() => import("@/pages/Settings"));
 const Billing = lazy(() => import("@/pages/settings/Billing"));
 const Auth = lazy(() => import("@/pages/Auth"));
@@ -70,12 +67,9 @@ const AnimatedRoutes = () => {
         <Route path="/roi" element={<LazyPage><ROITracker /></LazyPage>} />
         <Route path="/ai-predictions" element={<LazyPage><AIPredictions /></LazyPage>} />
         <Route path="/recent-results" element={<LazyPage><RecentResultsPage /></LazyPage>} />
-        <Route path="/compare-algorithms" element={<LazyPage><CompareAlgorithms /></LazyPage>} />
-        <Route path="/backtest" element={<LazyPage><BacktestSimulator /></LazyPage>} />
         <Route path="/bankroll" element={<LazyPage><BankrollManager /></LazyPage>} />
         <Route path="/bet-history" element={<LazyPage><BetHistory /></LazyPage>} />
         <Route path="/savings" element={<LazyPage><SavingsPage /></LazyPage>} />
-        <Route path="/learning" element={<LazyPage><LearningCenter /></LazyPage>} />
         <Route path="/settings" element={<LazyPage><Settings /></LazyPage>} />
         <Route path="/settings/billing" element={<LazyPage><Billing /></LazyPage>} />
         <Route path="/profile" element={<LazyPage><Profile /></LazyPage>} />
@@ -87,8 +81,11 @@ const AnimatedRoutes = () => {
         {/* Legacy / invalid paths */}
         <Route path="/betslip" element={<Navigate to="/" replace />} />
         <Route path="/betting-trends" element={<Navigate to="/sharp-edges" replace />} />
-        <Route path="/algorithms" element={<Navigate to="/compare-algorithms" replace />} />
-        <Route path="/scenarios" element={<Navigate to="/learning" replace />} />
+        <Route path="/algorithms" element={<Navigate to="/ai-predictions" replace />} />
+        <Route path="/compare-algorithms" element={<Navigate to="/ai-predictions" replace />} />
+        <Route path="/backtest" element={<Navigate to="/ai-predictions" replace />} />
+        <Route path="/learning" element={<Navigate to="/ai-predictions" replace />} />
+        <Route path="/scenarios" element={<Navigate to="/ai-predictions" replace />} />
         <Route path="/rewards" element={<Navigate to="/" replace />} />
         <Route path="/creator" element={<Navigate to="/" replace />} />
 

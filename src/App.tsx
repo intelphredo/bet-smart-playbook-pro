@@ -11,7 +11,6 @@ import FloatingBetSlip from "@/components/BetSlip/FloatingBetSlip";
 import { PreferencesProvider } from "@/hooks/usePreferences";
 import AnimatedRoutes from "@/components/layout/AnimatedRoutes";
 import OnboardingModal from "@/components/onboarding/OnboardingModal";
-import { CalibrationProvider } from "@/components/ModelCalibration";
 import { CookieConsent, ResponsibleGamblingBadge } from "@/components/legal";
 import BettingAssistant from "@/components/BettingAssistant";
 import ErrorBoundary from "@/components/ErrorBoundary";
@@ -95,7 +94,7 @@ function App() {
         client={queryClient}
         persistOptions={{
           persister,
-          buster: 'real-odds-1', // discard caches saved before generated odds were removed
+          buster: 'price-picks-1', // discard caches saved when games carried made-up predictions
           maxAge: 24 * 60 * 60 * 1000, // 24 hours
           dehydrateOptions: {
             shouldDehydrateQuery: (query) => {
@@ -110,7 +109,6 @@ function App() {
             <OddsFormatProvider>
               <BetSlipProvider>
                 <TooltipProvider>
-                  <CalibrationProvider>
                     <Router>
                       <AnimatedRoutes />
                       <FloatingBetSlip />
@@ -119,7 +117,6 @@ function App() {
                       <CookieConsent />
                       <ResponsibleGamblingBadge />
                     </Router>
-                  </CalibrationProvider>
                   <Toaster richColors position="top-center" />
                 </TooltipProvider>
               </BetSlipProvider>

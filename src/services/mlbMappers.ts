@@ -190,22 +190,6 @@ export const mapMLBGameToMatch = (data: MLBScheduleResponse): Match[] => {
                 }
               : undefined;
 
-          const homeStrength = calculateMLBTeamStrength(homeTeam);
-          const awayStrength = calculateMLBTeamStrength(awayTeam);
-
-          let recommended: 'home' | 'away';
-          let confidence: number;
-
-          if (homeStrength > awayStrength) {
-            recommended = 'home';
-            confidence = Math.floor(50 + Math.min(25, (homeStrength - awayStrength) * 10));
-          } else {
-            recommended = 'away';
-            confidence = Math.floor(50 + Math.min(25, (awayStrength - homeStrength) * 10));
-          }
-
-          confidence = Math.max(51, Math.min(75, confidence));
-
           const startTime = extractGameDateTime(game);
 
           const match: Match = {
@@ -218,18 +202,6 @@ export const mapMLBGameToMatch = (data: MLBScheduleResponse): Match[] => {
             // real prices are attached later from the odds feed (see attachRealOdds).
             odds: { homeWin: 0, awayWin: 0 },
             liveOdds: [],
-            prediction: {
-              recommended,
-              confidence,
-              projectedScore: {
-                home: score
-                  ? score.home
-                  : Math.round(homeStrength * 0.09),
-                away: score
-                  ? score.away
-                  : Math.round(awayStrength * 0.09),
-              },
-            },
             status,
             score,
           };

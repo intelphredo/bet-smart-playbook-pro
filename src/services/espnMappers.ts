@@ -247,16 +247,6 @@ export const mapESPNEventToMatch = (event: ESPNEvent, league: League): Match | n
           }
         : undefined;
     
-    // Generate more balanced prediction
-    const homeTeamFavored = homeStrength > awayStrength;
-    const strengthDifference = Math.abs(homeStrength - awayStrength);
-    const confidence = 50 + Math.min(25, strengthDifference * 3); // 50-75 range based on strength diff
-    
-    // Create more realistic projectedScore based on team strength
-    const projectedHome = score ? score.home : Math.floor(getExpectedScore(league, homeStrength / 10));
-    const projectedAway = score ? score.away : Math.floor(getExpectedScore(league, awayStrength / 10));
-    
-    
     return {
       id: event.id,
       league,
@@ -264,14 +254,6 @@ export const mapESPNEventToMatch = (event: ESPNEvent, league: League): Match | n
       awayTeam,
       startTime: event.date,
       odds,
-      prediction: {
-        recommended: homeTeamFavored ? "home" : "away",
-        confidence: Math.round(confidence),
-        projectedScore: {
-          home: projectedHome,
-          away: projectedAway,
-        },
-      },
       status,
       score,
       liveOdds: [],

@@ -34,7 +34,7 @@ const footerLinks = [
 
 const features = [
   { icon: Zap, label: "Real-time Odds" },
-  { icon: TrendingUp, label: "AI Predictions" },
+  { icon: TrendingUp, label: "Tracked Picks" },
   { icon: Shield, label: "Pinnacle Comparison" },
 ];
 
@@ -156,7 +156,7 @@ const PageFooter = () => (
             </span>
           </Link>
           <p className="text-sm text-muted-foreground leading-relaxed mb-5">
-            AI-powered sports analytics and predictions to help you make smarter betting decisions.
+            Compare sportsbook prices with the sharpest line and track how your bets really do.
           </p>
           
           {/* Premium badge */}

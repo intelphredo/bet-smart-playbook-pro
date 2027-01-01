@@ -233,50 +233,6 @@ describe('mapOddsApiToMatch', () => {
     });
   });
 
-  describe('prediction generation', () => {
-    it('generates prediction recommendation', () => {
-      const result = mapOddsApiToMatch([mockOddsEvent], [], 'NBA' as League);
-      
-      expect(result[0].prediction).toBeDefined();
-      expect(['home', 'away', 'draw']).toContain(result[0].prediction!.recommended);
-    });
-
-    it('recommends favorite based on odds', () => {
-      const favoriteHomeEvent = {
-        ...mockOddsEvent,
-        bookmakers: [{
-          key: 'test',
-          title: 'Test',
-          markets: [{
-            key: 'h2h',
-            outcomes: [
-              { name: 'Los Angeles Lakers', price: 1.5 },
-              { name: 'Boston Celtics', price: 2.8 },
-            ],
-          }],
-        }],
-      };
-      const result = mapOddsApiToMatch([favoriteHomeEvent], [], 'NBA' as League);
-      
-      expect(result[0].prediction!.recommended).toBe('home');
-    });
-
-    it('generates confidence between 0 and 100', () => {
-      const result = mapOddsApiToMatch([mockOddsEvent], [], 'NBA' as League);
-      
-      expect(result[0].prediction!.confidence).toBeGreaterThanOrEqual(0);
-      expect(result[0].prediction!.confidence).toBeLessThanOrEqual(100);
-    });
-
-    it('includes projected score placeholder', () => {
-      const result = mapOddsApiToMatch([mockOddsEvent], [], 'NBA' as League);
-      
-      expect(result[0].prediction!.projectedScore).toBeDefined();
-      expect(result[0].prediction!.projectedScore!.home).toBe(0);
-      expect(result[0].prediction!.projectedScore!.away).toBe(0);
-    });
-  });
-
   describe('error handling', () => {
     it('returns empty array on error', () => {
       const result = mapOddsApiToMatch(null as any, [], 'NBA' as League);

@@ -100,7 +100,7 @@ export default function NavBar({ className }: NavBarProps) {
               <NavLink href="/odds" label="Best Odds" />
               <NavLink href="/calculators" label="Calculators" />
               <NavLink href="/roi" label="My Results" />
-              <NavLink href="/ai-predictions" label="AI Picks" />
+              <NavLink href="/ai-predictions" label="Picks" />
               <NavLink href="/standings" label="Standings" />
             </nav>
 

@@ -20,14 +20,11 @@ import {
   History,
   Settings,
   TrendingUp,
-  Brain,
-  GitCompare,
-  FlaskConical,
+  Target,
   Sparkles,
   ChevronRight,
   LogIn,
   LogOut,
-  GraduationCap,
 } from "lucide-react";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
@@ -38,6 +35,7 @@ const navGroups = [
   { title: "Find bets", items: [
     { path: "/", label: "Home", icon: Home },
     { path: "/sharp-edges", label: "Sharp Edges", icon: TrendingUp },
+    { path: "/ai-predictions", label: "EdgeIQ Picks", icon: Target },
     { path: "/odds", label: "Best Odds", icon: Scale },
     { path: "/calculators", label: "Calculators", icon: Calculator },
   ] },
@@ -50,12 +48,6 @@ const navGroups = [
     { path: "/games", label: "All Games", icon: CalendarDays },
     { path: "/standings", label: "Standings", icon: Trophy },
     { path: "/injuries", label: "Injuries", icon: AlertTriangle },
-  ] },
-  { title: "AI picks", items: [
-    { path: "/ai-predictions", label: "Pick History", icon: Brain },
-    { path: "/compare-algorithms", label: "Compare Models", icon: GitCompare },
-    { path: "/backtest", label: "Backtest", icon: FlaskConical },
-    { path: "/learning", label: "What Went Wrong", icon: GraduationCap },
   ] },
   { title: "Account", items: [{ path: "/settings", label: "Settings", icon: Settings }] },
 ];

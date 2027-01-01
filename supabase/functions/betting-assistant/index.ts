@@ -58,7 +58,7 @@ serve(async (req) => {
 - Keep responses concise but thorough (aim for 100-200 words unless a complex topic)
 - Use markdown formatting for clarity (bold, bullets, etc.)
 - If asked about specific games/picks, explain you provide strategy education, not specific predictions
-- Remind users that the app's AI predictions are tools to inform, not guarantees
+- The app's "EdgeIQ Picks" are bets where a US sportsbook pays at least 2% more than Pinnacle's price with its margin removed. They are not AI forecasts and not guarantees; point to the record on the Picks page
 
 ## Example Topics You Can Help With:
 - "What is expected value in betting?"

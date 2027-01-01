@@ -77,51 +77,12 @@ export interface Match {
   oddsEventId?: string;
   /** The first line posted, while ESPN still lists it. See utils/betting/openingOdds. */
   openingOdds?: OpeningOdds;
-  prediction: {
-    recommended: 'home' | 'away' | 'draw';
-    confidence: number;
-    projectedScore: {
-      home: number;
-      away: number;
-    };
-    algorithmId?: string;
-    // Sharp betting metrics
-    trueProbability?: number;
-    impliedOdds?: number;
-    expectedValue?: number;
-    evPercentage?: number;
-    kellyFraction?: number;
-    kellyStakeUnits?: number;
-    clvPercentage?: number;
-    beatClosingLine?: boolean;
-    // Calibration metrics
-    rawConfidence?: number;
-    isCalibrated?: boolean;
-    calibrationMultiplier?: number;
-    meetsCalibrationThreshold?: boolean;
-    isPaused?: boolean;
-    // Prediction locking
-    isLocked?: boolean;
-    lockedAt?: string;
-    reasoning?: string;
-    detailedReasoning?: string;
-    keyFactors?: string[];
-    riskLevel?: 'low' | 'medium' | 'high';
-    warningFlags?: string[];
-    analysisFactors?: Array<{
-      name: string;
-      impact: number;
-      description: string;
-      favoredTeam: 'home' | 'away' | 'neutral';
-    }>;
-  };
   status: 'scheduled' | 'pre' | 'live' | 'finished';
   score?: {
     home: number;
     away: number;
     period?: string;
   };
-  smartScore?: SmartScore;
   verification?: DataVerificationResult;
   lastUpdated?: string;
   isMockData?: boolean; // Flag to indicate this is mock/demo data

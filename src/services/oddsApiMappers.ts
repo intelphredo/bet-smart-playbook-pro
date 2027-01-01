@@ -85,14 +85,6 @@ export const mapOddsApiToMatch = (oddsData: any[], scoresData: any[], league: Le
         },
         liveOdds: liveOdds.length > 0 ? liveOdds : undefined,
         status: getEventStatus(event),
-        prediction: {
-          recommended: getRecommendedBet(homeOdds, awayOdds, drawOdds),
-          confidence: calculateConfidence(homeOdds, awayOdds, drawOdds),
-          projectedScore: {
-            home: 0, // Would need a more sophisticated algorithm
-            away: 0  // Would need a more sophisticated algorithm
-          }
-        }
       };
       
       // Add score if available from scores data

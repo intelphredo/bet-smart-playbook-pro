@@ -1,4 +1,3 @@
-
 import * as React from "react";
 import { Moon, Sun } from "lucide-react";
 
@@ -10,19 +9,19 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 
+/** index.html reads the same key before the page draws, so dark mode doesn't flash white. */
+const THEME_KEY = "edgeiq-theme";
+
+function setTheme(theme: "light" | "dark") {
+  document.documentElement.classList.toggle("dark", theme === "dark");
+  try {
+    localStorage.setItem(THEME_KEY, theme);
+  } catch {
+    // private browsing can block storage; the choice then lasts for this visit
+  }
+}
+
 export function ModeToggle() {
-  const [theme, setThemeState] = React.useState<"dark" | "light" | "system">("light");
-
-  React.useEffect(() => {
-    const isDark = document.documentElement.classList.contains("dark");
-    setThemeState(isDark ? "dark" : "light");
-  }, []);
-
-  React.useEffect(() => {
-    const isDark = theme === "dark";
-    document.documentElement.classList.toggle("dark", isDark);
-  }, [theme]);
-
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -33,12 +32,8 @@ export function ModeToggle() {
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
-        <DropdownMenuItem onClick={() => setThemeState("light")}>
-          Light
-        </DropdownMenuItem>
-        <DropdownMenuItem onClick={() => setThemeState("dark")}>
-          Dark
-        </DropdownMenuItem>
+        <DropdownMenuItem onClick={() => setTheme("light")}>Light</DropdownMenuItem>
+        <DropdownMenuItem onClick={() => setTheme("dark")}>Dark</DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
   );

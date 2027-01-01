@@ -1,4 +1,4 @@
-// Command Center Home Page - 3-column dashboard showing everything at a glance
+// Command Center Home Page - dashboard showing everything at a glance
 import { useState, useMemo, useCallback, useDeferredValue, startTransition, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { League, Match } from "@/types/sports";
@@ -7,8 +7,7 @@ import PageFooter from "@/components/PageFooter";
 import { useSportsData } from "@/hooks/useSportsData";
 import { useSharpEdges } from "@/hooks/useSharpEdges";
 import { scoreStripGames } from "@/utils/scoreStrip";
-import { applySmartScores } from "@/utils/smartScoreCalculator";
-import { useLockedPredictions } from "@/hooks/useLockedPredictions";
+import { PicksPanel } from "@/components/Picks/PicksPanel";
 import { toast } from "sonner";
 import { usePreferences } from "@/hooks/usePreferences";
 
@@ -21,16 +20,11 @@ import { LiveScoresProvider } from "@/providers/LiveScoresProvider";
 import {
   CommandCenterTopBar,
   SharpEdgePanel,
-  TopValuePanel,
-  AIPredictionsPanel,
   RecentGamesStrip,
 } from "@/components/CommandCenter";
 
 // Existing components still used
 import { PredictionDisclaimer } from "@/components/legal";
-import { useSmartNotifications } from "@/hooks/useSmartNotifications";
-import { useHighValueAlerts } from "@/hooks/useHighValueAlerts";
-import { useIntelligentAlerts } from "@/hooks/useIntelligentAlertsHook";
 import { GroupedLeagueSelect, LEAGUE_CATEGORIES } from "@/components/filters/GroupedLeagueSelect";
 import { LazyRender } from "@/components/ui/lazy-render";
 
@@ -48,9 +42,9 @@ const Index = () => {
   }, []);
 
   const {
-    upcomingMatches: rawUpcoming,
-    liveMatches: rawLive,
-    finishedMatches: rawFinished,
+    upcomingMatches,
+    liveMatches,
+    finishedMatches,
     isLoading,
     isFetching,
     refetchWithTimestamp,
@@ -64,14 +58,6 @@ const Index = () => {
     useExternalApis: true,
   });
 
-  // Load the picks saved on the server, so they are shown instead of new ones
-  useLockedPredictions();
-
-  // Apply smart scores
-  const upcomingMatches = useMemo(() => applySmartScores(rawUpcoming), [rawUpcoming]);
-  const liveMatches = useMemo(() => applySmartScores(rawLive), [rawLive]);
-  const finishedMatches = useMemo(() => rawFinished, [rawFinished]);
-
   // Filter by league
   const filterByLeague = useCallback((matches: Match[]) => {
     if (selectedLeague === "ALL") return matches;
@@ -81,40 +67,6 @@ const Index = () => {
   const filteredUpcoming = useMemo(() => filterByLeague(upcomingMatches), [upcomingMatches, filterByLeague]);
   const filteredLive = useMemo(() => filterByLeague(liveMatches), [liveMatches, filterByLeague]);
   const filteredFinished = useMemo(() => filterByLeague(finishedMatches), [finishedMatches, filterByLeague]);
-
-  // Active matches (upcoming + live)
-  const allActiveMatches = useMemo(() => [...filteredUpcoming, ...filteredLive], [filteredUpcoming, filteredLive]);
-
-  // High-value alerts
-  useHighValueAlerts({
-    matches: allActiveMatches,
-    confidenceThreshold: 75,
-    smartScoreThreshold: 70,
-    evThreshold: 5,
-    enabled: true,
-  });
-
-  // Smart notifications
-  useSmartNotifications({
-    matches: allActiveMatches,
-    enabled: true,
-    valueThreshold: 5,
-    confidenceThreshold: 70,
-    maxAlertsPerDay: 2,
-    enableInjuryMonitoring: true,
-  });
-
-  // Intelligent notification engine
-  useIntelligentAlerts({
-    matches: allActiveMatches,
-    enabled: true,
-  });
-
-  // Computed stats
-  const hotPicksCount = useMemo(() =>
-    allActiveMatches.filter(m => (m.prediction?.confidence || 0) >= 75).length,
-    [allActiveMatches]
-  );
 
   // Same feed as the Sharp Edges panel, so this costs no extra request
   const { edges: sharpEdges } = useSharpEdges(selectedLeague as League | "ALL");
@@ -158,7 +110,6 @@ const Index = () => {
         <CommandCenterTopBar
           liveCount={filteredLive.length}
           upcomingCount={filteredUpcoming.length}
-          hotPicksCount={hotPicksCount}
           sharpEdgeCount={sharpEdges.length}
           selectedLeague={selectedLeague}
           onLeagueChange={handleLeagueChange}
@@ -169,29 +120,22 @@ const Index = () => {
           activeInterval={activeInterval}
           onRefresh={handleRefresh}
           isLoading={isLoading}
-          totalGames={(rawUpcoming?.length ?? 0) + (rawLive?.length ?? 0)}
+          totalGames={(upcomingMatches?.length ?? 0) + (liveMatches?.length ?? 0)}
         />
 
-        {/* Main Content - 3 Column Command Center */}
+        {/* Main Content - Command Center */}
         <main className="flex-1">
           <div className="container px-4 py-6">
             {/* Prediction Disclaimer */}
             <PredictionDisclaimer className="mb-4" />
 
-            {/* 3-Column Grid - stacks on mobile */}
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-6">
+            {/* 2-Column Grid - stacks on mobile */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-6">
               {/* LEFT: prices that beat Pinnacle */}
               <SharpEdgePanel league={selectedLeague} />
 
-              {/* CENTER: Top Rated Value */}
-              <TopValuePanel
-                matches={filteredUpcoming}
-              />
-
-              {/* RIGHT: AI Picks & Learning */}
-              <AIPredictionsPanel
-                matches={allActiveMatches}
-              />
+              {/* RIGHT: picks and their record */}
+              <PicksPanel league={selectedLeague} />
             </div>
 
             {/* BOTTOM: Recent Games + Live Scores (lazy-loaded) */}

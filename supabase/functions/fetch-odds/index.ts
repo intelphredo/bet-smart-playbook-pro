@@ -2,6 +2,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { checkRateLimit, rateLimitResponse, RATE_LIMITS } from "../_shared/rate-limiter.ts";
 import { fetchWithRetry } from "../_shared/fetch-utils.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
+import { BOOKMAKERS } from "../_shared/odds-api.ts";
 import { openingRows } from "../_shared/bet-math.ts";
 import { ACTIVE_LEAGUES, SPORT_KEYS } from "../_shared/sport-keys.ts";
 
@@ -11,12 +12,6 @@ const corsHeaders = {
 };
 
 const ODDS_API_BASE_URL = "https://api.the-odds-api.com/v4";
-
-// Pinnacle is the sharp reference; the rest are books to bet at. Up to 10 books cost the
-// same as one region, so don't add an 11th. Caesars (williamhill_us) and Fanatics only
-// return prices on a paid Odds API plan. Keep src/utils/betting/sportsbooks.ts in step.
-const DEFAULT_BOOKMAKERS = Deno.env.get("ODDS_BOOKMAKERS") ||
-  "pinnacle,fanduel,draftkings,betmgm,williamhill_us,fanatics,betrivers,espnbet,hardrockbet,ballybet";
 
 // Visitors share one upstream call for two minutes instead of each spending credits
 const CACHE_TTL_MS = 2 * 60 * 1000;
@@ -62,7 +57,7 @@ Deno.serve(async (req) => {
     const league = url.searchParams.get("league") || "ALL";
     // Fixed here, not read from the URL: callers must not be able to raise the credit cost
     const markets = "h2h,spreads,totals";
-    const bookmakers = DEFAULT_BOOKMAKERS;
+    const bookmakers = BOOKMAKERS;
 
     const cacheKey = league;
     const cached = cache.get(cacheKey);

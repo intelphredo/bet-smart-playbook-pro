@@ -171,6 +171,8 @@ export const TeamLogoImage: React.FC<TeamLogoImageProps> = memo(({
         className={cn(
           sizeClasses[size],
           "object-contain rounded-full transition-opacity duration-200",
+          // Black and navy logos vanish on the dark theme without a light backing
+          "dark:bg-white/90 dark:p-[8%]",
           isLoading ? "opacity-0" : "opacity-100"
         )}
         onLoad={() => setImageLoaded(true)}
