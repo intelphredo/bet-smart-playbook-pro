@@ -3,7 +3,7 @@ import { readInjuries, injuriesFor } from "@/hooks/useESPNInjuries";
 import { toScore } from "@/services/espnHeadToHead";
 import { Match, Team } from "@/types/sports";
 import { payoutWords, spreadWords, totalWords } from "../betWords";
-import { bestOfEachMarket, liveChance } from "../gameTake";
+import { bestOfEachMarket, liveChance, totalForecast } from "../gameTake";
 
 const NOW = Date.parse("2027-01-02T00:00:00Z");
 const ago = (minutes: number) => new Date(NOW - minutes * 60_000).toISOString();
@@ -31,6 +31,19 @@ describe("bestOfEachMarket", () => {
   });
   it("offers nothing once the game has started", () => {
     expect(bestOfEachMarket(game([quote("pinnacle", 1.95, 1.95), quote("a", 2.1, 1.8)], NOW - 1), [], NOW).options).toEqual([]);
+  });
+});
+
+describe("totalForecast", () => {
+  const totals = (total: number, overOdds: number, underOdds: number) => ({ ...quote("pinnacle", 1.5, 2.6), totals: { total, overOdds, underOdds } });
+  it("gives the chance, and a football score from the spread", () => {
+    const q = { ...totals(49.5, 1.87, 2.03), spread: { homeSpread: -17.5, awaySpread: 17.5, homeSpreadOdds: 1.9, awaySpreadOdds: 1.9 } };
+    expect(totalForecast({ ...game([q]), league: "NCAAF" } as Match, NOW)).toMatchObject({ line: 49.5, over: 52, under: 48, score: { home: 34, away: 16 } });
+    expect(totalForecast(game([q]), NOW)?.score).toBeNull(); // hockey
+  });
+  it("says nothing without a recent Pinnacle total, or after the start", () => {
+    expect(totalForecast(game([quote("pinnacle", 1.9, 1.9)]), NOW)).toBeNull();
+    expect(totalForecast(game([totals(6.5, 1.9, 1.9)], NOW - 1), NOW)).toBeNull();
   });
 });
 

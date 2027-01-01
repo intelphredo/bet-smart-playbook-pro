@@ -78,6 +78,12 @@ export function SharpEdgeCard({ edge, openings = [], compact = false }: Props) {
         </div>
       </dl>
 
+      {edge.sharpLine !== undefined && (
+        <p className="mt-2 text-xs text-muted-foreground">
+          Pinnacle's number is {edge.market === "spread" && edge.sharpLine > 0 ? "+" : ""}{edge.sharpLine}, so {edge.selection} wins more often. The real edge is bigger than shown.
+        </p>
+      )}
+
       {first.length > 0 && (
         <p className="mt-2 text-[11px] text-muted-foreground tabular-nums" data-testid="first-prices">
           <span className="font-medium">First saved:</span> {first.join(" · ")}

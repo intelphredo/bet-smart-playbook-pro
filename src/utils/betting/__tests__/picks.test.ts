@@ -43,6 +43,16 @@ describe("findPick", () => {
     expect(findPick(event(pin, book("fanduel", { ml: [-130, 122] })), Date.parse("2027-01-10T21:00:01Z"))).toBeNull();
     expect(findPick(event(book("draftkings", { ml: [-120, 110] }), book("fanduel", { ml: [-130, 122] })), NOW)).toBeNull();
   });
+  it("takes a better number than Pinnacle's, never a worse or far-off one", () => {
+    const sharp = book("pinnacle", { total: [44.5, -105, -105] });
+    expect(findPick(event(sharp, book("fanduel", { total: [44, 108, -140] })), NOW, "NFL")).toMatchObject({ selection: "Over 44", line: 44, side: "over" });
+    expect(findPick(event(sharp, book("fanduel", { total: [45, -140, 108] })), NOW, "NFL")).toMatchObject({ selection: "Under 45", side: "under" });
+    expect(findPick(event(sharp, book("fanduel", { total: [45, 108, -140] })), NOW, "NFL")).toBeNull();
+    expect(findPick(event(sharp, book("fanduel", { total: [42.5, 108, -140] })), NOW, "NFL")).toBeNull();
+    const puck = book("pinnacle", { total: [6.5, -105, -105] });
+    expect(findPick(event(puck, book("fanduel", { total: [6, 108, -140] })), NOW, "NHL")).toMatchObject({ selection: "Over 6" });
+    expect(findPick(event(puck, book("fanduel", { total: [5.5, 108, -140] })), NOW, "NHL")).toBeNull();
+  });
   it("agrees with the Sharp Edges page on the same prices", () => {
     const quote = (id: string, h: number, a: number) => ({ homeWin: h, awayWin: a, updatedAt: ago(1), sportsbook: { id, name: id, logo: "", isAvailable: true } });
     const match = {

@@ -223,11 +223,19 @@ export interface Pick {
 
 const PICK_MARKETS = [["h2h", "moneyline"], ["spreads", "spread"], ["totals", "total"]] as const;
 
+/** True when a bet on `offered` can never do worse than the same bet on `target`, and isn't suspiciously far from it. */
+function isComparable(name: string, offered: number | undefined, target: number | undefined, league: string): boolean {
+  if (offered === undefined || target === undefined) return offered === target;
+  const gain = name === "Over" ? target - offered : offered - target;
+  return gain >= 0 && gain <= (league === "NHL" || league === "MLB" ? 0.5 : 1.5);
+}
+
 /**
  * The best bet on an upcoming game, or null. A bet qualifies only when a book pays 2% to 10%
- * more than Pinnacle's fair price on exactly the same line, with both prices under 5 minutes old.
+ * more than Pinnacle's fair price, on the same number or one that can only do better (Over 44
+ * against Pinnacle's Over 44.5), with both prices under 5 minutes old.
  */
-export function findPick(event: FeedEvent, now: number): Pick | null {
+export function findPick(event: FeedEvent, now: number, league = ""): Pick | null {
   if (!(Date.parse(event.commence_time) > now)) return null;
   const pinnacle = event.bookmakers?.find((b) => b.key === "pinnacle");
   const signed = (n: number) => (n > 0 ? `+${n}` : `${n}`);
@@ -247,7 +255,7 @@ export function findPick(event: FeedEvent, now: number): Pick | null {
       const outcomes = book.key === "pinnacle" ? null : quote(book);
       if (!outcomes || outcomes.length !== sharp.length) continue;
       sharp.forEach((target, i) => {
-        const offer = outcomes.find((o) => o.name === target.name && (o.point ?? null) === (target.point ?? null));
+        const offer = outcomes.find((o) => o.name === target.name && isComparable(o.name, o.point, target.point, league));
         if (!offer) return;
         const edgePercent = (fair[i] * toDecimal(offer.price) - 1) * 100;
         if (!(edgePercent >= MIN_EDGE_PERCENT && edgePercent < MAX_EDGE_PERCENT)) return;
@@ -256,9 +264,9 @@ export function findPick(event: FeedEvent, now: number): Pick | null {
           : target.name === "Over" ? "over" : target.name === "Under" ? "under" : target.name === "Draw" ? "draw" : null;
         if (!side) return;
         best = {
-          betType, side, line: target.point ?? null,
-          selection: target.point === undefined ? target.name
-            : betType === "total" ? `${target.name} ${target.point}` : `${target.name} ${signed(target.point)}`,
+          betType, side, line: offer.point ?? null,
+          selection: offer.point === undefined ? target.name
+            : betType === "total" ? `${target.name} ${offer.point}` : `${target.name} ${signed(offer.point)}`,
           book: book.title ?? book.key, odds: offer.price, fairProbability: fair[i],
           edgePercent: Math.round(edgePercent * 100) / 100,
         };

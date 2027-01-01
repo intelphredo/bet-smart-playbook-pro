@@ -18,9 +18,9 @@ const american = (n: number) => (n > 0 ? `+${Math.round(n)}` : `${Math.round(n)}
 const fairAmerican = (p: number) => american(p <= 0.5 ? (1 / p - 1) * 100 : -100 / (1 / p - 1));
 
 /** The best bet on a game at the books this person uses. An empty list means any book. */
-export function pickFor(event: FeedEvent, books: string[], now: number): Pick | null {
-  if (books.length === 0) return findPick(event, now);
-  return findPick({ ...event, bookmakers: event.bookmakers?.filter((b) => b.key === "pinnacle" || books.includes(b.key)) }, now);
+export function pickFor(event: FeedEvent, books: string[], now: number, league = ""): Pick | null {
+  if (books.length === 0) return findPick(event, now, league);
+  return findPick({ ...event, bookmakers: event.bookmakers?.filter((b) => b.key === "pinnacle" || books.includes(b.key)) }, now, league);
 }
 
 export function priceMessage(event: FeedEvent, pick: Pick): PushMessage {

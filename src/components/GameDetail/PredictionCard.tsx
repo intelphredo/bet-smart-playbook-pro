@@ -6,7 +6,7 @@ import { useOddsApi } from "@/hooks/useOddsApi";
 import { usePicks } from "@/hooks/usePicks";
 import { formatTimeWithZone } from "@/lib/appTime";
 import { Match } from "@/types/sports";
-import { bestOfEachMarket, liveChance } from "@/utils/betting/gameTake";
+import { bestOfEachMarket, liveChance, totalForecast } from "@/utils/betting/gameTake";
 import { safeStakePercent } from "@/utils/betting/priceCheck";
 import { winChance } from "@/utils/betting/winChance";
 
@@ -28,6 +28,8 @@ export function PredictionCard({ match }: { match: Match }) {
   const live = isLive ? liveChance(match) ?? liveChance(priced) : null;
   const chance = pregame ?? live;
   const { options, bet } = isLive || isOver ? { options: [], bet: null } : bestOfEachMarket(priced, books);
+  const total = isOver ? null : totalForecast(match) ?? totalForecast(priced);
+  const opened = match.openingOdds?.total?.line;
   const favorite = chance && (chance.home === chance.away ? null : chance.home > chance.away ? match.homeTeam.name : match.awayTeam.name);
   const loading = (isLoading || picksLoading) && !chance && !pick;
 
@@ -52,6 +54,21 @@ export function PredictionCard({ match }: { match: Match }) {
             </div>
             <p className="text-xs text-muted-foreground">
               From {live ? `the live ${live.book}` : "the Pinnacle"} price at {formatTimeWithZone(chance.updatedAt)}, with the sportsbook's cut removed.
+            </p>
+          </div>
+        )}
+
+        {total && (
+          <div className="space-y-1" data-testid="total-forecast">
+            <p className="text-base font-semibold">
+              {total.over === total.under
+                ? `Total ${total.line}: over and under are even`
+                : `${total.over > total.under ? "Over" : "Under"} ${total.line} is ${Math.max(total.over, total.under)}% likely`}
+            </p>
+            <p className="text-xs text-muted-foreground">
+              Over {total.over}% · Under {total.under}%.
+              {total.score && ` The prices point to about ${match.awayTeam.name} ${total.score.away}, ${match.homeTeam.name} ${total.score.home}.`}
+              {!isLive && opened !== undefined && opened !== total.line && ` The total started at ${opened} and has moved ${total.line > opened ? "up" : "down"}.`}
             </p>
           </div>
         )}

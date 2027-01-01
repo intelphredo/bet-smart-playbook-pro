@@ -51,12 +51,21 @@ describe("findSharpEdges", () => {
   it("needs a Pinnacle quote", () => {
     expect(find(game([quote("fanduel", { homeWin: 3 }), quote("betmgm")]))).toHaveLength(0);
   });
-  it("never compares different lines", () => {
+  it("never compares a worse line", () => {
     const spread = (h: number, price: number) => ({ homeSpread: h, homeSpreadOdds: price, awaySpread: -h, awaySpreadOdds: 1.8 });
     const sharp = quote("pinnacle", { spread: { homeSpread: -3, homeSpreadOdds: 1.95, awaySpread: 3, awaySpreadOdds: 1.95 } });
     expect(find(game([sharp, quote("fanduel", { spread: spread(-3.5, 2.2) })]))).toHaveLength(0);
     const [edge] = find(game([sharp, quote("fanduel", { spread: spread(-3, 2.1) })]));
     expect(edge).toMatchObject({ market: "spread", line: -3, canPush: true, selection: "Denver Broncos -3" });
+  });
+  it("counts a better number, and warns when it is far off", () => {
+    const totals = (total: number, overOdds: number, underOdds = 1.7) => ({ totals: { total, overOdds, underOdds } });
+    const sharp = quote("pinnacle", totals(44.5, 1.95, 1.95));
+    const [edge] = find(game([sharp, quote("fanduel", totals(44, 2.1))]));
+    expect(edge).toMatchObject({ selection: "Over 44", line: 44, sharpLine: 44.5, suspicious: false, canPush: false });
+    expect(edge.evPercent).toBeCloseTo(5, 5);
+    expect(find(game([sharp, quote("fanduel", totals(45, 2.1))]))).toHaveLength(0);
+    expect(find(game([sharp, quote("fanduel", totals(42, 2.1))]))[0].suspicious).toBe(true);
   });
   it("checks totals", () => {
     const [edge] = find(game([
