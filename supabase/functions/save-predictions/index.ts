@@ -3,6 +3,7 @@ import { createClient } from "jsr:@supabase/supabase-js@2";
 import { checkRateLimit, rateLimitResponse, RATE_LIMITS } from "../_shared/rate-limiter.ts";
 import { findPick, PICK_ALGORITHM_ID } from "../_shared/bet-math.ts";
 import { fetchPrices, fetchUpcomingEvents } from "../_shared/odds-api.ts";
+import { sendPriceAlerts } from "../_shared/push-store.ts";
 import { ACTIVE_LEAGUES } from "../_shared/sport-keys.ts";
 
 const corsHeaders = {
@@ -37,6 +38,7 @@ Deno.serve(async (req) => {
     const supabase = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
     let games = 0;
     let saved = 0;
+    let alerted = 0;
     const errors: string[] = [];
 
     for (const league of ACTIVE_LEAGUES) {
@@ -46,6 +48,11 @@ Deno.serve(async (req) => {
         if ((await fetchUpcomingEvents(league, from, from + WINDOW_MS)).length === 0) continue;
         const events = await fetchPrices(league, from, from + WINDOW_MS);
         games += events.length;
+        // Right away, while the price is fresh. Trouble with alerts must not stop the picks.
+        alerted += await sendPriceAlerts(supabase, events).catch((e) => {
+          console.error(`Alerts for ${league} failed:`, e);
+          return 0;
+        });
 
         const rows = events.flatMap((event) => {
           const now = Date.now();
@@ -96,7 +103,7 @@ Deno.serve(async (req) => {
     }
 
     const ok = errors.length === 0;
-    return json({ success: ok, data: { games, saved }, ...(ok ? {} : { errors }) }, ok ? 200 : 502);
+    return json({ success: ok, data: { games, saved, alerted }, ...(ok ? {} : { errors }) }, ok ? 200 : 502);
   } catch (error) {
     console.error("Error in save-predictions:", error);
     return json({ success: false, error: "Could not save picks" }, 500);

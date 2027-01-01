@@ -11,7 +11,7 @@ import {
   BarChart2,
   Wallet,
   History,
-  Settings,
+Bell, Settings,
   Zap,
   Target,
   Activity,
@@ -41,6 +41,7 @@ const toolsNavItems = [
 ];
 
 const settingsNavItems = [
+  { path: '/alerts', label: 'Phone alerts', icon: Bell },
   { path: '/settings', label: 'Settings', icon: Settings },
 ];
 

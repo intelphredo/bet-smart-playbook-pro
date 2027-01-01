@@ -21,6 +21,7 @@ const ROUTE_CONFIG: Record<string, { label: string; parent?: string }> = {
   "/bankroll": { label: "Bankroll Manager", parent: "/" },
   "/bet-history": { label: "Bet History", parent: "/" },
   "/savings": { label: "Savings Vault", parent: "/" },
+  "/alerts": { label: "Alerts", parent: "/" },
   "/settings": { label: "Settings", parent: "/" },
   "/auth": { label: "Sign In" },
 };

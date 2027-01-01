@@ -475,6 +475,11 @@ export type Database = {
       }
       push_subscriptions: {
         Row: {
+          books: string[]
+          endpoint: string | null
+          paused_until: string | null
+          prices: boolean
+          results: boolean
           created_at: string | null
           id: string
           subscription: NonNullable<Json>
@@ -483,6 +488,10 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          books?: string[]
+          paused_until?: string | null
+          prices?: boolean
+          results?: boolean
           created_at?: string | null
           id?: string
           subscription: NonNullable<Json>
@@ -490,6 +499,10 @@ export type Database = {
           user_id: string
         }
         Update: {
+          books?: string[]
+          paused_until?: string | null
+          prices?: boolean
+          results?: boolean
           created_at?: string | null
           id?: string
           subscription?: NonNullable<Json>

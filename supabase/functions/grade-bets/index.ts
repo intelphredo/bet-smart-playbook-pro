@@ -3,6 +3,7 @@ import { createClient } from "jsr:@supabase/supabase-js@2";
 import { checkRateLimit, rateLimitResponse, RATE_LIMITS } from "../_shared/rate-limiter.ts";
 import { type FinalScore, gradeBet, mayBeFinal, profitOnWin } from "../_shared/bet-math.ts";
 import { fetchFinalScores } from "../_shared/odds-api.ts";
+import { sendResultAlerts } from "../_shared/push-store.ts";
 import { SPORT_KEYS } from "../_shared/sport-keys.ts";
 
 const corsHeaders = {
@@ -91,6 +92,8 @@ Deno.serve(async (req) => {
     if (alerts.length > 0) {
       const { error: alertError } = await supabase.from("user_alerts").insert(alerts);
       if (alertError) console.error("Creating alerts failed:", alertError);
+      await sendResultAlerts(supabase, alerts as Parameters<typeof sendResultAlerts>[1])
+        .catch((e) => console.error("Sending alerts failed:", e));
     }
 
     const ok = errors.length === 0;
