@@ -84,45 +84,10 @@ export const MatchCard: React.FC<MatchCardProps> = ({ game, expanded = false }) 
       <CardContent className="pt-0 pb-4 px-4 space-y-4">
         {/* Teams and Scores */}
         <div className="grid grid-cols-3 gap-4 items-center">
-          {/* Home Team */}
-          <div className="text-center">
-            <p className={cn(
-              "text-sm font-semibold truncate",
-              hasScore && isFinished && score.home > score.away && "text-green-500"
-            )}>
-              {game.homeTeam}
-            </p>
-            {hasScore && (
-              <p className={cn(
-                "text-2xl font-bold mt-1 tabular-nums transition-all",
-                isLive && "text-red-500",
-                isFinished && score.home > score.away && "text-green-500"
-              )}>
-                {score.home}
-              </p>
-            )}
-          </div>
-
-          {/* Center - VS or Score Separator */}
-          <div className="text-center">
-            {hasScore ? (
-              <div className="space-y-1">
-                <span className="text-xl font-bold text-muted-foreground">-</span>
-                {isLive && score?.period && (
-                  <p className="text-[10px] text-muted-foreground bg-accent px-2 py-0.5 rounded-full">
-                    {score?.period}
-                  </p>
-                )}
-              </div>
-            ) : (
-              <span className="text-sm text-muted-foreground font-medium">vs</span>
-            )}
-          </div>
-
           {/* Away Team */}
           <div className="text-center">
             <p className={cn(
-              "text-sm font-semibold truncate",
+              "text-sm font-semibold break-words",
               hasScore && isFinished && score.away > score.home && "text-green-500"
             )}>
               {game.awayTeam}
@@ -134,6 +99,27 @@ export const MatchCard: React.FC<MatchCardProps> = ({ game, expanded = false }) 
                 isFinished && score.away > score.home && "text-green-500"
               )}>
                 {score.away}
+              </p>
+            )}
+          </div>
+
+          <span className="text-center text-sm font-medium text-muted-foreground">@</span>
+
+          {/* Home Team */}
+          <div className="text-center">
+            <p className={cn(
+              "text-sm font-semibold break-words",
+              hasScore && isFinished && score.home > score.away && "text-green-500"
+            )}>
+              {game.homeTeam}
+            </p>
+            {hasScore && (
+              <p className={cn(
+                "text-2xl font-bold mt-1 tabular-nums transition-all",
+                isLive && "text-red-500",
+                isFinished && score.home > score.away && "text-green-500"
+              )}>
+                {score.home}
               </p>
             )}
           </div>
@@ -158,15 +144,15 @@ export const MatchCard: React.FC<MatchCardProps> = ({ game, expanded = false }) 
             </div>
             <div className="grid grid-cols-2 gap-3 text-xs">
               <div className="flex justify-between items-center p-2 rounded bg-background/50">
-                <span className="text-muted-foreground truncate">{game.homeTeam}</span>
+                <span className="text-muted-foreground truncate">{game.awayTeam}</span>
                 <span className={cn("font-bold tabular-nums", isFanDuel && "text-primary")}>
-                  {formatMoneylineOdds(primaryOdds.homeWin)}
+                  {primaryOdds.awayWin > 1 ? formatMoneylineOdds(primaryOdds.awayWin) : "No price"}
                 </span>
               </div>
               <div className="flex justify-between items-center p-2 rounded bg-background/50">
-                <span className="text-muted-foreground truncate">{game.awayTeam}</span>
+                <span className="text-muted-foreground truncate">{game.homeTeam}</span>
                 <span className={cn("font-bold tabular-nums", isFanDuel && "text-primary")}>
-                  {formatMoneylineOdds(primaryOdds.awayWin)}
+                  {primaryOdds.homeWin > 1 ? formatMoneylineOdds(primaryOdds.homeWin) : "No price"}
                 </span>
               </div>
             </div>
@@ -177,7 +163,7 @@ export const MatchCard: React.FC<MatchCardProps> = ({ game, expanded = false }) 
                 <div className="flex justify-between text-muted-foreground">
                   <span>Spread</span>
                   <span className="font-medium text-foreground">
-                    {primaryOdds.spread.homeSpread > 0 ? '+' : ''}{primaryOdds.spread.homeSpread}
+                    {game.homeTeam} {primaryOdds.spread.homeSpread > 0 ? '+' : ''}{primaryOdds.spread.homeSpread}
                   </span>
                 </div>
               </div>

@@ -104,7 +104,7 @@ const TeamSnapshots: React.FC<TeamSnapshotsProps> = ({ match, league }) => {
       )}
     >
       <div className="flex items-center gap-2 mb-3">
-        <TeamLogo teamName={team?.name || ""} league={league} size="sm" />
+        <TeamLogo teamName={team?.name || ""} logoUrl={team?.logo} league={league} size="sm" />
         <div className="flex-1 min-w-0">
           <p className="font-semibold text-sm truncate">{team?.name || "Unknown"}</p>
           <p className="text-[10px] text-muted-foreground">

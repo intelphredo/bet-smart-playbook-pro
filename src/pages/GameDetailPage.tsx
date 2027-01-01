@@ -8,6 +8,7 @@ import HeadToHeadHistory from "@/components/match/HeadToHeadHistory";
 import TeamNewsInjuries from "@/components/match/TeamNewsInjuries";
 import { GamePrices } from "@/components/Odds/GamePrices";
 import { Card, CardContent } from "@/components/ui/card";
+import { withTeamTitles } from "@/utils/teamName";
 import { Button } from "@/components/ui/button";
 import { AlertTriangle, ArrowLeft } from "lucide-react";
 import { motion } from "framer-motion";
@@ -56,10 +57,11 @@ const GameDetailPage: React.FC = () => {
     useExternalApis: true,
   });
 
-  const match = useMemo(
+  const found = useMemo(
     () => [...upcomingMatches, ...liveMatches, ...finishedMatches].find((m) => m.id === id),
     [upcomingMatches, liveMatches, finishedMatches, id]
   );
+  const match = useMemo(() => found && withTeamTitles(found), [found]);
 
   // Loading state
   if (isLoading) {
@@ -145,7 +147,7 @@ const GameDetailPage: React.FC = () => {
 
         {/* Every book's price */}
         <div ref={(el) => { sectionRefs.current[sectionIndex++] = el; }}>
-          <GamePrices match={match} />
+          <GamePrices match={found} />
         </div>
 
         {/* The bets in plain words */}

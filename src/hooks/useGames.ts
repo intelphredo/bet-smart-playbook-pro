@@ -1,3 +1,4 @@
+import { teamTitle } from "@/utils/teamName";
 import { useMemo } from "react";
 import { useSportsData } from "@/hooks/useSportsData";
 import { LiveOdds, Match, OpeningOdds } from "@/types/sports";
@@ -35,8 +36,8 @@ export const useGames = () => {
   const { liveGames, upcomingGames, finishedGames } = useMemo(() => {
     const toGame = (match: Match): UnifiedGame => ({
       id: match.id,
-      homeTeam: match.homeTeam.name,
-      awayTeam: match.awayTeam.name,
+      homeTeam: teamTitle(match.homeTeam, match.league),
+      awayTeam: teamTitle(match.awayTeam, match.league),
       startTime: match.startTime,
       status: match.status,
       odds: match.liveOdds,

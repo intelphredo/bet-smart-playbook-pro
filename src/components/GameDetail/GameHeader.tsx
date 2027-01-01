@@ -78,6 +78,7 @@ const GameHeader: React.FC<GameHeaderProps> = ({ match, league }) => {
             <div className="flex-1 text-center space-y-2">
               <TeamLogo
                 teamName={match.awayTeam?.name || "Away"}
+                logoUrl={match.awayTeam?.logo}
                 league={league}
                 size="xl"
                 className="mx-auto shadow-lg"
@@ -111,6 +112,7 @@ const GameHeader: React.FC<GameHeaderProps> = ({ match, league }) => {
             <div className="flex-1 text-center space-y-2">
               <TeamLogo
                 teamName={match.homeTeam?.name || "Home"}
+                logoUrl={match.homeTeam?.logo}
                 league={league}
                 size="xl"
                 className="mx-auto shadow-lg"

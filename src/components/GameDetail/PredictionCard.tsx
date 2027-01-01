@@ -42,15 +42,16 @@ export function PredictionCard({ match }: { match: Match }) {
             <p className="text-base font-semibold">
               {favorite ? `${favorite} ${Math.max(chance.home, chance.away)}% to win${isLive ? " right now" : ""}` : "Even game: 50% each"}
             </p>
-            <div className="h-2 overflow-hidden rounded-full bg-muted" aria-hidden>
-              <div className="h-full bg-primary" style={{ width: `${chance.away}%` }} />
+            <div className="flex h-2 gap-0.5 overflow-hidden rounded-full" aria-hidden>
+              <div className={chance.away >= chance.home ? "bg-primary" : "bg-muted-foreground/30"} style={{ width: `${chance.away}%` }} />
+              <div className={chance.home >= chance.away ? "bg-primary" : "bg-muted-foreground/30"} style={{ width: `${chance.home}%` }} />
             </div>
             <div className="flex justify-between gap-4 text-xs text-muted-foreground">
               <span>{match.awayTeam.name} {chance.away}%</span>
               <span className="text-right">{match.homeTeam.name} {chance.home}%</span>
             </div>
             <p className="text-xs text-muted-foreground">
-              From {live ? `${live.book}'s live` : "Pinnacle's"} price at {formatTimeWithZone(chance.updatedAt)}, with the sportsbook's cut removed.
+              From {live ? `the live ${live.book}` : "the Pinnacle"} price at {formatTimeWithZone(chance.updatedAt)}, with the sportsbook's cut removed.
             </p>
           </div>
         )}

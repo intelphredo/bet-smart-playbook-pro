@@ -7,6 +7,8 @@ import { League } from "@/types/sports";
 interface Props {
   teamName: string;
   league?: League;
+  /** The team's own logo. Without it the name is looked up, and colleges share nicknames. */
+  logoUrl?: string;
   size?: "sm" | "md" | "lg" | "xl";
   className?: string;
   showFallback?: boolean;
