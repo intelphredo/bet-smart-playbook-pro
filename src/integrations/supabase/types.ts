@@ -23,15 +23,23 @@ export type Database = {
           agreement_level: string | null
           algorithm_id: string | null
           away_team: string | null
+          bet_type: string | null
           biases_identified: Json | null
+          closing_captured_at: string | null
+          closing_line: number | null
+          closing_odds: number | null
+          clv_percentage: number | null
           confidence: number | null
           debate_reasoning: string | null
+          edge_percent: number | null
+          fair_probability: number | null
           game_start_time: string | null
           home_team: string | null
           id: string
           is_live_prediction: boolean | null
           key_factor: string | null
           league: string | null
+          line: number | null
           match_id: string
           match_title: string | null
           odds_at_prediction: number | null
@@ -41,6 +49,8 @@ export type Database = {
           projected_score_home: number | null
           result_updated_at: string | null
           risk_flag: string | null
+          selection_side: string | null
+          sportsbook: string | null
           status: string
           temporal_insight: string | null
         }
@@ -53,15 +63,23 @@ export type Database = {
           agreement_level?: string | null
           algorithm_id?: string | null
           away_team?: string | null
+          bet_type?: string | null
           biases_identified?: Json | null
+          closing_captured_at?: string | null
+          closing_line?: number | null
+          closing_odds?: number | null
+          clv_percentage?: number | null
           confidence?: number | null
           debate_reasoning?: string | null
+          edge_percent?: number | null
+          fair_probability?: number | null
           game_start_time?: string | null
           home_team?: string | null
           id?: string
           is_live_prediction?: boolean | null
           key_factor?: string | null
           league?: string | null
+          line?: number | null
           match_id: string
           match_title?: string | null
           odds_at_prediction?: number | null
@@ -71,6 +89,8 @@ export type Database = {
           projected_score_home?: number | null
           result_updated_at?: string | null
           risk_flag?: string | null
+          selection_side?: string | null
+          sportsbook?: string | null
           status?: string
           temporal_insight?: string | null
         }
@@ -82,15 +102,23 @@ export type Database = {
           agreement_level?: string | null
           algorithm_id?: string | null
           away_team?: string | null
+          bet_type?: string | null
           biases_identified?: Json | null
+          closing_captured_at?: string | null
+          closing_line?: number | null
+          closing_odds?: number | null
+          clv_percentage?: number | null
           confidence?: number | null
           debate_reasoning?: string | null
+          edge_percent?: number | null
+          fair_probability?: number | null
           game_start_time?: string | null
           home_team?: string | null
           id?: string
           is_live_prediction?: boolean | null
           key_factor?: string | null
           league?: string | null
+          line?: number | null
           match_id?: string
           match_title?: string | null
           odds_at_prediction?: number | null
@@ -100,6 +128,8 @@ export type Database = {
           projected_score_home?: number | null
           result_updated_at?: string | null
           risk_flag?: string | null
+          selection_side?: string | null
+          sportsbook?: string | null
           status?: string
           temporal_insight?: string | null
         }
