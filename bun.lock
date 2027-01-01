@@ -1,5 +1,5 @@
 {
-  "lockfileVersion": 2,
+  "lockfileVersion": 3,
   "configVersion": 0,
   "workspaces": {
     "": {
@@ -109,6 +109,11 @@
         "vite": "^6.4.1",
         "vitest": "^4.1.10",
       },
+    },
+  },
+  "overrides": {
+    "openai": {
+      "zod": "^4.6.7",
     },
   },
   "packages": {
