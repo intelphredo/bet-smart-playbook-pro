@@ -40,11 +40,11 @@ describe('MatchCard', () => {
       expect(getByText('NBA')).toBeInTheDocument();
     });
 
-    it('renders vs when no score is available', () => {
+    it('renders @ when no score is available', () => {
       const game = createMockGame({ score: undefined });
       const { getByText } = render(<MatchCard game={game} />);
       
-      expect(getByText('vs')).toBeInTheDocument();
+      expect(getByText('@')).toBeInTheDocument();
     });
   });
 
@@ -121,11 +121,11 @@ describe('MatchCard', () => {
       expect(queryByText('Final')).not.toBeInTheDocument();
     });
 
-    it('displays vs separator', () => {
+    it('displays @ separator', () => {
       const game = createMockGame({ status: 'scheduled', score: undefined });
       const { getByText } = render(<MatchCard game={game} />);
       
-      expect(getByText('vs')).toBeInTheDocument();
+      expect(getByText('@')).toBeInTheDocument();
     });
   });
 
