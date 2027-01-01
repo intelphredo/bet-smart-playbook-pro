@@ -11,15 +11,15 @@ export const ESPN_STANDINGS_ENDPOINTS: Record<string, string> = {
   SOCCER: `${ESPN_API_V2_BASE}/soccer/eng.1/standings`,
 };
 
-// ESPN Scoreboard Endpoints (for live/upcoming games)
-export const ESPN_SCOREBOARD_ENDPOINTS: Record<string, string> = {
-  NBA: `${ESPN_API_BASE}/basketball/nba/scoreboard`,
-  NFL: `${ESPN_API_BASE}/football/nfl/scoreboard`,
-  MLB: `${ESPN_API_BASE}/baseball/mlb/scoreboard`,
-  NHL: `${ESPN_API_BASE}/hockey/nhl/scoreboard`,
-  NCAAF: `${ESPN_API_BASE}/football/college-football/scoreboard`,
-  NCAAB: `${ESPN_API_BASE}/basketball/mens-college-basketball/scoreboard`,
-  SOCCER: `${ESPN_API_BASE}/soccer/eng.1/scoreboard`,
+/** Scoreboards by league. "groups" asks for every Division I game, not only ranked teams. */
+export const ESPN_SCOREBOARD_PATHS: Record<string, string> = {
+  NFL: "football/nfl/scoreboard?limit=100",
+  NCAAF: "football/college-football/scoreboard?groups=80&limit=300",
+  NBA: "basketball/nba/scoreboard?limit=100",
+  WNBA: "basketball/wnba/scoreboard?limit=100",
+  NCAAB: "basketball/mens-college-basketball/scoreboard?groups=50&limit=500",
+  NHL: "hockey/nhl/scoreboard?limit=100",
+  MLB: "baseball/mlb/scoreboard?limit=100",
 };
 
 export const SPORTSBOOK_LOGOS = {

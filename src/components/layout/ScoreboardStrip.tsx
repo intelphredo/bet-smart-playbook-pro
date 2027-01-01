@@ -9,8 +9,7 @@ import { cn } from '@/lib/utils';
 import AnimatedScore from '@/components/ui/AnimatedScore';
 import { TeamLogoImage } from '@/components/ui/TeamLogoImage';
 import { isMatchLive, isMatchFinished, finishedLabel } from '@/utils/matchStatus';
-import { useLiveScoresContext } from '@/providers/LiveScoresProvider';
-import { LivePulse, StaleDataWarning } from '@/components/ui/LiveScoreIndicators';
+import { LivePulse } from '@/components/ui/LiveScoreIndicators';
 
 interface ScoreboardStripProps {
   matches: Match[];
@@ -115,27 +114,20 @@ export function ScoreboardStrip({ matches, className }: ScoreboardStripProps) {
 
 
 function ScoreCard({ match, onClick, index }: { match: Match; onClick: () => void; index: number }) {
-  // Use live scores context for real-time updates
-  const { getUpdatedScore, getPeriod, isStale, getLastUpdate } = useLiveScoresContext();
-  
   const isLive = isMatchLive(match.status);
   const isFinished = isMatchFinished(match.status);
   
-  // Get updated score from live scores system
-  const score = getUpdatedScore(match.id, match.score);
-  const period = getPeriod(match.id, match.score?.period);
-  const isDataStale = isStale(match.id);
-  const lastUpdate = getLastUpdate(match.id);
+  const { score } = match;
 
   const formatTime = () => {
-    if (isLive) return period || 'LIVE';
+    if (isLive) return score?.period || 'LIVE';
     if (isFinished) return finishedLabel(match.score?.period);
     
     const date = new Date(match.startTime);
     return date.toLocaleTimeString([], { timeZone: APP_TIME_ZONE, hour: 'numeric', minute: '2-digit' });
   };
 
-  const showScores = isLive || isFinished;
+  const showScores = Boolean(score) && (isLive || isFinished);
 
   return (
     <button
@@ -171,12 +163,9 @@ function ScoreCard({ match, onClick, index }: { match: Match; onClick: () => voi
         <div className="absolute inset-0 -translate-x-full group-hover:translate-x-full transition-transform duration-700 bg-gradient-to-r from-transparent via-primary/5 to-transparent" />
       </div>
       
-      {/* Live pulse indicator with stale warning */}
+      {/* Live pulse indicator */}
       {isLive && (
         <div className="absolute top-1 right-1 flex items-center gap-1">
-          {isDataStale && (
-            <StaleDataWarning lastUpdate={lastUpdate} size="sm" />
-          )}
           <LivePulse isLive={true} size="sm" />
         </div>
       )}
@@ -197,7 +186,7 @@ function ScoreCard({ match, onClick, index }: { match: Match; onClick: () => voi
         </span>
       </div>
 
-      {/* Teams - now using live score data */}
+      {/* Teams */}
       <div className="space-y-1.5 relative">
         <TeamRow 
           matchId={match.id}
@@ -207,8 +196,8 @@ function ScoreCard({ match, onClick, index }: { match: Match; onClick: () => voi
           teamId={match.awayTeam?.id}
           logo={match.awayTeam?.logo}
           league={match.league}
-          score={showScores ? score.away : undefined}
-          isWinning={isFinished && score.away > score.home}
+          score={showScores ? score?.away : undefined}
+          isWinning={isFinished && !!score && score.away > score.home}
           isLive={isLive}
         />
         <TeamRow 
@@ -219,8 +208,8 @@ function ScoreCard({ match, onClick, index }: { match: Match; onClick: () => voi
           teamId={match.homeTeam?.id}
           logo={match.homeTeam?.logo}
           league={match.league}
-          score={showScores ? score.home : undefined}
-          isWinning={isFinished && score.home > score.away}
+          score={showScores ? score?.home : undefined}
+          isWinning={isFinished && !!score && score.home > score.away}
           isLive={isLive}
         />
       </div>

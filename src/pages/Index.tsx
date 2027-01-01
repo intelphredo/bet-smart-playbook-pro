@@ -15,7 +15,6 @@ import { usePreferences } from "@/hooks/usePreferences";
 // Layout
 import { ScoreboardStrip } from "@/components/layout/ScoreboardStrip";
 import TopLoader from "@/components/ui/TopLoader";
-import { LiveScoresProvider } from "@/providers/LiveScoresProvider";
 
 // Command Center Panels
 import {
@@ -72,19 +71,11 @@ const Index = () => {
   // Same feed as the Sharp Edges panel, so this costs no extra request
   const { edges: sharpEdges } = useSharpEdges(selectedLeague as League | "ALL");
 
-  // All matches for live scores provider
-  const allMatchesForLiveScores = useMemo(() =>
-    [...filteredLive, ...filteredUpcoming, ...filteredFinished.slice(0, 20)],
-    [filteredLive, filteredUpcoming, filteredFinished]
-  );
-
   // Scores ticker
   const allScores = useMemo(() =>
     scoreStripGames(filteredLive, filteredFinished, filteredUpcoming),
     [filteredLive, filteredFinished, filteredUpcoming]
   );
-
-  const matchesWithBets = useMemo<string[]>(() => [], []);
 
   const handleRefresh = useCallback(() => {
     refetchWithTimestamp();
@@ -96,14 +87,6 @@ const Index = () => {
       <TopLoader isLoading={isLoading} />
       <NavBar />
 
-      <LiveScoresProvider
-        matches={allMatchesForLiveScores}
-        matchesWithBets={matchesWithBets}
-        enabled={true}
-        onScoreChange={(matchId, score) => {
-          console.log(`[LiveScores] Score update for ${matchId}:`, score);
-        }}
-      >
         {/* Scores Ticker */}
         <ScoreboardStrip matches={allScores} />
 
@@ -157,7 +140,6 @@ const Index = () => {
             </LazyRender>
           </div>
         </main>
-      </LiveScoresProvider>
 
       <PageFooter />
     </div>

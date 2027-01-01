@@ -6,6 +6,7 @@
 export interface FetchWithTimeoutOptions {
   timeout?: number;
   headers?: Record<string, string>;
+  cache?: RequestCache;
 }
 
 /**
@@ -25,6 +26,7 @@ export async function fetchWithTimeout(
   try {
     const response = await fetch(url, {
       signal: controller.signal,
+      cache: options.cache,
       headers: {
         Accept: 'application/json',
         ...options.headers,

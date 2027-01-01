@@ -15,7 +15,6 @@ import { withoutSharpBook } from "@/utils/betting/sharpLine";
 interface UseSportsDataOptions {
   league?: League | "ALL";
   refreshInterval?: number;
-  includeSchedule?: boolean;
   includeTeams?: boolean;
   includePlayerStats?: boolean;
   includeStandings?: boolean;
@@ -28,7 +27,6 @@ interface UseSportsDataOptions {
 export function useSportsData({
   league = "ALL",
   refreshInterval = 60000,
-  includeSchedule = true,
   includeTeams = false,
   includePlayerStats = false,
   includeStandings = false,
@@ -61,8 +59,6 @@ export function useSportsData({
   } = useESPNData({
     league,
     refreshInterval,
-    liveRefreshInterval: 15000, // 15 seconds for live games
-    includeSchedule
   });
 
   const {
@@ -173,9 +169,8 @@ export function useSportsData({
     const oddsLive = oddsApiMatches.filter(m => m.status === "live");
     const combined = [...base, ...oddsLive];
     
-    const deduped = dedupeMatches(combined);
-    
-    return deduped;
+    // The odds feed only knows the start time. Without a real score, "live 0-0" would be a guess.
+    return dedupeMatches(combined).filter(m => m.score);
   }, [baseLiveMatches, oddsApiMatches, dataSource, league]);
 
   const finishedMatches = useMemo(() => {
@@ -188,7 +183,7 @@ export function useSportsData({
     const oddsFinished = oddsApiMatches.filter(m => m.status === "finished");
     const combined = [...base, ...oddsFinished];
     
-    return dedupeMatches(combined);
+    return dedupeMatches(combined).filter(m => m.score);
   }, [baseFinishedMatches, oddsApiMatches, dataSource, league]);
 
   if (league === "MLB" && dataSource !== "MLB") {
