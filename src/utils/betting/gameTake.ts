@@ -15,6 +15,12 @@ export function bestOfEachMarket(match: Match, books: string[] = [], now = Date.
   return { options: options.sort((a, b) => b.evPercent - a.evPercent), bet };
 }
 
+/** The best current price on a saved pick's side at these books, judged by Pinnacle's price now. */
+export function pickAtBooks(match: Match, pick: { bet_type: string | null; selection_side: string | null }, books: string[], now = Date.now()) {
+  const offers = findSharpEdges([match], { books, minEvPercent: -100, maxQuoteAgeMinutes: SHOW_MINUTES, now });
+  return offers.find(o => o.market === pick.bet_type && o.side === pick.selection_side && !o.suspicious) ?? null;
+}
+
 /**
  * The market's forecast of the total: Pinnacle's number before the game, any fresh book's during it.
  * With a football or basketball spread it also gives the score the two numbers add up to.
