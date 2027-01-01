@@ -36,6 +36,11 @@ const SUGGESTED_QUESTIONS = [
 
 const CHAT_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/betting-assistant`;
 
+const OPEN_EVENT = "edgeiq:assistant";
+
+/** Opens the chat from anywhere, such as the header on a phone. */
+export const openAssistant = () => window.dispatchEvent(new Event(OPEN_EVENT));
+
 export default function BettingAssistant() {
   const [isOpen, setIsOpen] = useState(false);
   const [isMinimized, setIsMinimized] = useState(false);
@@ -44,6 +49,12 @@ export default function BettingAssistant() {
   const [isLoading, setIsLoading] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    const open = () => { setIsOpen(true); setIsMinimized(false); };
+    window.addEventListener(OPEN_EVENT, open);
+    return () => window.removeEventListener(OPEN_EVENT, open);
+  }, []);
 
   // Auto-scroll to bottom when messages change
   useEffect(() => {
@@ -237,10 +248,11 @@ export default function BettingAssistant() {
       {!isOpen && (
         <Button
           onClick={toggleOpen}
+          aria-label="Ask the assistant"
           className={cn(
             "fixed bottom-20 right-4 z-50 h-14 w-14 rounded-full shadow-lg",
             "bg-primary hover:bg-primary/90 text-primary-foreground",
-            "flex items-center justify-center",
+            "hidden md:flex items-center justify-center",
             "animate-in fade-in slide-in-from-bottom-4 duration-300"
           )}
         >
@@ -257,9 +269,8 @@ export default function BettingAssistant() {
             "animate-in fade-in slide-in-from-bottom-4 duration-300",
             "flex flex-col",
             isMinimized 
-              ? "bottom-20 right-4 w-72 h-14" 
-              : "bottom-20 right-4 w-[380px] h-[520px] max-h-[80vh]",
-            "sm:w-[400px]"
+              ? "bottom-[calc(5rem+env(safe-area-inset-bottom))] right-4 w-72 h-14" 
+              : "bottom-[calc(5rem+env(safe-area-inset-bottom))] right-4 w-[calc(100vw-2rem)] sm:w-[400px] h-[520px] max-h-[75vh]"
           )}
         >
           {/* Header */}

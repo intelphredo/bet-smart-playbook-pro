@@ -2,7 +2,9 @@
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { ModeToggle } from "@/components/ModeToggle";
-import { MobileNav } from "@/components/MobileNav";
+import { SectionTabs } from "@/components/layout/SectionTabs";
+import { openAssistant } from "@/components/BettingAssistant";
+import { activeTab, MAIN_TABS } from "@/config/navigation";
 import { SkipLink } from "@/components/ui/skip-link";
 import { cn } from "@/lib/utils";
 import BetSlipDrawer from "@/components/BetSlip/BetSlipDrawer";
@@ -20,7 +22,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { User, CreditCard, History, Settings, LogOut } from "lucide-react";
+import { User, CreditCard, History, Settings, LogOut, MessageCircle } from "lucide-react";
 import { toast } from "sonner";
 
 interface NavBarProps {
@@ -30,7 +32,6 @@ interface NavBarProps {
 export default function NavBar({ className }: NavBarProps) {
   const location = useLocation();
   const navigate = useNavigate();
-  const isHome = location.pathname === '/';
   const { user, profile, loading: authLoading } = useAuth();
 
   const handleSignOut = async () => {
@@ -56,7 +57,7 @@ export default function NavBar({ className }: NavBarProps) {
     <>
       <SkipLink />
       <header className={cn(
-        "sticky top-0 z-50 backdrop-blur-xl",
+        "sticky top-0 z-50 backdrop-blur-xl pt-[env(safe-area-inset-top)]",
         "bg-background/90 dark:bg-background/85",
         "border-b border-border/30",
         "shadow-sm shadow-primary/5 dark:shadow-none",
@@ -79,7 +80,6 @@ export default function NavBar({ className }: NavBarProps) {
           <div className="container flex justify-between items-center h-14 px-4">
             {/* Left - Logo & Mobile */}
             <div className="flex items-center gap-3">
-              <MobileNav />
               <Link 
                 to="/" 
                 className="group font-bold text-xl flex items-center gap-2 focus:outline-none focus:ring-2 focus:ring-primary/50 rounded-lg px-2 py-1 -ml-2 transition-all duration-300"
@@ -95,13 +95,7 @@ export default function NavBar({ className }: NavBarProps) {
 
             {/* Center - Main Nav Links (Desktop) */}
             <nav className="hidden md:flex items-center gap-0.5 bg-muted/30 dark:bg-muted/20 rounded-full px-1.5 py-1 border border-border/20">
-              <NavLink href="/" label="Home" active={isHome} />
-              <NavLink href="/sharp-edges" label="Sharp Edges" />
-              <NavLink href="/odds" label="Best Odds" />
-              <NavLink href="/calculators" label="Calculators" />
-              <NavLink href="/roi" label="My Results" />
-              <NavLink href="/ai-predictions" label="Picks" />
-              <NavLink href="/standings" label="Standings" />
+              {MAIN_TABS.map(tab => <NavLink key={tab.path} href={tab.path} label={tab.label} active={activeTab(location.pathname) === tab.label} />)}
             </nav>
 
             {/* Right - Actions */}
@@ -194,9 +188,12 @@ export default function NavBar({ className }: NavBarProps) {
                 )}
               </div>
 
-              <div className="p-0.5 rounded-full bg-muted/50 dark:bg-muted/30 border border-border/20">
+              <div className="hidden md:block p-0.5 rounded-full bg-muted/50 dark:bg-muted/30 border border-border/20">
                 <ModeToggle />
               </div>
+              <Button variant="ghost" size="icon" className="md:hidden" onClick={openAssistant} aria-label="Ask the assistant">
+                <MessageCircle className="h-4 w-4" />
+              </Button>
               <div className="sm:hidden flex items-center gap-1">
                 <GlossaryModal />
                 <NotificationCenter />
@@ -206,6 +203,7 @@ export default function NavBar({ className }: NavBarProps) {
           </div>
         </div>
       </header>
+      <SectionTabs />
     </>
   );
 }
@@ -220,9 +218,8 @@ function ActionButton({ children }: { children: React.ReactNode }) {
   );
 }
 
-function NavLink({ href, label, active }: { href: string; label: string; active?: boolean }) {
-  const location = useLocation();
-  const isActive = active ?? location.pathname === href;
+function NavLink({ href, label, active }: { href: string; label: string; active: boolean }) {
+  const isActive = active;
 
   return (
     <Link to={href}>

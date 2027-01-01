@@ -180,7 +180,7 @@ const PageFooter = () => (
         </motion.div>
         
         {/* Quick Links */}
-        <motion.div className="md:col-span-2" variants={itemVariants}>
+        <motion.div className="hidden md:block md:col-span-2" variants={itemVariants}>
           <h3 className="font-semibold mb-5 text-xs uppercase tracking-widest flex items-center gap-2">
             <div className="w-8 h-px bg-gradient-to-r from-primary to-transparent" />
             <span className="bg-gradient-to-r from-primary to-primary/60 bg-clip-text text-transparent">

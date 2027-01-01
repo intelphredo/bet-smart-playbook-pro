@@ -9,7 +9,7 @@ import Index from "@/pages/Index";
 
 // Lazy-loaded routes (code-split per page)
 const GameDetailPage = lazy(() => import("@/pages/GameDetailPage"));
-const LiveGamesPage = lazy(() => import("@/pages/LiveGamesPage"));
+const More = lazy(() => import("@/pages/More"));
 const GamesPage = lazy(() => import("@/pages/GamesPage"));
 const Standings = lazy(() => import("@/pages/Standings"));
 const Injuries = lazy(() => import("@/pages/Injuries"));
@@ -18,10 +18,8 @@ const OddsScreen = lazy(() => import("@/pages/OddsScreen"));
 const Calculators = lazy(() => import("@/pages/Calculators"));
 const ROITracker = lazy(() => import("@/pages/ROITracker"));
 const AIPredictions = lazy(() => import("@/pages/AIPredictions"));
-const RecentResultsPage = lazy(() => import("@/pages/RecentResultsPage"));
 const BankrollManager = lazy(() => import("@/pages/BankrollManager"));
 const BetHistory = lazy(() => import("@/pages/BetHistory"));
-const SavingsPage = lazy(() => import("@/pages/SavingsPage"));
 const Alerts = lazy(() => import("@/pages/Alerts"));
 const Settings = lazy(() => import("@/pages/Settings"));
 const Billing = lazy(() => import("@/pages/settings/Billing"));
@@ -58,7 +56,8 @@ const AnimatedRoutes = () => {
 
         {/* All other routes lazy-loaded */}
         <Route path="/game/:id" element={<LazyPage><GameDetailPage /></LazyPage>} />
-        <Route path="/live" element={<LazyPage><LiveGamesPage /></LazyPage>} />
+        <Route path="/live" element={<Navigate to="/games?show=live" replace />} />
+        <Route path="/more" element={<LazyPage><More /></LazyPage>} />
         <Route path="/games" element={<LazyPage><GamesPage /></LazyPage>} />
         <Route path="/standings" element={<LazyPage><Standings /></LazyPage>} />
         <Route path="/injuries" element={<LazyPage><Injuries /></LazyPage>} />
@@ -67,10 +66,10 @@ const AnimatedRoutes = () => {
         <Route path="/calculators" element={<LazyPage><Calculators /></LazyPage>} />
         <Route path="/roi" element={<LazyPage><ROITracker /></LazyPage>} />
         <Route path="/ai-predictions" element={<LazyPage><AIPredictions /></LazyPage>} />
-        <Route path="/recent-results" element={<LazyPage><RecentResultsPage /></LazyPage>} />
+        <Route path="/recent-results" element={<Navigate to="/games?show=finished" replace />} />
         <Route path="/bankroll" element={<LazyPage><BankrollManager /></LazyPage>} />
         <Route path="/bet-history" element={<LazyPage><BetHistory /></LazyPage>} />
-        <Route path="/savings" element={<LazyPage><SavingsPage /></LazyPage>} />
+        <Route path="/savings" element={<Navigate to="/bankroll" replace />} />
         <Route path="/alerts" element={<LazyPage><Alerts /></LazyPage>} />
         <Route path="/settings" element={<LazyPage><Settings /></LazyPage>} />
         <Route path="/settings/billing" element={<LazyPage><Billing /></LazyPage>} />

@@ -14,7 +14,7 @@ export function ResponsibleGamblingBadge({ className }: ResponsibleGamblingBadge
       animate={{ opacity: 1, x: 0 }}
       transition={{ delay: 2, duration: 0.5 }}
       className={cn(
-        "fixed bottom-20 left-4 z-40",
+        "fixed bottom-20 left-4 z-40 hidden md:block",
         className
       )}
     >
@@ -28,7 +28,7 @@ export function ResponsibleGamblingBadge({ className }: ResponsibleGamblingBadge
         >
           <Heart className="h-4 w-4 text-green-500 fill-green-500/30" />
         </motion.div>
-        <span className="sr-only sm:not-sr-only text-xs font-medium text-green-500 group-hover:text-green-400 transition-colors">
+        <span className="text-xs font-medium text-green-500 group-hover:text-green-400 transition-colors">
           Gamble Responsibly
         </span>
       </Link>

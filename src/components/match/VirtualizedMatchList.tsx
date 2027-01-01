@@ -1,56 +1,38 @@
-// src/components/match/VirtualizedMatchList.tsx
-
-import React from "react";
-import { useVirtualizer } from "@tanstack/react-virtual";
-import MatchCard from "./MatchCard";
+import { useLayoutEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { useWindowVirtualizer } from "@tanstack/react-virtual";
 import { UnifiedGame } from "@/hooks/useGames";
+import MatchCard from "./MatchCard";
 
-interface Props {
-  games: UnifiedGame[];
-}
-
-export const VirtualizedMatchList: React.FC<Props> = ({ games }) => {
+/** A long list of games that scrolls with the page and only draws the ones on screen. */
+export const VirtualizedMatchList = ({ games }: { games: UnifiedGame[] }) => {
   const navigate = useNavigate();
-  const parentRef = React.useRef<HTMLDivElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+  const [top, setTop] = useState(0);
+  useLayoutEffect(() => setTop(listRef.current?.offsetTop ?? 0), []);
 
-  const rowVirtualizer = useVirtualizer({
+  const list = useWindowVirtualizer({
     count: games.length,
-    getScrollElement: () => parentRef.current,
     estimateSize: () => 280,
     overscan: 5,
+    scrollMargin: top,
+    getItemKey: i => games[i].id,
   });
 
   return (
-    <div
-      ref={parentRef}
-      className="h-[80vh] overflow-auto border rounded-md"
-    >
-      <div
-        style={{
-          height: rowVirtualizer.getTotalSize(),
-          position: "relative",
-        }}
-      >
-        {rowVirtualizer.getVirtualItems().map((virtualRow) => {
-          const game = games[virtualRow.index];
-
-          return (
-            <div
-              key={virtualRow.key}
-              ref={rowVirtualizer.measureElement}
-              data-index={virtualRow.index}
-              className="absolute left-0 top-0 w-full cursor-pointer p-2"
-              onClick={() => navigate(`/game/${game.id}`)}
-              style={{
-                transform: `translateY(${virtualRow.start}px)`,
-              }}
-            >
-              <MatchCard game={game} />
-            </div>
-          );
-        })}
-      </div>
+    <div ref={listRef} className="relative" style={{ height: list.getTotalSize() }}>
+      {list.getVirtualItems().map(item => (
+        <div
+          key={item.key}
+          ref={list.measureElement}
+          data-index={item.index}
+          className="absolute left-0 top-0 w-full cursor-pointer pb-3"
+          onClick={() => navigate(`/game/${games[item.index].id}`)}
+          style={{ transform: `translateY(${item.start - top}px)` }}
+        >
+          <MatchCard game={games[item.index]} />
+        </div>
+      ))}
     </div>
   );
 };

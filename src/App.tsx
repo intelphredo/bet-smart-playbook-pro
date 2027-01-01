@@ -10,6 +10,7 @@ import { BetSlipProvider } from "@/components/BetSlip/BetSlipContext";
 import FloatingBetSlip from "@/components/BetSlip/FloatingBetSlip";
 import { PreferencesProvider } from "@/hooks/usePreferences";
 import AnimatedRoutes from "@/components/layout/AnimatedRoutes";
+import { TabBar } from "@/components/layout/TabBar";
 import OnboardingModal from "@/components/onboarding/OnboardingModal";
 import { CookieConsent, ResponsibleGamblingBadge } from "@/components/legal";
 import BettingAssistant from "@/components/BettingAssistant";
@@ -110,7 +111,11 @@ function App() {
               <BetSlipProvider>
                 <TooltipProvider>
                     <Router>
-                      <AnimatedRoutes />
+                      {/* Room for the bottom buttons on phones */}
+                      <div className="pb-[calc(4rem+env(safe-area-inset-bottom))] md:pb-0">
+                        <AnimatedRoutes />
+                      </div>
+                      <TabBar />
                       <FloatingBetSlip />
                       <OnboardingModal />
                       <BettingAssistant />

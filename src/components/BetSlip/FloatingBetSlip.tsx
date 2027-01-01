@@ -1,6 +1,4 @@
 import { useState, useMemo } from 'react';
-import { useSavings } from '@/hooks/useSavings';
-import { BetSavingsSplitPreview } from '@/components/Savings/BetSavingsSplitPreview';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -35,7 +33,6 @@ import { cn } from '@/lib/utils';
 export default function FloatingBetSlip() {
   const { betSlip, clearBetSlip, removeFromBetSlip, placeBet, stats } = useBetSlip();
   const { user } = useAuth();
-  const { calculateSplit, recordContribution, account: savingsAccount } = useSavings();
   const devMode = isDevMode();
   const navigate = useNavigate();
   const [isExpanded, setIsExpanded] = useState(false);
@@ -79,20 +76,9 @@ export default function FloatingBetSlip() {
 
     if (stakeNum <= 0) return;
 
-    // Calculate savings split BEFORE placing; use the reduced wager amount
-    const split = calculateSplit(stakeNum);
-    const wager = split.savingsAmount > 0 ? split.actualWager : stakeNum;
-
     setPlacingBets(prev => new Set(prev).add(key));
 
-    // placeBet returns UserBet | null — extract the id for savings linking
-    const placedBet = await placeBet(item, wager);
-    const betId = placedBet?.id ?? undefined;
-
-    // Record savings contribution if savings is active and there's an amount to save
-    if (split.savingsAmount > 0 && placedBet !== null) {
-      await recordContribution(split, betId, item.matchTitle, item.league ?? undefined);
-    }
+    await placeBet(item, stakeNum);
 
     setPlacingBets(prev => {
       const next = new Set(prev);
@@ -125,7 +111,7 @@ export default function FloatingBetSlip() {
         initial={{ y: 100, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
         exit={{ y: 100, opacity: 0 }}
-        className="fixed bottom-0 left-0 right-0 z-50 px-4 pb-4 pointer-events-none"
+        className="fixed bottom-[calc(4rem+env(safe-area-inset-bottom))] md:bottom-0 left-0 right-0 z-50 px-4 pb-4 pointer-events-none"
       >
         <div className="max-w-2xl mx-auto pointer-events-auto">
           <Card className="shadow-2xl border-primary/20 overflow-hidden">
@@ -378,14 +364,6 @@ export default function FloatingBetSlip() {
                                             <TrendingUp className="h-3 w-3 mr-1" />
                                             Use Kelly: ${item.kellyRecommended.toFixed(0)}
                                           </Button>
-                                        )}
-
-                                        {/* Savings Split Preview */}
-                                        {stakeNum > 0 && savingsAccount?.is_active && savingsAccount?.savings_rate > 0 && (
-                                          <BetSavingsSplitPreview
-                                            split={calculateSplit(stakeNum)}
-                                            compact
-                                          />
                                         )}
 
                                         {/* Payout Preview */}

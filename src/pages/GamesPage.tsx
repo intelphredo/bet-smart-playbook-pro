@@ -1,69 +1,63 @@
-import React, { useState, useMemo } from "react";
+import { useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import NavBar from "@/components/NavBar";
-import VirtualizedMatchList from "@/components/match/VirtualizedMatchList";
-import { useGames } from "@/hooks/useGames";
+import AppBreadcrumb from "@/components/layout/AppBreadcrumb";
 import { GroupedLeagueSelect, LEAGUE_CATEGORIES } from "@/components/filters/GroupedLeagueSelect";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Gamepad2 } from "lucide-react";
+import VirtualizedMatchList from "@/components/match/VirtualizedMatchList";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import { UnifiedGame, useGames } from "@/hooks/useGames";
 
-// Get all available leagues from categories
 const ALL_LEAGUES = Object.values(LEAGUE_CATEGORIES).flatMap(cat => cat.leagues);
 
-const GamesPage: React.FC = () => {
-  const { games, isLoading, isError } = useGames();
-  const [selectedLeague, setSelectedLeague] = useState<string>("all");
+type Show = "all" | "live" | "upcoming" | "finished";
+const SHOW: [Show, string, string][] = [["all", "All", "games"], ["live", "Live", "live games"], ["upcoming", "Upcoming", "upcoming games"], ["finished", "Finished", "finished games"]];
 
-  // Filter games by selected league
-  const filteredGames = useMemo(() => {
-    if (selectedLeague === "all") return games;
-    return games.filter(game => game.league?.toUpperCase() === selectedLeague.toUpperCase());
-  }, [games, selectedLeague]);
+const GamesPage = () => {
+  const { liveGames, upcomingGames, finishedGames, games, isLoading, isError, refetch } = useGames();
+  const [league, setLeague] = useState("all");
+  const [params, setParams] = useSearchParams();
+  const show = SHOW.find(([id]) => id === params.get("show"))?.[0] ?? "all";
 
-  if (isLoading) {
-    return <div className="py-10 text-center text-muted-foreground">Loading games...</div>;
-  }
-
-  if (isError) {
-    return <div className="py-10 text-center text-destructive">Failed to load games</div>;
-  }
+  const lists = useMemo(() => {
+    const inLeague = (list: UnifiedGame[]) => (league === "all" ? list : list.filter(g => g.league?.toUpperCase() === league.toUpperCase()));
+    return { all: inLeague(games), live: inLeague(liveGames), upcoming: inLeague(upcomingGames), finished: inLeague(finishedGames) };
+  }, [league, games, liveGames, upcomingGames, finishedGames]);
 
   return (
     <div className="min-h-screen bg-background">
       <NavBar />
-    <div className="container px-4 py-6 space-y-6">
-      {/* Header with League Filter */}
-      <Card className="border-primary/20">
-        <CardHeader className="py-4 px-6 flex flex-row items-center justify-between bg-gradient-to-r from-primary/5 to-transparent">
-          <div className="flex items-center gap-3">
-            <div className="p-2 rounded-full bg-primary/10">
-              <Gamepad2 className="h-5 w-5 text-primary" />
-            </div>
-            <div>
-              <CardTitle className="text-lg">All Games</CardTitle>
-              <p className="text-sm text-muted-foreground">
-                {filteredGames.length} {selectedLeague === "all" ? "total" : selectedLeague} games
-              </p>
-            </div>
-          </div>
-          <GroupedLeagueSelect
-            value={selectedLeague}
-            onValueChange={setSelectedLeague}
-            leagues={ALL_LEAGUES}
-            allLabel={`All Leagues (${games.length})`}
-            className="w-[200px]"
-          />
-        </CardHeader>
-      </Card>
-
-      {/* Games List */}
-      {filteredGames.length === 0 ? (
-        <div className="py-10 text-center text-muted-foreground">
-          No {selectedLeague === "all" ? "" : selectedLeague + " "}games available
+      <main id="main-content" className="container space-y-4 px-4 py-6">
+        <AppBreadcrumb />
+        <div className="flex items-center justify-between gap-3">
+          <h1 className="text-2xl font-bold">Games</h1>
+          <GroupedLeagueSelect value={league} onValueChange={setLeague} leagues={ALL_LEAGUES} allLabel="All leagues" className="w-[180px]" />
         </div>
-      ) : (
-        <VirtualizedMatchList games={filteredGames} />
-      )}
-    </div>
+        <div className="grid grid-cols-4 gap-1 rounded-lg bg-muted p-1" role="group" aria-label="Which games">
+          {SHOW.map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              aria-pressed={show === id}
+              onClick={() => setParams(id === "all" ? {} : { show: id }, { replace: true })}
+              className={`min-h-[44px] rounded-md px-1 text-xs font-medium sm:text-sm ${show === id ? "bg-background shadow-sm" : "text-muted-foreground"}`}
+            >
+              {label}{!isLoading && <span className="block text-[11px] font-normal tabular-nums">{lists[id].length}</span>}
+            </button>
+          ))}
+        </div>
+
+        {isLoading && [0, 1, 2].map(i => <Skeleton key={i} className="h-48 w-full" />)}
+        {isError && (
+          <div className="space-y-3 rounded-lg border p-6 text-sm">
+            <p>Games didn't load.</p>
+            <Button variant="outline" onClick={() => refetch()}>Try again</Button>
+          </div>
+        )}
+        {!isLoading && !isError && (lists[show].length === 0
+          ? <p className="rounded-lg border p-6 text-sm">No {league === "all" ? "" : `${league} `}{SHOW.find(([id]) => id === show)![2]} right now.</p>
+          : <VirtualizedMatchList key={`${show}-${league}`} games={lists[show]} />)}
+      </main>
     </div>
   );
 };

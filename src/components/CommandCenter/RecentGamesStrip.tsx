@@ -32,7 +32,7 @@ export const RecentGamesStrip = memo(function RecentGamesStrip({
               <Radio className="h-4 w-4 text-destructive animate-pulse" />
               <CardTitle className="text-sm">Live Now ({liveMatches.length})</CardTitle>
             </div>
-            <Button variant="ghost" size="sm" className="text-xs h-7" onClick={() => navigate('/live')}>
+            <Button variant="ghost" size="sm" className="text-xs h-7" onClick={() => navigate('/games?show=live')}>
               All Live <ChevronRight className="h-3 w-3 ml-0.5" />
             </Button>
           </CardHeader>
@@ -54,7 +54,7 @@ export const RecentGamesStrip = memo(function RecentGamesStrip({
               <Trophy className="h-4 w-4 text-primary" />
               <CardTitle className="text-sm">Recent Results</CardTitle>
             </div>
-            <Button variant="ghost" size="sm" className="text-xs h-7" onClick={() => navigate('/recent-results')}>
+            <Button variant="ghost" size="sm" className="text-xs h-7" onClick={() => navigate('/games?show=finished')}>
               All Results <ChevronRight className="h-3 w-3 ml-0.5" />
             </Button>
           </CardHeader>
