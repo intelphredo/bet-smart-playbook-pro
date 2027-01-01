@@ -16,10 +16,11 @@ import { motion } from "framer-motion";
 import {
   GameHeader,
   TeamSnapshots,
-  WinChanceCard,
+  PredictionCard,
+  BetGuide,
 } from "@/components/GameDetail";
 
-const SECTION_LABELS = ["Header", "Teams", "Win chance", "Prices", "H2H"];
+const SECTION_LABELS = ["Game", "Prediction", "Prices", "Bet guide", "Teams", "Past games"];
 
 const GameDetailPage: React.FC = () => {
   const { id } = useParams();
@@ -132,19 +133,14 @@ const GameDetailPage: React.FC = () => {
           ))}
         </div>
 
-        {/* SECTION 1: Game Header */}
+        {/* Game Header */}
         <div ref={(el) => { sectionRefs.current[sectionIndex++] = el; }}>
           <GameHeader match={match} league={league} />
         </div>
 
-        {/* SECTION 2: Team Snapshots */}
+        {/* Who is likely to win, and what to bet */}
         <div ref={(el) => { sectionRefs.current[sectionIndex++] = el; }}>
-          <TeamSnapshots match={match} league={league} />
-        </div>
-
-        {/* SECTION 3: The market's view and EdgeIQ's pick */}
-        <div ref={(el) => { sectionRefs.current[sectionIndex++] = el; }}>
-          <WinChanceCard match={match} />
+          <PredictionCard match={match} />
         </div>
 
         {/* Every book's price */}
@@ -152,24 +148,24 @@ const GameDetailPage: React.FC = () => {
           <GamePrices match={match} />
         </div>
 
-        {/* SECTION 5: Head-to-Head History */}
+        {/* The bets in plain words */}
+        <div ref={(el) => { sectionRefs.current[sectionIndex++] = el; }}>
+          <BetGuide match={match} />
+        </div>
+
+        {/* Team Snapshots */}
+        <div ref={(el) => { sectionRefs.current[sectionIndex++] = el; }}>
+          <TeamSnapshots match={match} league={league} />
+        </div>
+
+        {/* Head-to-Head History */}
         <div ref={(el) => { sectionRefs.current[sectionIndex++] = el; }}>
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.25 }}
           >
-            <HeadToHeadHistory
-              homeTeamId={match.homeTeam?.id || "home"}
-              homeTeamName={match.homeTeam?.name || "Home Team"}
-              homeTeamShortName={match.homeTeam?.shortName}
-              homeTeamLogo={match.homeTeam?.logo}
-              awayTeamId={match.awayTeam?.id || "away"}
-              awayTeamName={match.awayTeam?.name || "Away Team"}
-              awayTeamShortName={match.awayTeam?.shortName}
-              awayTeamLogo={match.awayTeam?.logo}
-              league={league}
-            />
+            <HeadToHeadHistory home={match.homeTeam} away={match.awayTeam} league={league} />
           </motion.div>
         </div>
 
@@ -179,11 +175,7 @@ const GameDetailPage: React.FC = () => {
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.35 }}
         >
-          <TeamNewsInjuries
-            homeTeamName={match.homeTeam?.name || "Home Team"}
-            awayTeamName={match.awayTeam?.name || "Away Team"}
-            league={league}
-          />
+          <TeamNewsInjuries home={match.homeTeam} away={match.awayTeam} league={league} />
         </motion.div>
       </div>
     </div>

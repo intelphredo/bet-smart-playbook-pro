@@ -7,11 +7,10 @@ import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import TeamLogo from "@/components/match/TeamLogo";
 import { League, Match } from "@/types/sports";
-import { ArrowLeft, Clock, Radio, Trophy, Info } from "lucide-react";
+import { ArrowLeft, Clock, Radio, Trophy } from "lucide-react";
 import { formatTimeWithZone, format, parseISO } from "@/lib/appTime";
 import { motion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
 interface GameHeaderProps {
   match: Match;
@@ -70,19 +69,6 @@ const GameHeader: React.FC<GameHeaderProps> = ({ match, league }) => {
               </Badge>
             )}
           </div>
-          <TooltipProvider>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <span className="text-[10px] text-muted-foreground cursor-help flex items-center gap-1">
-                  <Info className="h-3 w-3" />
-                  ID: {match.id?.slice(-8)}
-                </span>
-              </TooltipTrigger>
-              <TooltipContent>
-                <p>Game ID: {match.id}</p>
-              </TooltipContent>
-            </Tooltip>
-          </TooltipProvider>
         </div>
 
         <CardContent className="py-6">
@@ -163,7 +149,7 @@ const GameHeader: React.FC<GameHeaderProps> = ({ match, league }) => {
           />
 
           {/* Quick bet summary strip */}
-          {!isFinished && (
+          {!isFinished && (spreadData || totalsData || bestOdds.homeWin > 1) && (
             <div className="grid grid-cols-3 gap-2">
               {/* Spread */}
               <div className="text-center p-2.5 bg-muted/50 rounded-lg">
@@ -183,9 +169,10 @@ const GameHeader: React.FC<GameHeaderProps> = ({ match, league }) => {
               </div>
               {/* Moneyline */}
               <div className="text-center p-2.5 bg-muted/50 rounded-lg">
-                <p className="text-[10px] text-muted-foreground uppercase tracking-wide mb-1">ML</p>
+                <p className="text-[10px] text-muted-foreground uppercase tracking-wide mb-1">Moneyline</p>
                 <p className="text-sm font-bold">
-                  {formatOdds(bestOdds.homeWin)} / {formatOdds(bestOdds.awayWin)}
+                  <span className="block">{match.awayTeam?.shortName} {formatOdds(bestOdds.awayWin)}</span>
+                  <span className="block">{match.homeTeam?.shortName} {formatOdds(bestOdds.homeWin)}</span>
                 </p>
               </div>
             </div>
