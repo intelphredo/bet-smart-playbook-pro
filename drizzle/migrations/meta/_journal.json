@@ -15,6 +15,13 @@
       "when": 1798826425266,
       "tag": "0001_price_based_picks",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798834683749,
+      "tag": "0002_hourly_picks",
+      "breakpoints": true
     }
   ]
 }
