@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
+import { setTheme, Theme, useTheme } from '@/hooks/useTheme';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
@@ -43,6 +44,7 @@ export default function SettingsPage() {
   const [isSaving, setIsSaving] = useState(false);
   const [localPrefs, setLocalPrefs] = useState(preferences);
 
+  const theme = useTheme();
   // Sync local state when preferences load
   useState(() => {
     setLocalPrefs(preferences);
@@ -186,18 +188,15 @@ export default function SettingsPage() {
                 <div className="space-y-2">
                   <Label>Theme</Label>
                   <Select
-                    value={localPrefs.display.theme}
-                    onValueChange={(value: any) =>
-                      setLocalPrefs({ ...localPrefs, display: { ...localPrefs.display, theme: value } })
-                    }
+                    value={theme}
+                    onValueChange={value => setTheme(value as Theme)}
                   >
                     <SelectTrigger className="w-full md:w-[200px]">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="system">System</SelectItem>
-                      <SelectItem value="light">Light</SelectItem>
                       <SelectItem value="dark">Dark</SelectItem>
+                      <SelectItem value="light">Light</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
