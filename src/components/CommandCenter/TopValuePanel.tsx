@@ -29,7 +29,7 @@ function SmartScoreBreakdown({ match }: { match: Match }) {
         <div key={c.label} className="flex items-center gap-2 text-xs">
           <span className="w-20 text-muted-foreground">{c.label}</span>
           <Progress value={c.value} className="h-1.5 flex-1" />
-          <span className="w-8 text-right font-medium">{c.value}</span>
+          <span className="w-8 text-right font-medium">{Math.round(c.value)}</span>
         </div>
       ))}
     </div>
