@@ -7,6 +7,7 @@ import PageFooter from "@/components/PageFooter";
 import { useSportsData } from "@/hooks/useSportsData";
 import { useArbitrageCalculator } from "@/hooks/useArbitrageCalculator";
 import { useSharpEdges } from "@/hooks/useSharpEdges";
+import { scoreStripGames } from "@/utils/scoreStrip";
 import { applySmartScores } from "@/utils/smartScoreCalculator";
 import { useLockedPredictions } from "@/hooks/useLockedPredictions";
 import { toast } from "sonner";
@@ -135,7 +136,7 @@ const Index = () => {
 
   // Scores ticker
   const allScores = useMemo(() =>
-    [...filteredLive, ...filteredFinished.slice(0, 10), ...filteredUpcoming.slice(0, 10)],
+    scoreStripGames(filteredLive, filteredFinished, filteredUpcoming),
     [filteredLive, filteredFinished, filteredUpcoming]
   );
 
@@ -160,7 +161,7 @@ const Index = () => {
         }}
       >
         {/* Scores Ticker */}
-        <ScoreboardStrip matches={allScores.slice(0, 20)} />
+        <ScoreboardStrip matches={allScores} />
 
         {/* Command Center Top Bar */}
         <CommandCenterTopBar
