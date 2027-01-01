@@ -268,6 +268,79 @@ export type Database = {
         }
         Relationships: []
       }
+      edge_log: {
+        Row: {
+          away_team: string
+          best_edge_percent: number
+          bet_type: string
+          book_id: string
+          close_fair_probability: number
+          close_odds: number | null
+          close_seen_at: string
+          close_sharp_line: number | null
+          event_id: string
+          first_edge_percent: number
+          first_fair_probability: number
+          first_odds: number
+          first_seen_at: string
+          first_sharp_line: number | null
+          game_start_time: string
+          home_team: string
+          id: string
+          league: string
+          line: number | null
+          side: string
+          times_seen: number
+        }
+        ComputedFields: never
+        Insert: {
+          away_team: string
+          best_edge_percent: number
+          bet_type: string
+          book_id: string
+          close_fair_probability: number
+          close_odds?: number | null
+          close_seen_at: string
+          close_sharp_line?: number | null
+          event_id: string
+          first_edge_percent: number
+          first_fair_probability: number
+          first_odds: number
+          first_seen_at: string
+          first_sharp_line?: number | null
+          game_start_time: string
+          home_team: string
+          id: string
+          league: string
+          line?: number | null
+          side: string
+          times_seen?: number
+        }
+        Update: {
+          away_team?: string
+          best_edge_percent?: number
+          bet_type?: string
+          book_id?: string
+          close_fair_probability?: number
+          close_odds?: number | null
+          close_seen_at?: string
+          close_sharp_line?: number | null
+          event_id?: string
+          first_edge_percent?: number
+          first_fair_probability?: number
+          first_odds?: number
+          first_seen_at?: string
+          first_sharp_line?: number | null
+          game_start_time?: string
+          home_team?: string
+          id?: string
+          league?: string
+          line?: number | null
+          side?: string
+          times_seen?: number
+        }
+        Relationships: []
+      }
       line_movement_tracking: {
         Row: {
           alerts_sent: boolean
