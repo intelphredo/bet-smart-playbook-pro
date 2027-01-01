@@ -6,10 +6,7 @@ import { Match } from '@/types/sports';
 import { useAuth } from '@/hooks/useAuth';
 import { usePreferences } from '@/hooks/usePreferences';
 import {
-  detectSteamMoves,
-  detectSharpMoney,
   detectAIConfidenceCrossings,
-  detectValueDrops,
   generateDailyBriefing,
   saveIntelligentAlert,
   filterAlertsByPreferences,
@@ -24,7 +21,6 @@ interface UseIntelligentAlertsOptions {
 export function useIntelligentAlerts({ matches, enabled = true }: UseIntelligentAlertsOptions) {
   const { user } = useAuth();
   const { preferences } = usePreferences();
-  const previousOddsRef = useRef(new Map<string, { homeWin: number; awayWin: number; timestamp: number }>());
   const previousConfidenceRef = useRef(new Map<string, number>());
   const alertedIdsRef = useRef(new Set<string>());
   const lastBriefingRef = useRef<string>('');
@@ -40,23 +36,11 @@ export function useIntelligentAlerts({ matches, enabled = true }: UseIntelligent
 
     const allAlerts: IntelligentAlert[] = [];
 
-    // 1. Steam Moves
-    const steamAlerts = detectSteamMoves(matches, previousOddsRef.current);
-    allAlerts.push(...steamAlerts);
-
-    // 2. Sharp Money
-    const sharpAlerts = detectSharpMoney(matches);
-    allAlerts.push(...sharpAlerts);
-
-    // 3. AI Confidence Crossings
+    // 1. AI Confidence Crossings
     const confidenceAlerts = detectAIConfidenceCrossings(matches, previousConfidenceRef.current);
     allAlerts.push(...confidenceAlerts);
 
-    // 4. Value Drops
-    const valueAlerts = detectValueDrops(matches);
-    allAlerts.push(...valueAlerts);
-
-    // 5. Daily Briefing (once per day)
+    // 2. Daily Briefing (once per day)
     const today = new Date().toDateString();
     if (lastBriefingRef.current !== today) {
       const briefing = generateDailyBriefing(matches);
@@ -80,11 +64,6 @@ export function useIntelligentAlerts({ matches, enabled = true }: UseIntelligent
 
     // Update snapshots for next comparison
     matches.forEach(match => {
-      previousOddsRef.current.set(match.id, {
-        homeWin: match.odds?.homeWin || 0,
-        awayWin: match.odds?.awayWin || 0,
-        timestamp: now,
-      });
       previousConfidenceRef.current.set(match.id, match.prediction?.confidence || 0);
     });
 

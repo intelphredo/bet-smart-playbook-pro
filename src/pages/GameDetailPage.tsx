@@ -7,10 +7,7 @@ import NavBar from "@/components/NavBar";
 import AppBreadcrumb from "@/components/layout/AppBreadcrumb";
 import HeadToHeadHistory from "@/components/match/HeadToHeadHistory";
 import TeamNewsInjuries from "@/components/match/TeamNewsInjuries";
-import { SharpMoneyAlertBanner } from "@/components/BettingTrends";
-import { useMatchBettingTrend } from "@/hooks/useBettingTrends";
-import { useCrossSectionData } from "@/hooks/useCrossSectionData";
-import { CrossSectionPanel } from "@/components/CrossSection";
+import { GamePrices } from "@/components/Odds/GamePrices";
 import { useAlgorithmComparison } from "@/hooks/usePredictions";
 import { useLocalEnsemble, useFullEnsemble } from "@/hooks/useEnsemblePrediction";
 import { MatchData } from "@/domain/prediction/interfaces";
@@ -28,9 +25,6 @@ import {
   TeamSnapshots,
   AIPredictionDashboard,
   EnsembleSummary,
-  OddsValueSection,
-  BettingTrendsSection,
-  PlaceBetCard,
 } from "@/components/GameDetail";
 
 // Lazy-load heavy analytics
@@ -42,7 +36,7 @@ import { useDebateAnalysis } from "@/hooks/useDebateAnalysis";
 import { useMonteCarloUncertainty } from "@/hooks/useMonteCarloUncertainty";
 import { getMCConfigForLeague } from "@/domain/prediction/monteCarloEngine";
 
-const SECTION_LABELS = ["Header", "Teams", "AI", "Ensemble", "Bet", "H2H", "Odds", "Trends", "More"];
+const SECTION_LABELS = ["Header", "Teams", "AI", "Ensemble", "Prices", "H2H", "More"];
 
 const GameDetailPage: React.FC = () => {
   const { id } = useParams();
@@ -86,16 +80,6 @@ const GameDetailPage: React.FC = () => {
   }, [upcomingMatches, liveMatches, finishedMatches]);
 
   const match = useMemo(() => allMatches.find((m) => m.id === id), [allMatches, id]);
-
-  const { data: bettingTrend, isLoading: trendLoading } = useMatchBettingTrend(
-    id || "",
-    match?.homeTeam?.name || "",
-    match?.awayTeam?.name || "",
-    (match?.league as League) || "NBA",
-    !!match
-  );
-
-  const crossSectionData = useCrossSectionData(match || null);
 
   const matchData: MatchData | null = useMemo(() => {
     if (!match) return null;
@@ -182,7 +166,6 @@ const GameDetailPage: React.FC = () => {
   }
 
   const league = match.league as League;
-  const isFinished = match.status === "finished";
 
   let sectionIndex = 0;
 
@@ -243,9 +226,9 @@ const GameDetailPage: React.FC = () => {
           )}
         </div>
 
-        {/* Place Bet Card */}
+        {/* Every book's price */}
         <div ref={(el) => { sectionRefs.current[sectionIndex++] = el; }}>
-          <PlaceBetCard match={match} league={league} />
+          <GamePrices match={match} />
         </div>
 
         {/* SECTION 5: Head-to-Head History */}
@@ -269,42 +252,10 @@ const GameDetailPage: React.FC = () => {
           </motion.div>
         </div>
 
-        {/* SECTION 6: Odds & Value */}
-        <div ref={(el) => { sectionRefs.current[sectionIndex++] = el; }}>
-          <OddsValueSection match={match} league={league} bettingTrend={bettingTrend} />
-        </div>
-
-        {/* SECTION 7: Betting Trends */}
-        <div ref={(el) => { sectionRefs.current[sectionIndex++] = el; }}>
-          <BettingTrendsSection bettingTrend={bettingTrend} isLoading={trendLoading} match={match} />
-        </div>
-
         {/* Advanced sections — collapsible on mobile */}
         <div ref={(el) => { sectionRefs.current[sectionIndex++] = el; }}>
           <CollapsibleSection title="Show Advanced Analytics" defaultOpen={false} desktopAlwaysOpen>
             <div className="space-y-6">
-              {/* Sharp Money Alert Banner */}
-              {!isFinished && (
-                <motion.div
-                  initial={{ opacity: 0, y: 20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 0.3 }}
-                >
-                  <SharpMoneyAlertBanner trend={bettingTrend} isLoading={trendLoading} />
-                </motion.div>
-              )}
-
-              {/* Cross-Section Intelligence */}
-              {!isFinished && crossSectionData.hasData && (
-                <motion.div
-                  initial={{ opacity: 0, y: 20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 0.32 }}
-                >
-                  <CrossSectionPanel match={match} crossSectionData={crossSectionData} />
-                </motion.div>
-              )}
-
               {/* AI Debate Analysis */}
               {(debate || debateLoading) && (
                 <Suspense fallback={<Skeleton className="h-48 w-full rounded-lg" />}>

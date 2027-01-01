@@ -5,7 +5,6 @@ import { League, Match } from "@/types/sports";
 import NavBar from "@/components/NavBar";
 import PageFooter from "@/components/PageFooter";
 import { useSportsData } from "@/hooks/useSportsData";
-import { useArbitrageCalculator } from "@/hooks/useArbitrageCalculator";
 import { useSharpEdges } from "@/hooks/useSharpEdges";
 import { scoreStripGames } from "@/utils/scoreStrip";
 import { applySmartScores } from "@/utils/smartScoreCalculator";
@@ -34,7 +33,6 @@ import { useHighValueAlerts } from "@/hooks/useHighValueAlerts";
 import { useIntelligentAlerts } from "@/hooks/useIntelligentAlertsHook";
 import { GroupedLeagueSelect, LEAGUE_CATEGORIES } from "@/components/filters/GroupedLeagueSelect";
 import { LazyRender } from "@/components/ui/lazy-render";
-import EngagementWidget from "@/components/engagement/EngagementWidget";
 
 const ALL_LEAGUES = Object.values(LEAGUE_CATEGORIES).flatMap(cat => cat.leagues);
 
@@ -86,13 +84,6 @@ const Index = () => {
 
   // Active matches (upcoming + live)
   const allActiveMatches = useMemo(() => [...filteredUpcoming, ...filteredLive], [filteredUpcoming, filteredLive]);
-
-  // Arbitrage for sharp signal count
-  const allMatchesWithOdds = useMemo(() =>
-    allActiveMatches.filter(m => m.liveOdds && Array.isArray(m.liveOdds) && m.liveOdds.length >= 2),
-    [allActiveMatches]
-  );
-  const { opportunities } = useArbitrageCalculator(allMatchesWithOdds);
 
   // High-value alerts
   useHighValueAlerts({
@@ -202,11 +193,6 @@ const Index = () => {
                 matches={allActiveMatches}
               />
             </div>
-
-            {/* Engagement Widget */}
-            <LazyRender height="200px" rootMargin="300px">
-              <EngagementWidget />
-            </LazyRender>
 
             {/* BOTTOM: Recent Games + Live Scores (lazy-loaded) */}
             <LazyRender height="300px" rootMargin="300px">

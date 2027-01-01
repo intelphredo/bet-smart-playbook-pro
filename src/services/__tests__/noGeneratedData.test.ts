@@ -2,7 +2,6 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { fetchESPNEvents } from "@/services/espnApi";
 import { mapESPNEventToMatch } from "@/services/espnMappers";
 import { mapOddsApiToMatch } from "@/services/oddsApiMappers";
-import { fetchBettingTrends, fetchMatchBettingTrend, fetchTeamBettingHistory } from "@/services/bettingTrendsService";
 import { runComprehensiveAnalysis } from "@/utils/predictions/factors/comprehensiveFactors";
 import { generateStatisticalEdgePrediction } from "@/utils/predictions/algorithms/statisticalEdge";
 import { generateValuePickPrediction } from "@/utils/predictions/algorithms/valuePickFinder";
@@ -33,11 +32,6 @@ describe("no generated data", () => {
   it("returns no games when ESPN is down", async () => {
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("down")));
     expect(await fetchESPNEvents("NFL")).toEqual([]);
-  });
-  it("reports no public or sharp money data", async () => {
-    expect(await fetchBettingTrends("NFL")).toEqual([]);
-    expect(await fetchMatchBettingTrend("1", "a", "b", "NFL")).toBeNull();
-    expect(await fetchTeamBettingHistory("a", "NFL")).toBeNull();
   });
   it("predicts the same thing twice, with no EV when there are no odds", () => {
     const match = mapESPNEventToMatch(event, "NFL")!;

@@ -153,7 +153,7 @@ const HistoricalPredictionsSection = () => {
     setIsFetchingPredictions(true);
     try {
       // Include all supported leagues for comprehensive prediction refresh
-      const allLeagues = ['NBA', 'NFL', 'MLB', 'NHL', 'NCAAB', 'NCAAF', 'SOCCER'];
+      const allLeagues = ['NBA', 'NFL', 'MLB', 'NHL', 'NCAAB', 'NCAAF'];
       
       const { data, error } = await supabase.functions.invoke('save-predictions', {
         body: { leagues: allLeagues, forceRefresh: true }

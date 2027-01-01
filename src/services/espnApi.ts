@@ -255,7 +255,7 @@ export const fetchAllESPNEvents = async (): Promise<Match[]> => {
     errors: []
   };
 
-  const leagues: League[] = ["NBA", "NFL", "MLB", "NHL", "SOCCER", "NCAAF", "NCAAB"];
+  const leagues: League[] = ["NBA", "NFL", "MLB", "NHL", "NCAAF", "NCAAB"];
   
   try {
     const results = await Promise.all(leagues.map(fetchESPNEvents));
@@ -288,7 +288,7 @@ export const fetchAllSchedules = async (daysAhead: number = 7, daysBehind: numbe
     errors: []
   };
 
-  const leagues: League[] = ["NBA", "NFL", "MLB", "NHL", "SOCCER", "NCAAF", "NCAAB"];
+  const leagues: League[] = ["NBA", "NFL", "MLB", "NHL", "NCAAF", "NCAAB"];
   
   try {
     // Fetch all leagues in parallel, each with past + future days of data

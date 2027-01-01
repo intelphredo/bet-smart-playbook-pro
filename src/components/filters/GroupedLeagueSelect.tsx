@@ -51,11 +51,6 @@ export const LEAGUE_CATEGORIES: Record<string, { label: string; icon: string; le
     icon: "🏒",
     leagues: ["NHL"],
   },
-  soccer: {
-    label: "Soccer",
-    icon: "⚽",
-    leagues: ["SOCCER", "EPL", "LA_LIGA", "SERIE_A", "BUNDESLIGA", "LIGUE_1", "MLS", "CHAMPIONS_LEAGUE"],
-  },
   combat: {
     label: "Combat Sports",
     icon: "🥊",
@@ -88,7 +83,7 @@ export function groupLeaguesByCategory(leagues: string[]): Record<string, string
   const grouped: Record<string, string[]> = {};
   
   // Define category order
-  const categoryOrder = ['basketball', 'football', 'baseball', 'hockey', 'soccer', 'combat', 'tennis', 'golf', 'other'];
+  const categoryOrder = ['basketball', 'football', 'baseball', 'hockey', 'combat', 'tennis', 'golf', 'other'];
   
   for (const league of leagues) {
     const category = getLeagueCategory(league);

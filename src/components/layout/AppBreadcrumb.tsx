@@ -14,9 +14,10 @@ const ROUTE_CONFIG: Record<string, { label: string; parent?: string }> = {
   "/": { label: "Dashboard" },
   "/standings": { label: "Standings", parent: "/" },
   "/injuries": { label: "Injuries", parent: "/" },
-  "/algorithms": { label: "Algorithms", parent: "/" },
-  "/creator": { label: "Creator Dashboard", parent: "/" },
-  "/scenarios": { label: "Scenario Guide", parent: "/" },
+  "/odds": { label: "Best Odds", parent: "/" },
+  "/calculators": { label: "Calculators", parent: "/" },
+  "/roi": { label: "My Results", parent: "/" },
+  "/learning": { label: "What Went Wrong", parent: "/" },
   "/bankroll": { label: "Bankroll Manager", parent: "/" },
   "/bet-history": { label: "Bet History", parent: "/" },
   "/savings": { label: "Savings Vault", parent: "/" },
@@ -41,7 +42,7 @@ function generateBreadcrumbs(pathname: string): BreadcrumbItem[] {
     items.push({ path: "/", label: "Dashboard", isCurrentPage: false });
     items.push({ 
       path: pathname, 
-      label: pathname.slice(1).replace(/-/g, " ").replace(/\b\w/g, c => c.toUpperCase()) || "Page", 
+      label: pathname.startsWith("/game/") ? "Game" : pathname.slice(1).replace(/-/g, " ").replace(/\b\w/g, c => c.toUpperCase()) || "Page", 
       isCurrentPage: true 
     });
     return items;

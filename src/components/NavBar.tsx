@@ -95,13 +95,13 @@ export default function NavBar({ className }: NavBarProps) {
 
             {/* Center - Main Nav Links (Desktop) */}
             <nav className="hidden md:flex items-center gap-0.5 bg-muted/30 dark:bg-muted/20 rounded-full px-1.5 py-1 border border-border/20">
-              <NavLink href="/" label="Scores" active={isHome} />
-              <NavLink href="/standings" label="Standings" />
+              <NavLink href="/" label="Home" active={isHome} />
               <NavLink href="/sharp-edges" label="Sharp Edges" />
-              <NavLink href="/roi" label="ROI" />
-              <NavLink href="/ai-predictions" label="AI History" />
-              <NavLink href="/compare-algorithms" label="Compare" />
-              <NavLink href="/backtest" label="Backtest" />
+              <NavLink href="/odds" label="Best Odds" />
+              <NavLink href="/calculators" label="Calculators" />
+              <NavLink href="/roi" label="My Results" />
+              <NavLink href="/ai-predictions" label="AI Picks" />
+              <NavLink href="/standings" label="Standings" />
             </nav>
 
             {/* Right - Actions */}

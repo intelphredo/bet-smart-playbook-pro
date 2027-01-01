@@ -18,7 +18,7 @@ import { DateRange } from "react-day-picker";
 import { cn } from "@/lib/utils";
 
 const ITEMS_PER_PAGE_OPTIONS = [10, 25, 50, 100];
-const LEAGUES = ['ALL', 'NBA', 'NFL', 'NCAAB', 'NHL', 'MLB', 'SOCCER'];
+const LEAGUES = ['ALL', 'NBA', 'NFL', 'NCAAB', 'NHL', 'NCAAF', 'MLB'];
 
 const DATE_PRESETS = [
   { label: 'Today', getValue: () => ({ from: startOfDay(new Date()), to: endOfDay(new Date()) }) },

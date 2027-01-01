@@ -13,7 +13,9 @@ import {
   Trophy, 
   AlertTriangle, 
   BarChart2, 
-  BookOpen, 
+  CalendarDays,
+  Calculator,
+  Scale,
   Wallet, 
   History,
   Settings,
@@ -25,7 +27,6 @@ import {
   ChevronRight,
   LogIn,
   LogOut,
-  CreditCard,
   GraduationCap,
 } from "lucide-react";
 import { useState } from "react";
@@ -33,20 +34,30 @@ import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 
-const navItems = [
-  { path: "/", label: "Home", icon: Home },
-  { path: "/standings", label: "Standings", icon: Trophy },
-  { path: "/sharp-edges", label: "Sharp Edges", icon: TrendingUp },
-  { path: "/roi", label: "ROI Tracker", icon: BarChart2 },
-  { path: "/ai-predictions", label: "AI History", icon: Brain },
-  { path: "/compare-algorithms", label: "Compare", icon: GitCompare },
-  { path: "/backtest", label: "Backtest", icon: FlaskConical },
-  { path: "/injuries", label: "Injuries", icon: AlertTriangle },
-  { path: "/scenarios", label: "Scenarios", icon: BookOpen },
-  { path: "/bankroll", label: "Bankroll", icon: Wallet },
-  { path: "/bet-history", label: "Bet History", icon: History },
-  { path: "/learning", label: "Learning Center", icon: GraduationCap },
-  { path: "/settings", label: "Settings", icon: Settings },
+const navGroups = [
+  { title: "Find bets", items: [
+    { path: "/", label: "Home", icon: Home },
+    { path: "/sharp-edges", label: "Sharp Edges", icon: TrendingUp },
+    { path: "/odds", label: "Best Odds", icon: Scale },
+    { path: "/calculators", label: "Calculators", icon: Calculator },
+  ] },
+  { title: "My bets", items: [
+    { path: "/bet-history", label: "Bet History", icon: History },
+    { path: "/roi", label: "My Results", icon: BarChart2 },
+    { path: "/bankroll", label: "Bankroll", icon: Wallet },
+  ] },
+  { title: "Games", items: [
+    { path: "/games", label: "All Games", icon: CalendarDays },
+    { path: "/standings", label: "Standings", icon: Trophy },
+    { path: "/injuries", label: "Injuries", icon: AlertTriangle },
+  ] },
+  { title: "AI picks", items: [
+    { path: "/ai-predictions", label: "Pick History", icon: Brain },
+    { path: "/compare-algorithms", label: "Compare Models", icon: GitCompare },
+    { path: "/backtest", label: "Backtest", icon: FlaskConical },
+    { path: "/learning", label: "What Went Wrong", icon: GraduationCap },
+  ] },
+  { title: "Account", items: [{ path: "/settings", label: "Settings", icon: Settings }] },
 ];
 
 export function MobileNav() {
@@ -74,7 +85,7 @@ export function MobileNav() {
       </SheetTrigger>
       <SheetContent 
         side="left" 
-        className="w-[280px] sm:w-[320px] border-r-primary/20 bg-background/95 backdrop-blur-xl"
+        className="w-[280px] sm:w-[320px] overflow-y-auto border-r-primary/20 bg-background/95 backdrop-blur-xl"
       >
         {/* Gold accent line */}
         <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-primary via-primary/80 to-transparent" />
@@ -85,14 +96,16 @@ export function MobileNav() {
               <Sparkles className="h-5 w-5 text-primary" />
               <div className="absolute inset-0 bg-primary/20 blur-md" />
             </div>
-            <span className="hero-gradient font-playfair text-xl tracking-tight">Bet</span>
-            <span className="text-foreground font-extrabold text-xl tracking-tight">Smart</span>
+            <span className="text-xl font-extrabold tracking-tight text-foreground">EdgeIQ</span>
           </SheetTitle>
         </SheetHeader>
         
         <nav className="mt-6" role="navigation" aria-label="Main navigation">
+          {navGroups.map(group => (
+            <div key={group.title} className="mb-4">
+              <h2 className="mb-1 px-3 text-xs font-semibold text-muted-foreground">{group.title}</h2>
           <ul className="space-y-1">
-            {navItems.map((item) => {
+            {group.items.map((item) => {
               const Icon = item.icon;
               const isActive = isActivePath(item.path);
               
@@ -137,6 +150,8 @@ export function MobileNav() {
               );
             })}
           </ul>
+            </div>
+          ))}
         </nav>
 
         {/* Auth + Billing actions */}
@@ -151,12 +166,6 @@ export function MobileNav() {
               </Link>
             ) : (
               <>
-                <Link to="/settings/billing" onClick={() => setOpen(false)} className="block">
-                  <Button className="w-full" size="sm" variant="outline">
-                    <CreditCard className="h-4 w-4 mr-2" />
-                    Billing (Start free trial)
-                  </Button>
-                </Link>
                 <Button className="w-full" size="sm" variant="ghost" onClick={handleSignOut}>
                   <LogOut className="h-4 w-4 mr-2" />
                   Sign out
@@ -166,13 +175,6 @@ export function MobileNav() {
           </div>
         )}
 
-        {/* Bottom decoration */}
-        <div className="absolute bottom-6 left-4 right-4">
-          <div className="h-px bg-gradient-to-r from-transparent via-primary/30 to-transparent" />
-          <p className="text-center text-xs text-muted-foreground mt-4">
-            Premium Sports Intelligence
-          </p>
-        </div>
       </SheetContent>
     </Sheet>
   );

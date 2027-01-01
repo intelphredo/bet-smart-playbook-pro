@@ -33,8 +33,8 @@ const mainNavItems = [
 ];
 
 const toolsNavItems = [
-  { path: '/algorithms', label: 'Algorithms', icon: Zap },
-  { path: '/scenarios', label: 'Scenarios', icon: Target },
+  { path: '/odds', label: 'Best Odds', icon: Zap },
+  { path: '/calculators', label: 'Calculators', icon: Target },
   { path: '/bankroll', label: 'Bankroll', icon: Wallet },
   { path: '/bet-history', label: 'Bet History', icon: History },
   { path: '/savings', label: 'Savings Vault', icon: PiggyBank },

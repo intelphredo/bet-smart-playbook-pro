@@ -34,10 +34,10 @@ import { usePreferences } from '@/hooks/usePreferences';
 import { useAuth } from '@/hooks/useAuth';
 import { isDevMode } from '@/utils/devMode';
 import { usePushNotifications } from '@/hooks/usePushNotifications';
+import { SPORTSBOOKS, toBookIds } from '@/utils/betting/sportsbooks';
 import GitHubIntegrationStatus from '@/components/GitHubIntegrationStatus';
 
-const AVAILABLE_LEAGUES = ['NFL', 'NBA', 'MLB', 'NHL', 'NCAAF', 'NCAAB', 'SOCCER'];
-const AVAILABLE_SPORTSBOOKS = ['DraftKings', 'FanDuel', 'BetMGM', 'Caesars', 'PointsBet', 'BetRivers'];
+const AVAILABLE_LEAGUES = ['NFL', 'NBA', 'MLB', 'NHL', 'NCAAF', 'NCAAB'];
 
 export default function SettingsPage() {
   const navigate = useNavigate();
@@ -72,9 +72,10 @@ export default function SettingsPage() {
   };
 
   const toggleSportsbook = (sportsbook: string) => {
-    const sportsbooks = localPrefs.favorites.sportsbooks.includes(sportsbook)
-      ? localPrefs.favorites.sportsbooks.filter(s => s !== sportsbook)
-      : [...localPrefs.favorites.sportsbooks, sportsbook];
+    const current = toBookIds(localPrefs.favorites.sportsbooks);
+    const sportsbooks = current.includes(sportsbook)
+      ? current.filter(s => s !== sportsbook)
+      : [...current, sportsbook];
     setLocalPrefs({ ...localPrefs, favorites: { ...localPrefs.favorites, sportsbooks } });
   };
 
@@ -245,21 +246,17 @@ export default function SettingsPage() {
                 </div>
 
                 <div className="space-y-3">
-                  <Label>Favorite Sportsbooks</Label>
+                  <Label>My Sportsbooks</Label>
+                  <p className="text-sm text-muted-foreground">Sharp Edges and Best Odds only use the books you pick. Pick none to use them all.</p>
                   <div className="flex flex-wrap gap-2">
-                    {AVAILABLE_SPORTSBOOKS.map((sportsbook) => (
-                      <Badge
-                        key={sportsbook}
-                        variant={localPrefs.favorites.sportsbooks.includes(sportsbook) ? 'default' : 'outline'}
-                        className="cursor-pointer transition-all hover:scale-105"
-                        onClick={() => toggleSportsbook(sportsbook)}
-                      >
-                        {localPrefs.favorites.sportsbooks.includes(sportsbook) && (
-                          <Star className="h-3 w-3 mr-1 fill-current" />
-                        )}
-                        {sportsbook}
-                      </Badge>
-                    ))}
+                    {SPORTSBOOKS.map(({ id, name }) => {
+                      const on = toBookIds(localPrefs.favorites.sportsbooks).includes(id);
+                      return (
+                        <Button key={id} type="button" size="sm" variant={on ? 'default' : 'outline'} aria-pressed={on} onClick={() => toggleSportsbook(id)}>
+                          {name}
+                        </Button>
+                      );
+                    })}
                   </div>
                 </div>
 
@@ -363,40 +360,14 @@ export default function SettingsPage() {
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2">
                     <Zap className="h-5 w-5 text-primary" />
-                    Intelligent Alerts
+                    Alerts
                   </CardTitle>
-                  <CardDescription>Smart alerts that detect market-moving events in real-time</CardDescription>
+                  <CardDescription>Shown in the app while you have it open. Results of bets you track always appear.</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
                   <div className="flex items-center justify-between">
                     <div>
-                      <Label>⚡ Steam Move Alerts</Label>
-                      <p className="text-sm text-muted-foreground">Line moved 2+ points in 5 minutes</p>
-                    </div>
-                    <Switch
-                      checked={localPrefs.notifications.steam_moves}
-                      onCheckedChange={(checked) =>
-                        setLocalPrefs({ ...localPrefs, notifications: { ...localPrefs.notifications, steam_moves: checked } })
-                      }
-                    />
-                  </div>
-
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <Label>🧠 Sharp Money Alerts</Label>
-                      <p className="text-sm text-muted-foreground">Professional money hitting a side</p>
-                    </div>
-                    <Switch
-                      checked={localPrefs.notifications.sharp_money}
-                      onCheckedChange={(checked) =>
-                        setLocalPrefs({ ...localPrefs, notifications: { ...localPrefs.notifications, sharp_money: checked } })
-                      }
-                    />
-                  </div>
-
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <Label>🎯 AI Confidence Alerts</Label>
+                      <Label>AI confidence</Label>
                       <p className="text-sm text-muted-foreground">Model confidence crosses 80% threshold</p>
                     </div>
                     <Switch
@@ -409,20 +380,7 @@ export default function SettingsPage() {
 
                   <div className="flex items-center justify-between">
                     <div>
-                      <Label>💰 Value Drop Alerts</Label>
-                      <p className="text-sm text-muted-foreground">SmartScore 70+ game at favorable odds</p>
-                    </div>
-                    <Switch
-                      checked={localPrefs.notifications.value_drops}
-                      onCheckedChange={(checked) =>
-                        setLocalPrefs({ ...localPrefs, notifications: { ...localPrefs.notifications, value_drops: checked } })
-                      }
-                    />
-                  </div>
-
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <Label>📊 Daily Briefing</Label>
+                      <Label>Daily briefing</Label>
                       <p className="text-sm text-muted-foreground">Summary of today's high-value opportunities</p>
                     </div>
                     <Switch
@@ -435,79 +393,6 @@ export default function SettingsPage() {
                 </CardContent>
               </Card>
 
-              {/* Standard Notifications Card */}
-              <Card>
-                <CardHeader>
-                  <CardTitle>Standard Alerts</CardTitle>
-                  <CardDescription>Basic in-app notifications</CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <Label>Line Movements</Label>
-                      <p className="text-sm text-muted-foreground">Alert when odds move significantly</p>
-                    </div>
-                    <Switch
-                      checked={localPrefs.notifications.line_movements}
-                      onCheckedChange={(checked) =>
-                        setLocalPrefs({ ...localPrefs, notifications: { ...localPrefs.notifications, line_movements: checked } })
-                      }
-                    />
-                  </div>
-
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <Label>Positive EV Opportunities</Label>
-                      <p className="text-sm text-muted-foreground">Alert for +EV betting opportunities</p>
-                    </div>
-                    <Switch
-                      checked={localPrefs.notifications.positive_ev}
-                      onCheckedChange={(checked) =>
-                        setLocalPrefs({ ...localPrefs, notifications: { ...localPrefs.notifications, positive_ev: checked } })
-                      }
-                    />
-                  </div>
-
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <Label>Arbitrage Opportunities</Label>
-                      <p className="text-sm text-muted-foreground">Alert for arbitrage betting opportunities</p>
-                    </div>
-                    <Switch
-                      checked={localPrefs.notifications.arbitrage}
-                      onCheckedChange={(checked) =>
-                        setLocalPrefs({ ...localPrefs, notifications: { ...localPrefs.notifications, arbitrage: checked } })
-                      }
-                    />
-                  </div>
-
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <Label>Game Start Reminders</Label>
-                      <p className="text-sm text-muted-foreground">Remind before games start & capture CLV</p>
-                    </div>
-                    <Switch
-                      checked={localPrefs.notifications.game_start}
-                      onCheckedChange={(checked) =>
-                        setLocalPrefs({ ...localPrefs, notifications: { ...localPrefs.notifications, game_start: checked } })
-                      }
-                    />
-                  </div>
-
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <Label>Bet Results</Label>
-                      <p className="text-sm text-muted-foreground">Notify when your bets are graded</p>
-                    </div>
-                    <Switch
-                      checked={localPrefs.notifications.bet_results}
-                      onCheckedChange={(checked) =>
-                        setLocalPrefs({ ...localPrefs, notifications: { ...localPrefs.notifications, bet_results: checked } })
-                      }
-                    />
-                  </div>
-                </CardContent>
-              </Card>
             </div>
           </TabsContent>
 
