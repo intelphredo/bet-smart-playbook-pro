@@ -1,7 +1,7 @@
 /** Is this price any good? Compares it with Pinnacle's fair price and with the other books. */
 import { BetSlipItem } from "@/types/betting";
 import { Match } from "@/types/sports";
-import { fairProbabilities, marketSides, SHARP_BOOK_ID, SharpMarket } from "./sharpLine";
+import { fairProbabilities, isAtLeastAsGood, marketSides, SHARP_BOOK_ID, SharpMarket } from "./sharpLine";
 import { toDecimalOdds } from "./realOdds";
 
 const MAX_AGE_MS = 15 * 60_000;
@@ -28,7 +28,7 @@ export function safeStakePercent(evPercent: number, decimalOdds: number): number
   return Math.min((evPercent / (decimalOdds - 1)) * 0.25, MAX_STAKE_PERCENT);
 }
 
-/** Null when the bet has no recent Pinnacle price on exactly the same line, or has started. */
+/** Null when the bet has no recent Pinnacle price on the same number or a worse one, or has started. */
 export function checkPrice(item: BetSlipItem, matches: Match[], now = Date.now()): PriceCheck | null {
   const market = item.betType as SharpMarket;
   const match = matches.find(m => m.id === (item.tracking?.oddsEventId ?? item.matchId));
@@ -40,14 +40,14 @@ export function checkPrice(item: BetSlipItem, matches: Match[], now = Date.now()
   const sharp = fresh.find(q => q.sportsbook.id === SHARP_BOOK_ID);
   const sides = sharp && marketSides(sharp, match)[market];
   const fair = sides && fairProbabilities(sides.map(s => s.price));
-  const index = sides?.findIndex(s => s.side === side && s.line === line) ?? -1;
+  const index = sides?.findIndex(s => s.side === side && isAtLeastAsGood(side, line, s.line)) ?? -1;
   if (!fair || index < 0) return null;
 
   const price = toDecimalOdds(item.odds);
   let better: PriceCheck["better"] = null;
   for (const quote of fresh) {
     if (quote.sportsbook.id === SHARP_BOOK_ID) continue;
-    const offer = marketSides(quote, match)[market]?.find(s => s.side === side && s.line === line);
+    const offer = marketSides(quote, match)[market]?.find(s => s.side === side && isAtLeastAsGood(side, s.line, line));
     // Rounding to American odds moves a price a little, so ignore tiny gaps
     if (offer && offer.price > price + 0.011 && offer.price > (better?.price ?? 0)) {
       better = { book: quote.sportsbook.name, price: offer.price };

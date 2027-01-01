@@ -48,7 +48,7 @@ async function listening(supabase: SupabaseClient, topic: "prices" | "results", 
 }
 
 /** Tells each device about good prices at its own sportsbooks: once per game, a few a day at most. */
-export async function sendPriceAlerts(supabase: SupabaseClient, events: FeedEvent[]): Promise<number> {
+export async function sendPriceAlerts(supabase: SupabaseClient, events: FeedEvent[], league: string): Promise<number> {
   const now = Date.now();
   if (events.length === 0 || isQuietTime(now)) return 0;
   const devices = await listening(supabase, "prices", now);
@@ -57,7 +57,7 @@ export async function sendPriceAlerts(supabase: SupabaseClient, events: FeedEven
   let sent = 0;
   for (const device of devices) {
     const found = events.flatMap((event) => {
-      const pick = pickFor(event, device.books, now);
+      const pick = pickFor(event, device.books, now, league);
       return pick ? [{ event, pick }] : [];
     }).sort((a, b) => b.pick.edgePercent - a.pick.edgePercent);
     if (found.length === 0) continue;

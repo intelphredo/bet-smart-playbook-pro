@@ -6,8 +6,9 @@
  * 3. Flag any other book paying more than that fair price.
  *
  * Two margin-removal methods are used and the lower probability wins, so a bet is only
- * flagged when it is good under both. Lines must match exactly: -3 is never compared
- * with -3.5.
+ * flagged when it is good under both. A book's number must be the same as Pinnacle's or better
+ * for the bettor: Over 44 wins whenever Over 44.5 does, so the real edge is at least the one
+ * shown. A worse number is never compared.
  */
 import { BetTracking } from "@/types/betting";
 import { League, LiveOdds, Match } from "@/types/sports";
@@ -27,6 +28,8 @@ export interface SharpEdge {
   selection: string;
   side: BetTracking["side"];
   line?: number;
+  /** Pinnacle's number, when the book's is better than it */
+  sharpLine?: number;
   book: string;
   bookId: string;
   /** Decimal price at the softer book */
@@ -110,6 +113,15 @@ export interface Side {
   price: number;
 }
 
+/** True when a bet on `offered` can never do worse than the same bet on `target`. */
+export function isAtLeastAsGood(side: BetTracking["side"], offered?: number, target?: number): boolean {
+  if (offered === undefined || target === undefined) return offered === target;
+  return side === "over" ? offered <= target : offered >= target;
+}
+
+/** A number this far from Pinnacle's is more likely an old price than a gift. */
+const maxLineGap = (league: League) => (league === "NHL" || league === "MLB" ? 0.5 : 1.5);
+
 const signed = (n: number) => (n > 0 ? `+${n}` : `${n}`);
 
 export function marketSides(quote: LiveOdds, match: Match): Record<SharpMarket, Side[] | null> {
@@ -173,7 +185,9 @@ export function findSharpEdges(matches: Match[], options: SharpEdgeOptions = {})
         if (!sides || sides.length !== sharpSides.length) continue;
 
         sides.forEach((side, i) => {
-          if (side.line !== sharpSides[i].line || !(side.price > 1)) return;
+          const sharpLine = sharpSides[i].line;
+          if (!isAtLeastAsGood(side.side, side.line, sharpLine) || !(side.price > 1)) return;
+          const gap = Math.abs((side.line ?? 0) - (sharpLine ?? 0));
           const evPercent = (fair[i] * side.price - 1) * 100;
           if (evPercent < o.minEvPercent) return;
           const kelly = (evPercent / (side.price - 1)) * o.kellyFraction;
@@ -188,6 +202,7 @@ export function findSharpEdges(matches: Match[], options: SharpEdgeOptions = {})
             selection: side.selection,
             side: side.side,
             line: side.line,
+            sharpLine: gap > 0 ? sharpLine : undefined,
             book: quote.sportsbook.name,
             bookId: quote.sportsbook.id,
             price: side.price,
@@ -197,8 +212,8 @@ export function findSharpEdges(matches: Match[], options: SharpEdgeOptions = {})
             evPercent,
             stakePercent: Math.min(kelly, o.maxStakePercent),
             quotedAt: Date.parse(quote.updatedAt) < Date.parse(sharp.updatedAt) ? quote.updatedAt : sharp.updatedAt,
-            canPush: side.line !== undefined && Number.isInteger(side.line),
-            suspicious: evPercent >= o.suspiciousEvPercent,
+            canPush: gap === 0 && side.line !== undefined && Number.isInteger(side.line),
+            suspicious: evPercent >= o.suspiciousEvPercent || gap > maxLineGap(match.league),
           });
         });
       }

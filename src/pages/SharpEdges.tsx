@@ -1,13 +1,14 @@
 import { PinnacleExplainer } from "@/components/SharpEdges/PinnacleExplainer";
 import { useOpeningOddsByBook } from "@/hooks/useOpeningOdds";
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { Bell, RefreshCw } from "lucide-react";
 import NavBar from "@/components/NavBar";
 import PageFooter from "@/components/PageFooter";
 import AppBreadcrumb from "@/components/layout/AppBreadcrumb";
 import { PredictionDisclaimer } from "@/components/legal";
 import { ClosingLineRecord } from "@/components/SharpEdges/ClosingLineRecord";
+import { TotalsBoard } from "@/components/SharpEdges/TotalsBoard";
 import { SharpEdgeCard } from "@/components/SharpEdges/SharpEdgeCard";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -15,15 +16,19 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { SportsbookFilter } from "@/components/Odds/SportsbookFilter";
 import { useSharpEdges } from "@/hooks/useSharpEdges";
 import { League } from "@/types/sports";
-import { MAX_QUOTE_AGE_MINUTES } from "@/utils/betting/sharpLine";
+import { MAX_QUOTE_AGE_MINUTES, SharpMarket } from "@/utils/betting/sharpLine";
 
 const LEAGUES: (League | "ALL")[] = ["ALL", "NFL", "NBA", "NHL", "NCAAF", "NCAAB", "MLB"];
+const MARKETS: [SharpMarket | "all", string][] = [["all", "All bets"], ["moneyline", "Winner"], ["spread", "Spread"], ["total", "Over/under"]];
 const MIN_EDGES = [1, 2, 3, 5];
 
 export default function SharpEdges() {
   const [league, setLeague] = useState<League | "ALL">("ALL");
   const [minEv, setMinEv] = useState(2);
-  const { edges, gamesChecked, gamesWithSharpLine, isStale, isLoading, isError, isFetching, refetch } = useSharpEdges(league, minEv);
+  const [params, setParams] = useSearchParams();
+  const market = MARKETS.find(([id]) => id === params.get("bet"))?.[0] ?? "all";
+  const { edges: allEdges, matches, gamesChecked, gamesWithSharpLine, isStale, isLoading, isError, isFetching, refetch } = useSharpEdges(league, minEv);
+  const edges = market === "all" ? allEdges : allEdges.filter(e => e.market === market);
   const openings = useOpeningOddsByBook(edges.map(e => e.matchId));
 
   return (
@@ -37,6 +42,20 @@ export default function SharpEdges() {
           win. Prices older than {MAX_QUOTE_AGE_MINUTES} minutes are left out. Confirm the price in the sportsbook
           before betting.
         </p>
+
+        <div className="mt-5 grid grid-cols-4 gap-1 rounded-lg bg-muted p-1" role="group" aria-label="Type of bet">
+          {MARKETS.map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              aria-pressed={market === id}
+              onClick={() => setParams(id === "all" ? {} : { bet: id }, { replace: true })}
+              className={`min-h-[44px] rounded-md px-1 text-xs font-medium sm:text-sm ${market === id ? "bg-background shadow-sm" : "text-muted-foreground"}`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
 
         <div className="my-5 flex flex-wrap items-center gap-3">
           <Select value={league} onValueChange={v => setLeague(v as League | "ALL")}>
@@ -87,12 +106,14 @@ export default function SharpEdges() {
                 ? "Pinnacle has no lines on these games yet, so there is nothing to compare against."
                 : isStale
                   ? `These prices are more than ${MAX_QUOTE_AGE_MINUTES} minutes old, so they aren't compared. New ones load every ${league === "ALL" ? 5 : 2} minutes.`
-                : `No price beats Pinnacle by ${minEv}% right now. That is normal. Try again later.`}
+                : `No ${market === "total" ? "over/under" : market === "all" ? "" : MARKETS.find(([id]) => id === market)?.[1].toLowerCase()} price beats Pinnacle by ${minEv}% right now. That is normal. Try again later.`.replace("No  ", "No ")}
           </p>
         )}
         <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
           {edges.map(edge => <SharpEdgeCard key={edge.id} edge={edge} openings={openings} />)}
         </div>
+
+        {market === "total" && !isLoading && !isError && <TotalsBoard matches={matches} />}
 
         <PredictionDisclaimer className="mt-6" />
       </main>

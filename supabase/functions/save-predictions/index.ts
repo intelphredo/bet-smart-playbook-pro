@@ -49,14 +49,14 @@ Deno.serve(async (req) => {
         const events = await fetchPrices(league, from, from + WINDOW_MS);
         games += events.length;
         // Right away, while the price is fresh. Trouble with alerts must not stop the picks.
-        alerted += await sendPriceAlerts(supabase, events).catch((e) => {
+        alerted += await sendPriceAlerts(supabase, events, league).catch((e) => {
           console.error(`Alerts for ${league} failed:`, e);
           return 0;
         });
 
         const rows = events.flatMap((event) => {
           const now = Date.now();
-          const pick = findPick(event, now);
+          const pick = findPick(event, now, league);
           if (!pick) return [];
           return [{
             match_id: event.id,

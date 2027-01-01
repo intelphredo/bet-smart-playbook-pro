@@ -29,5 +29,5 @@ export function useSharpEdges(league: League | "ALL", minEvPercent = 2) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [matches, minEvPercent, books, tick]);
 
-  return { edges, gamesChecked: matches.length, gamesWithSharpLine, isStale, isLoading, isError, isFetching, refetch };
+  return { edges, matches, gamesChecked: matches.length, gamesWithSharpLine, isStale, isLoading, isError, isFetching, refetch };
 }
