@@ -35,6 +35,8 @@ const renderBetSlipItem = (props: Partial<{ item: BetSlipItemType; showLegNumber
   );
 };
 
+vi.mock('../PriceCheckNote', () => ({ PriceCheckNote: () => null, ParlayCostNote: () => null }));
+
 describe('BetSlipItem Input Tests', () => {
   beforeEach(() => {
     vi.clearAllMocks();

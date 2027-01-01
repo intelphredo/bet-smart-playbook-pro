@@ -76,6 +76,8 @@ const renderBetSlipDrawer = () => {
   );
 };
 
+vi.mock('../PriceCheckNote', () => ({ PriceCheckNote: () => null, ParlayCostNote: () => null }));
+
 describe('BetSlipDrawer', () => {
   beforeEach(() => {
     vi.clearAllMocks();

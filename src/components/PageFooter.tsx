@@ -173,7 +173,7 @@ const PageFooter = () => (
               transition={{ duration: 2, repeat: Infinity }}
             />
             <span className="text-xs font-medium bg-gradient-to-r from-primary to-amber-400 bg-clip-text text-transparent">
-              Premium Sports Intelligence
+              Real prices, honest records
             </span>
           </motion.div>
 
@@ -285,19 +285,6 @@ const PageFooter = () => (
             </span>
             . All rights reserved.
           </p>
-        </div>
-        
-        <div className="flex items-center gap-3">
-          <span className="text-xs text-muted-foreground/60">Powered by</span>
-          <motion.div 
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-gradient-to-r from-primary/10 to-transparent border border-primary/10"
-            whileHover={{ scale: 1.05 }}
-          >
-            <Sparkles className="h-3 w-3 text-primary" />
-            <span className="text-xs font-semibold bg-gradient-to-r from-primary via-amber-400 to-primary bg-clip-text text-transparent bg-[length:200%_auto] animate-[shimmer_3s_linear_infinite]">
-              Advanced AI Analytics
-            </span>
-          </motion.div>
         </div>
       </motion.div>
     </motion.div>

@@ -6,6 +6,7 @@ import {
   DollarSign, TrendingUp, TrendingDown, Target, Percent,
   BarChart3, Trophy, Zap, PieChart
 } from 'lucide-react';
+import { BetHabitsCard } from './BetHabitsCard';
 import { UserBet, UserBettingStats } from '@/types/betting';
 import {
   ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip,
@@ -163,6 +164,8 @@ export default function PortfolioDashboard({ bets, stats }: PortfolioDashboardPr
           </CardContent>
         </Card>
       </div>
+
+      <BetHabitsCard bets={bets} />
 
       {/* ROI Chart */}
       {roiChartData.length > 1 && (

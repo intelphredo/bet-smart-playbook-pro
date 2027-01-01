@@ -1,12 +1,9 @@
 import React, { useMemo } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import { Progress } from '@/components/ui/progress';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { 
-  TrendingUp, TrendingDown, AlertTriangle, Target, 
-  Trophy, Skull, Calendar, BarChart3 
+  TrendingUp, TrendingDown, BarChart3
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { UserBet } from '@/types/betting';
@@ -113,17 +110,6 @@ export function SegmentedROI({ bets }: SegmentedROIProps) {
     [settledBets]
   );
 
-  // Find strengths and weaknesses
-  const strengths = useMemo(() => 
-    [...byLeague, ...byBetType].filter(s => s.roi > 5 && s.bets >= 3).slice(0, 3),
-    [byLeague, byBetType]
-  );
-
-  const weaknesses = useMemo(() => 
-    [...byLeague, ...byBetType].filter(s => s.roi < -5 && s.bets >= 3).slice(-3).reverse(),
-    [byLeague, byBetType]
-  );
-
   if (settledBets.length === 0) {
     return (
       <Card className="border-dashed">
@@ -138,70 +124,16 @@ export function SegmentedROI({ bets }: SegmentedROIProps) {
 
   return (
     <div className="space-y-6">
-      {/* Strengths & Weaknesses Summary */}
-      <div className="grid md:grid-cols-2 gap-4">
-        <Card className="border-green-500/30 bg-green-500/5">
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm flex items-center gap-2 text-green-600">
-              <Trophy className="h-4 w-4" />
-              Your Strengths
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            {strengths.length > 0 ? (
-              <div className="space-y-2">
-                {strengths.map((s, i) => (
-                  <div key={i} className="flex items-center justify-between">
-                    <span className="text-sm font-medium">{s.name}</span>
-                    <Badge variant="outline" className="text-green-600 border-green-500/30">
-                      +{s.roi.toFixed(1)}% ROI
-                    </Badge>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <p className="text-sm text-muted-foreground">
-                No clear strengths identified yet. Need more data or positive ROI segments.
-              </p>
-            )}
-          </CardContent>
-        </Card>
-
-        <Card className="border-red-500/30 bg-red-500/5">
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm flex items-center gap-2 text-red-600">
-              <Skull className="h-4 w-4" />
-              Your Weaknesses
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            {weaknesses.length > 0 ? (
-              <div className="space-y-2">
-                {weaknesses.map((s, i) => (
-                  <div key={i} className="flex items-center justify-between">
-                    <span className="text-sm font-medium">{s.name}</span>
-                    <Badge variant="outline" className="text-red-600 border-red-500/30">
-                      {s.roi.toFixed(1)}% ROI
-                    </Badge>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <p className="text-sm text-muted-foreground">
-                No major weaknesses identified. Keep analyzing as you place more bets.
-              </p>
-            )}
-          </CardContent>
-        </Card>
-      </div>
-
       {/* Detailed Breakdowns */}
       <Card>
         <CardHeader>
           <CardTitle className="text-base flex items-center gap-2">
             <BarChart3 className="h-4 w-4 text-primary" />
-            ROI Breakdown
+            Results by group
           </CardTitle>
+          <p className="text-sm text-muted-foreground">
+            A group with fewer than about 100 bets is mostly luck, so don't chase a good one or drop a bad one yet.
+          </p>
         </CardHeader>
         <CardContent>
           <Tabs defaultValue="league">
@@ -310,7 +242,7 @@ function SegmentTable({ data }: { data: SegmentStats[] }) {
                 {segment.roi >= 0 ? '+' : ''}{segment.roi.toFixed(1)}% ROI
               </p>
               <p className="text-xs text-muted-foreground">
-                ${segment.profit >= 0 ? '+' : ''}{segment.profit.toFixed(0)} / ${segment.staked.toFixed(0)}
+                {segment.profit >= 0 ? '+' : '-'}${Math.abs(segment.profit).toFixed(0)} / ${segment.staked.toFixed(0)}
               </p>
             </div>
           </div>

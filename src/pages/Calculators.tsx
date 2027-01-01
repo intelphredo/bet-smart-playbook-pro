@@ -5,7 +5,7 @@ import AppBreadcrumb from "@/components/layout/AppBreadcrumb";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { arbitrageStakes, bonusBetHedge, evAndStake, noVig, parseOdds } from "@/utils/betting/calculators";
+import { arbitrageStakes, bonusBetHedge, boostedBet, evAndStake, luckRange, noVig, parlayCost, parseOdds } from "@/utils/betting/calculators";
 import { toAmericanOdds } from "@/utils/betting/realOdds";
 
 const american = (decimal: number) => {
@@ -105,6 +105,49 @@ function BonusTool() {
   );
 }
 
+function BoostTool() {
+  const [odds, setOdds] = useState("+200");
+  const [fair, setFair] = useState("+220");
+  const [boost, setBoost] = useState("30");
+  const x = parseOdds(odds), f = parseOdds(fair);
+  const r = x && f ? boostedBet(x, Number(boost), 1 / f) : null;
+  return (
+    <Tool title="Profit boost" about="Shows whether a sportsbook's boost beats the fair price. A good boost is often the easiest edge to find."
+      fields={<><Field label="Odds before boost" value={odds} onChange={setOdds} odds /><Field label="Fair odds" value={fair} onChange={setFair} odds /><Field label="Boost (%)" value={boost} onChange={setBoost} /></>}
+      rows={r && [["Odds after boost", american(r.boosted)], [r.evPercent >= 0 ? "Worth per $100" : "Cost per $100", money(Math.abs(r.evPercent)), true], ["Verdict", r.evPercent > 0 ? "Worth taking" : "Skip it", true]]} />
+  );
+}
+
+function ParlayTool() {
+  const [legs, setLegs] = useState("4");
+  const [cut, setCut] = useState("4.5");
+  const r = parlayCost(Number(legs), Number(cut));
+  return (
+    <Tool title="What a parlay costs" about="The book takes its cut on every leg. 4.5% is normal at -110. Props and live bets are often higher."
+      fields={<><Field label="Legs" value={legs} onChange={setLegs} /><Field label="Book's cut per leg (%)" value={cut} onChange={setCut} /></>}
+      rows={r && [["Average loss, single bets", `${money(r.singlePercent)} per $100`], ["Average loss, this parlay", `${money(r.parlayPercent)} per $100`, true]]} />
+  );
+}
+
+function LuckTool() {
+  const [bets, setBets] = useState("200");
+  const [odds, setOdds] = useState("-110");
+  const [edge, setEdge] = useState("3");
+  const [stake, setStake] = useState("10");
+  const x = parseOdds(odds);
+  // Most bettors have a negative edge, so this box takes a minus sign
+  const e = /^[+-]?\d+(\.\d+)?$/.test(edge.trim()) ? Number(edge) : NaN;
+  const r = x ? luckRange(Number(bets), x, e, Number(stake)) : null;
+  const id = useId();
+  return (
+    <Tool title="Luck or skill" about="How far results can drift from your true edge. Use -4.5 for someone with no edge at -110."
+      fields={<><Field label="Number of bets" value={bets} onChange={setBets} /><Field label="Average odds" value={odds} onChange={setOdds} odds />
+        <div><Label htmlFor={id} className="text-xs text-muted-foreground">Your edge (%)</Label><Input id={id} value={edge} onChange={ev => setEdge(ev.target.value)} autoComplete="off" className="mt-1 font-mono" /></div>
+        <Field label="Each bet ($)" value={stake} onChange={setStake} /></>}
+      rows={r && [["Average result", money(r.mean), true], ["Normal range", `${money(r.low)} to ${money(r.high)}`], ["Chance of being down", `${Math.round(r.chanceOfLoss * 100)}%`, true]]} />
+  );
+}
+
 export default function Calculators() {
   return (
     <div className="flex min-h-screen flex-col bg-background">
@@ -113,7 +156,7 @@ export default function Calculators() {
         <AppBreadcrumb className="mb-4" />
         <h1 className="text-2xl font-bold">Calculators</h1>
         <p className="mb-5 mt-1 text-sm text-muted-foreground">Type American odds (-110, +150) or decimal (1.91).</p>
-        <div className="grid items-start gap-4 md:grid-cols-2"><NoVigTool /><EvTool /><ArbTool /><BonusTool /></div>
+        <div className="grid items-start gap-4 md:grid-cols-2"><EvTool /><BoostTool /><BonusTool /><NoVigTool /><ParlayTool /><LuckTool /><ArbTool /></div>
       </main>
       <PageFooter />
     </div>
