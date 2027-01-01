@@ -1,5 +1,5 @@
 import { Match } from "@/types/sports";
-import { isSameTeam } from "@/utils/teamMatching";
+import { isSameTeam, schoolsAgree } from "@/utils/teamMatching";
 
 /** True only when both sides carry an actual sportsbook price (decimal odds above 1). */
 export function hasRealOdds(odds?: { homeWin?: number; awayWin?: number } | null): boolean {
@@ -53,7 +53,8 @@ function isSameListing(match: Match, listed: Match): boolean {
   return (
     gap < MAX_START_GAP_MS &&
     isSameTeam(match.homeTeam.name, listed.homeTeam.name) &&
-    isSameTeam(match.awayTeam.name, listed.awayTeam.name)
+    isSameTeam(match.awayTeam.name, listed.awayTeam.name) &&
+    schoolsAgree(match, listed)
   );
 }
 

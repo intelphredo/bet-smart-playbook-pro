@@ -1,16 +1,6 @@
-import { ESPN_API_BASE } from "@/services/espnConstants";
+import { ESPN_API_BASE, ESPN_SCOREBOARD_PATHS } from "@/services/espnConstants";
 import { PeriodScores } from "@/utils/betting/periodBets";
 import { fetchWithTimeout } from "@/utils/network/fetchWithTimeout";
-
-// "groups" asks for every Division I game, not only ranked teams
-const PATHS: Record<string, string> = {
-  NFL: "football/nfl/scoreboard?limit=100",
-  NCAAF: "football/college-football/scoreboard?groups=80&limit=300",
-  NBA: "basketball/nba/scoreboard?limit=100",
-  WNBA: "basketball/wnba/scoreboard?limit=100",
-  NCAAB: "basketball/mens-college-basketball/scoreboard?groups=50&limit=500",
-  NHL: "hockey/nhl/scoreboard?limit=100",
-};
 
 interface Competitor {
   homeAway?: string;
@@ -48,12 +38,12 @@ const finishedDays = new Map<string, PeriodScores[]>();
 
 /** Scores by period for a league on one day ("YYYYMMDD"). ESPN refuses a range of days. */
 export async function fetchPeriodScores(league: string, day: string): Promise<PeriodScores[]> {
-  const path = PATHS[league];
+  const path = ESPN_SCOREBOARD_PATHS[league];
   if (!path) return [];
   const key = `${league}-${day}`;
   const saved = finishedDays.get(key);
   if (saved) return saved;
-  const response = await fetchWithTimeout(`${ESPN_API_BASE}/${path}&dates=${day}`);
+  const response = await fetchWithTimeout(`${ESPN_API_BASE}/${path}&dates=${day}`, 10000, { cache: "no-store" });
   if (!response.ok) throw new Error(`ESPN scores for ${league}: ${response.status}`);
   const data: { events?: ScoreboardEvent[] } = await response.json();
   const events = data.events ?? [];

@@ -1,4 +1,4 @@
-import { Match } from "@/types/sports";
+import { Match, Team } from "@/types/sports";
 
 /**
  * Normalize team name for comparison
@@ -40,6 +40,27 @@ export function isSameTeam(name1: string, name2: string): boolean {
   return false;
 }
 
+const COLLEGE = new Set(["NCAAF", "NCAAB"]);
+
+/** Same school: the same full name, or the same first and last word of it. */
+function isSameSchool(a: Team, b: Team): boolean {
+  const x = normalizeTeamName(a.fullName ?? a.name).split(' ');
+  const y = normalizeTeamName(b.fullName ?? b.name).split(' ');
+  // Only a nickname to go on, which the looser check has already compared
+  if (x.length < 2 || y.length < 2) return true;
+  return x[0] === y[0] && x[x.length - 1] === y[y.length - 1];
+}
+
+/**
+ * Dozens of schools are the Tigers or the Bulldogs, so a college game also needs
+ * at least one school to agree by its full name.
+ */
+export function schoolsAgree(a: Match, b: Match): boolean {
+  if (!COLLEGE.has(a.league)) return true;
+  return isSameSchool(a.homeTeam, b.homeTeam) || isSameSchool(a.awayTeam, b.awayTeam) ||
+    isSameSchool(a.homeTeam, b.awayTeam) || isSameSchool(a.awayTeam, b.homeTeam);
+}
+
 /**
  * Check if two matches represent the same game
  */
@@ -49,6 +70,9 @@ export function isSameGame(match1: Match, match2: Match): boolean {
       !match2?.homeTeam?.name || !match2?.awayTeam?.name) {
     return false;
   }
+
+  // Both from the scoreboard: its ids tell games apart better than names
+  if (match1.homeTeam.fullName && match2.homeTeam.fullName) return match1.id === match2.id;
 
   // Check league match
   const sameLeague = match1.league === match2.league;
@@ -67,7 +91,7 @@ export function isSameGame(match1: Match, match2: Match): boolean {
   const time2 = new Date(match2.startTime).getTime();
   const sameTime = Math.abs(time1 - time2) < 3 * 60 * 60 * 1000;
 
-  return sameLeague && ((sameHome && sameAway) || swappedTeams) && sameTime;
+  return sameLeague && ((sameHome && sameAway) || swappedTeams) && sameTime && schoolsAgree(match1, match2);
 }
 
 /**
@@ -142,9 +166,7 @@ export function dedupeMatches(matches: Match[]): Match[] {
     }
 
     if (!isDuplicate) {
-      // Create a unique key based on teams and time
-      const key = `${match.homeTeam.name}-${match.awayTeam.name}-${match.startTime}`;
-      seen.set(key, match);
+      seen.set(match.id, match);
     }
   }
 

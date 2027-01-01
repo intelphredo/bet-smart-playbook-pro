@@ -75,6 +75,7 @@ export const mapESPNEventToMatch = (event: ESPNEvent, league: League): Match | n
     const homeTeam: Team = {
       id: homeCompetitor.team.id,
       name: homeCompetitor.team.name,
+      fullName: homeCompetitor.team.displayName,
       shortName: homeCompetitor.team.abbreviation,
       logo: homeCompetitor.team.logo,
       record: homeRecord,
@@ -84,6 +85,7 @@ export const mapESPNEventToMatch = (event: ESPNEvent, league: League): Match | n
     const awayTeam: Team = {
       id: awayCompetitor.team.id,
       name: awayCompetitor.team.name,
+      fullName: awayCompetitor.team.displayName,
       shortName: awayCompetitor.team.abbreviation,
       logo: awayCompetitor.team.logo,
       record: awayRecord,

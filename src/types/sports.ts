@@ -91,6 +91,8 @@ export interface Match {
 export interface Team {
   id: string;
   name: string;
+  /** School or city with the nickname, when the scoreboard gives it */
+  fullName?: string;
   shortName: string;
   logo: string;
   record?: string;

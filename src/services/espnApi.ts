@@ -1,331 +1,97 @@
-
 import { Match, League } from "@/types/sports";
-import { ESPN_API_BASE } from "./espnConstants";
+import { ESPN_API_BASE, ESPN_SCOREBOARD_PATHS } from "./espnConstants";
 import { mapESPNEventToMatch, ESPNResponse } from "./espnMappers";
 import { format, addDays } from "date-fns";
 import { fetchWithTimeout } from "@/utils/network/fetchWithTimeout";
 
-const statusRank: Record<Match["status"], number> = {
-  live: 3,
-  finished: 2,
-  scheduled: 1,
-  pre: 1,
-};
+const LEAGUES: League[] = ["NBA", "NFL", "MLB", "NHL", "NCAAF", "NCAAB"];
 
-const hasUsableScore = (m: Match) =>
-  (m.status === "live" || m.status === "finished") &&
-  m.score !== undefined &&
-  Number.isFinite(m.score.home) &&
-  Number.isFinite(m.score.away);
+/** How long a day with nothing in progress is reused before asking again. */
+const QUIET_DAY_MS = 5 * 60 * 1000;
+const ABOUT_TO_START_MS = 2 * 60 * 1000;
+const LATE_START_MS = 6 * 60 * 60 * 1000;
 
-const scoreTotal = (m: Match) => (m.score ? (m.score.home ?? 0) + (m.score.away ?? 0) : -1);
-
-const selectBetterMatch = (a: Match, b: Match): Match => {
-  // Prefer higher-status (live > finished > scheduled)
-  const rankA = statusRank[a.status] ?? 0;
-  const rankB = statusRank[b.status] ?? 0;
-  if (rankA !== rankB) return rankB > rankA ? b : a;
-
-  // Prefer the one that actually has score data (important for live accuracy)
-  const aHasScore = hasUsableScore(a);
-  const bHasScore = hasUsableScore(b);
-  if (aHasScore !== bHasScore) return bHasScore ? b : a;
-
-  // If both have scores, prefer the one that looks "later" (higher total points)
-  if (aHasScore && bHasScore) {
-    const aTotal = scoreTotal(a);
-    const bTotal = scoreTotal(b);
-    if (aTotal !== bTotal) return bTotal > aTotal ? b : a;
-  }
-
-  // Prefer the one with logos present
-  const aHasLogos = Boolean(a.homeTeam?.logo) && Boolean(a.awayTeam?.logo);
-  const bHasLogos = Boolean(b.homeTeam?.logo) && Boolean(b.awayTeam?.logo);
-  if (aHasLogos !== bHasLogos) return bHasLogos ? b : a;
-
-  // Otherwise prefer the newer one (b)
-  return b;
-};
-
-
-// Data source tracking
 export interface ESPNDataStatus {
   source: "live" | "mock";
   lastUpdated: Date;
-  gamesLoaded: number;
   errors: string[];
 }
 
-let dataStatus: ESPNDataStatus = {
-  source: "mock",
-  lastUpdated: new Date(),
-  gamesLoaded: 0,
-  errors: []
-};
-
+let dataStatus: ESPNDataStatus = { source: "mock", lastUpdated: new Date(), errors: [] };
 export const getESPNDataStatus = (): ESPNDataStatus => dataStatus;
 
-// Using shared fetchWithTimeout utility from @/utils/network/fetchWithTimeout
+/** True while a game is being played, or should be starting, so scores can change any second. */
+export function hasActiveGame(matches: Match[], now = Date.now()): boolean {
+  return matches.some(m => {
+    if (m.status === "live") return true;
+    if (m.status === "finished") return false;
+    const start = Date.parse(m.startTime);
+    return start < now + ABOUT_TO_START_MS && start > now - LATE_START_MS;
+  });
+}
 
-// Format date for ESPN API (YYYYMMDD)
-const formatDateForESPN = (date: Date): string => {
-  return format(date, "yyyyMMdd");
-};
+const savedDays = new Map<string, { at: number; matches: Match[] }>();
+const loading = new Map<string, Promise<Match[]>>();
 
-// Get schedule endpoint with date for a league
-const getScheduleEndpoint = (league: League, date: Date): string | null => {
-  const dateStr = formatDateForESPN(date);
-  const endpoints: Partial<Record<League, string>> = {
-    NBA: `${ESPN_API_BASE}/basketball/nba/scoreboard?dates=${dateStr}`,
-    NFL: `${ESPN_API_BASE}/football/nfl/scoreboard?dates=${dateStr}`,
-    MLB: `${ESPN_API_BASE}/baseball/mlb/scoreboard?dates=${dateStr}`,
-    NHL: `${ESPN_API_BASE}/hockey/nhl/scoreboard?dates=${dateStr}`,
-    SOCCER: `${ESPN_API_BASE}/soccer/eng.1/scoreboard?dates=${dateStr}`,
-    EPL: `${ESPN_API_BASE}/soccer/eng.1/scoreboard?dates=${dateStr}`,
-    LA_LIGA: `${ESPN_API_BASE}/soccer/esp.1/scoreboard?dates=${dateStr}`,
-    SERIE_A: `${ESPN_API_BASE}/soccer/ita.1/scoreboard?dates=${dateStr}`,
-    BUNDESLIGA: `${ESPN_API_BASE}/soccer/ger.1/scoreboard?dates=${dateStr}`,
-    LIGUE_1: `${ESPN_API_BASE}/soccer/fra.1/scoreboard?dates=${dateStr}`,
-    MLS: `${ESPN_API_BASE}/soccer/usa.1/scoreboard?dates=${dateStr}`,
-    CHAMPIONS_LEAGUE: `${ESPN_API_BASE}/soccer/uefa.champions/scoreboard?dates=${dateStr}`,
-    NCAAF: `${ESPN_API_BASE}/football/college-football/scoreboard?dates=${dateStr}`,
-    NCAAB: `${ESPN_API_BASE}/basketball/mens-college-basketball/scoreboard?dates=${dateStr}`,
-    WNBA: `${ESPN_API_BASE}/basketball/wnba/scoreboard?dates=${dateStr}`,
-    CFL: `${ESPN_API_BASE}/football/cfl/scoreboard?dates=${dateStr}`,
-    UFC: `${ESPN_API_BASE}/mma/ufc/scoreboard?dates=${dateStr}`,
-    ATP: `${ESPN_API_BASE}/tennis/atp/scoreboard?dates=${dateStr}`,
-    WTA: `${ESPN_API_BASE}/tennis/wta/scoreboard?dates=${dateStr}`,
-    PGA: `${ESPN_API_BASE}/golf/pga/scoreboard?dates=${dateStr}`,
-  };
-  return endpoints[league] || null;
-};
+/** Forget quiet days, so the next load asks for everything again. */
+export const clearSavedDays = () => savedDays.clear();
 
-// Fetch games for a specific date
-const fetchGamesForDate = async (league: League, date: Date): Promise<Match[]> => {
-  const endpoint = getScheduleEndpoint(league, date);
-  
-  if (!endpoint) {
-    return [];
+async function loadDay(league: League, day: string): Promise<Match[]> {
+  const path = ESPN_SCOREBOARD_PATHS[league];
+  if (!path) return [];
+  const response = await fetchWithTimeout(`${ESPN_API_BASE}/${path}&dates=${day}`, 10000, { cache: "no-store" });
+  if (!response.ok) throw new Error(`ESPN ${league}: ${response.status}`);
+  const data: ESPNResponse = await response.json();
+  return (data.events ?? [])
+    .map(event => mapESPNEventToMatch(event, league))
+    .filter((m): m is Match => m !== null);
+}
+
+function fetchDay(league: League, day: string): Promise<Match[]> {
+  const key = `${league}-${day}`;
+  const saved = savedDays.get(key);
+  if (saved && Date.now() - saved.at < QUIET_DAY_MS && !hasActiveGame(saved.matches)) {
+    return Promise.resolve(saved.matches);
   }
+  const current = loading.get(key);
+  if (current) return current;
+  const request = loadDay(league, day)
+    .then(matches => {
+      savedDays.set(key, { at: Date.now(), matches });
+      return matches;
+    })
+    .finally(() => loading.delete(key));
+  loading.set(key, request);
+  return request;
+}
 
-  try {
-    const response = await fetchWithTimeout(endpoint);
-
-    if (!response.ok) {
-      return [];
-    }
-
-    const data: ESPNResponse = await response.json();
-    const events = data.events || [];
-
-    return events
-      .map(event => mapESPNEventToMatch(event, league))
-      .filter((m): m is Match => m !== null);
-  } catch (error) {
-    return [];
-  }
-};
-
-// Fetch games for next N days (default 7) AND past days for recent results
-export const fetchLeagueScheduleAdvanced = async (league: League, daysAhead: number = 7, daysBehind: number = 2): Promise<Match[]> => {
+/**
+ * Games for the given days, counted from today (0 = today, -1 = yesterday).
+ * A league that fails keeps its last known games; if nothing loads at all it throws,
+ * so the screen doesn't claim old scores are fresh.
+ */
+export async function fetchGames(league: League | "ALL", dayOffsets: number[]): Promise<Match[]> {
+  const leagues = league === "ALL" ? LEAGUES : [league];
   const today = new Date();
-  const dates: Date[] = [];
-  
-  // Include past days for recent results (yesterday and day before)
-  for (let i = daysBehind; i > 0; i--) {
-    dates.push(addDays(today, -i));
-  }
-  
-  // Generate dates for today + next N days
-  for (let i = 0; i < daysAhead; i++) {
-    dates.push(addDays(today, i));
-  }
-  
-  try {
-    // Fetch all dates in parallel
-    const results = await Promise.all(dates.map((date) => fetchGamesForDate(league, date)));
+  const wanted = leagues.flatMap(l => dayOffsets.map(offset => ({ league: l, day: format(addDays(today, offset), "yyyyMMdd") })));
+  const results = await Promise.allSettled(wanted.map(w => fetchDay(w.league, w.day)));
 
-    const allMatches = results.flat();
+  const errors = new Set<string>();
+  const byId = new Map<string, Match>();
+  results.forEach((result, i) => {
+    if (result.status === "rejected") errors.add(String(result.reason?.message ?? result.reason));
+    const matches = result.status === "fulfilled"
+      ? result.value
+      : savedDays.get(`${wanted[i].league}-${wanted[i].day}`)?.matches ?? [];
+    for (const match of matches) byId.set(match.id, match);
+  });
 
-    // De-dupe by id, preferring the best/most complete match (fixes live score staleness)
-    const byId = new Map<string, Match>();
-    for (const m of allMatches) {
-      const existing = byId.get(m.id);
-      byId.set(m.id, existing ? selectBetterMatch(existing, m) : m);
-    }
-
-    const dedupedMatches = Array.from(byId.values());
-
-    // Update status if we got real data
-    if (dedupedMatches.length > 0 && !dedupedMatches.some((m) => m.isMockData)) {
-      dataStatus.source = "live";
-      dataStatus.lastUpdated = new Date();
-      dataStatus.gamesLoaded += dedupedMatches.length;
-    }
-
-    return dedupedMatches;
-  } catch (error) {
-    console.error(`Error fetching ${league} schedule:`, error);
-    return [];
-  }
-};
-
-// Fetch events for a specific league - focused on working scoreboard API only
-export const fetchESPNEvents = async (league: League): Promise<Match[]> => {
-  const endpoint = getScoreboardEndpoint(league);
-  
-  if (!endpoint) {
-    console.warn(`Unsupported league: ${league}`);
-    return [];
-  }
-
-  try {
-    const response = await fetchWithTimeout(endpoint);
-
-    if (!response.ok) {
-      throw new Error(`ESPN API error: ${response.status}`);
-    }
-
-    const data: ESPNResponse = await response.json();
-    const events = data.events || [];
-
-    if (events.length === 0) {
-      // No games today - this is normal, not an error
-      console.info(`No ${league} games scheduled today`);
-      return [];
-    }
-
-    // Successfully got real data
-    const matches = events
-      .map(event => mapESPNEventToMatch(event, league))
-      .filter((m): m is Match => m !== null);
-    
-    // Update status
-    dataStatus.source = "live";
-    dataStatus.lastUpdated = new Date();
-    dataStatus.gamesLoaded += matches.length;
-    
-    return matches;
-  } catch (error) {
-    // Record the error and return no games
-    const errorMsg = error instanceof Error ? error.message : "Unknown error";
-    if (!dataStatus.errors.includes(errorMsg)) {
-      dataStatus.errors.push(errorMsg);
-    }
-    
-    // No invented games: an empty list plus the recorded error is the honest answer
-    return [];
-  }
-};
-
-// Get the correct scoreboard endpoint for a league
-const getScoreboardEndpoint = (league: League): string | null => {
-  const endpoints: Partial<Record<League, string>> = {
-    NBA: `${ESPN_API_BASE}/basketball/nba/scoreboard`,
-    NFL: `${ESPN_API_BASE}/football/nfl/scoreboard`,
-    MLB: `${ESPN_API_BASE}/baseball/mlb/scoreboard`,
-    NHL: `${ESPN_API_BASE}/hockey/nhl/scoreboard`,
-    SOCCER: `${ESPN_API_BASE}/soccer/eng.1/scoreboard`,
-    EPL: `${ESPN_API_BASE}/soccer/eng.1/scoreboard`,
-    LA_LIGA: `${ESPN_API_BASE}/soccer/esp.1/scoreboard`,
-    SERIE_A: `${ESPN_API_BASE}/soccer/ita.1/scoreboard`,
-    BUNDESLIGA: `${ESPN_API_BASE}/soccer/ger.1/scoreboard`,
-    LIGUE_1: `${ESPN_API_BASE}/soccer/fra.1/scoreboard`,
-    MLS: `${ESPN_API_BASE}/soccer/usa.1/scoreboard`,
-    CHAMPIONS_LEAGUE: `${ESPN_API_BASE}/soccer/uefa.champions/scoreboard`,
-    NCAAF: `${ESPN_API_BASE}/football/college-football/scoreboard`,
-    NCAAB: `${ESPN_API_BASE}/basketball/mens-college-basketball/scoreboard`,
-    WNBA: `${ESPN_API_BASE}/basketball/wnba/scoreboard`,
-    CFL: `${ESPN_API_BASE}/football/cfl/scoreboard`,
-    UFC: `${ESPN_API_BASE}/mma/ufc/scoreboard`,
-    ATP: `${ESPN_API_BASE}/tennis/atp/scoreboard`,
-    WTA: `${ESPN_API_BASE}/tennis/wta/scoreboard`,
-    PGA: `${ESPN_API_BASE}/golf/pga/scoreboard`,
-  };
-  return endpoints[league] || null;
-};
-
-// Fetch events for all supported leagues (today only - for live/current games)
-export const fetchAllESPNEvents = async (): Promise<Match[]> => {
-  // Reset status for new fetch
+  const anyLoaded = results.some(r => r.status === "fulfilled");
   dataStatus = {
-    source: "mock",
-    lastUpdated: new Date(),
-    gamesLoaded: 0,
-    errors: []
+    source: anyLoaded ? "live" : "mock",
+    lastUpdated: anyLoaded ? new Date() : dataStatus.lastUpdated,
+    errors: [...errors],
   };
-
-  const leagues: League[] = ["NBA", "NFL", "MLB", "NHL", "NCAAF", "NCAAB"];
-  
-  try {
-    const results = await Promise.all(leagues.map(fetchESPNEvents));
-    const allMatches = results.flat();
-    
-    // Check if we got any real data
-    const hasRealData = allMatches.some(m => !m.isMockData);
-    dataStatus.source = hasRealData ? "live" : "mock";
-    dataStatus.gamesLoaded = allMatches.length;
-    
-    return allMatches;
-  } catch (error) {
-    console.error("Error fetching all ESPN data:", error);
-    return [];
-  }
-};
-
-// Fetch schedule for a league - 7 days ahead
-export const fetchLeagueSchedule = async (league: League): Promise<Match[]> => {
-  return fetchLeagueScheduleAdvanced(league, 7);
-};
-
-// Fetch all schedules for all leagues - includes past 2 days for recent results + 7 days ahead
-export const fetchAllSchedules = async (daysAhead: number = 7, daysBehind: number = 2): Promise<Match[]> => {
-  // Reset status for new fetch
-  dataStatus = {
-    source: "mock",
-    lastUpdated: new Date(),
-    gamesLoaded: 0,
-    errors: []
-  };
-
-  const leagues: League[] = ["NBA", "NFL", "MLB", "NHL", "NCAAF", "NCAAB"];
-  
-  try {
-    // Fetch all leagues in parallel, each with past + future days of data
-    const results = await Promise.all(
-      leagues.map(league => fetchLeagueScheduleAdvanced(league, daysAhead, daysBehind))
-    );
-    const allMatches = results.flat();
-    
-    // Deduplicate by match ID, preferring the best/most complete record
-    const uniqueMatches = Array.from(
-      allMatches.reduce((map, m) => {
-        const existing = map.get(m.id);
-        map.set(m.id, existing ? selectBetterMatch(existing, m) : m);
-        return map;
-      }, new Map<string, Match>()).values()
-    );
-    
-    // Sort by start time - most recent finished games first for Recent Results
-    uniqueMatches.sort((a, b) => {
-      // For finished games, sort by most recent first
-      if (a.status === 'finished' && b.status === 'finished') {
-        return new Date(b.startTime).getTime() - new Date(a.startTime).getTime();
-      }
-      // For upcoming/live, sort chronologically
-      return new Date(a.startTime).getTime() - new Date(b.startTime).getTime();
-    });
-    
-    // Check if we got any real data
-    const hasRealData = uniqueMatches.some(m => !m.isMockData);
-    dataStatus.source = hasRealData ? "live" : "mock";
-    dataStatus.gamesLoaded = uniqueMatches.length;
-    
-    console.log(`Fetched ${uniqueMatches.length} total games (${daysBehind} days back + ${daysAhead} days ahead)`);
-    
-    return uniqueMatches;
-  } catch (error) {
-    console.error("Error fetching all schedules:", error);
-    return [];
-  }
-};
+  if (!anyLoaded && results.length > 0) throw new Error([...errors][0]);
+  return [...byId.values()];
+}

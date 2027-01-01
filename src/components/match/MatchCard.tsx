@@ -10,8 +10,7 @@ import { cn } from "@/lib/utils";
 import { Star, Users, Activity, Clock, Zap, ChevronRight, Brain, BarChart3, Sparkles } from "lucide-react";
 import { getPrimaryOdds, formatMoneylineOdds } from "@/utils/sportsbook";
 import { LiveOdds, Match } from "@/types/sports";
-import { useLiveScoresContext } from "@/providers/LiveScoresProvider";
-import { LivePulse, StaleDataWarning } from "@/components/ui/LiveScoreIndicators";
+import { LivePulse } from "@/components/ui/LiveScoreIndicators";
 import { isMatchLive, isMatchFinished } from "@/utils/matchStatus";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Progress } from "@/components/ui/progress";
@@ -27,21 +26,13 @@ interface MatchCardProps {
 }
 
 export const MatchCard: React.FC<MatchCardProps> = ({ game, expanded = false }) => {
-  // Use live scores context for real-time updates
-  const { getUpdatedScore, getPeriod, isStale, getLastUpdate, hasLiveData } = useLiveScoresContext();
-  
   // Check live/finished status using centralized utilities
   const isLive = isMatchLive(game.status);
   const isFinished = isMatchFinished(game.status);
   
-  // Get updated score from live scores system (falls back to game.score)
-  const score = getUpdatedScore(game.id, game.score);
-  const period = getPeriod(game.id, game.score?.period);
+  const { score } = game;
   // Before the start the score reads 0-0, which looks like a result
   const hasScore = (isLive || isFinished) && score !== undefined;
-  const isDataStale = isStale(game.id);
-  const lastUpdate = getLastUpdate(game.id);
-  const hasLive = hasLiveData(game.id);
 
   // Parse odds if available
   const liveOdds: LiveOdds[] = game.odds && typeof game.odds === 'object' && Array.isArray(game.odds) 
@@ -81,20 +72,12 @@ export const MatchCard: React.FC<MatchCardProps> = ({ game, expanded = false }) 
               Final
             </Badge>
           )}
-          {isLive && isDataStale && (
-            <StaleDataWarning lastUpdate={lastUpdate} size="sm" />
-          )}
         </div>
         <div className="flex items-center gap-2">
           <span className="text-xs text-muted-foreground">
-            {isLive ? (period || 'In Progress') : 
+            {isLive ? (score?.period || 'In Progress') : 
              isFinished ? 'Completed' : formatTime(game.startTime)}
           </span>
-          {hasLive && (
-            <Badge variant="outline" className="text-[10px] border-green-500/30 text-green-600">
-              LIVE DATA
-            </Badge>
-          )}
         </div>
       </CardHeader>
 
@@ -125,9 +108,9 @@ export const MatchCard: React.FC<MatchCardProps> = ({ game, expanded = false }) 
             {hasScore ? (
               <div className="space-y-1">
                 <span className="text-xl font-bold text-muted-foreground">-</span>
-                {isLive && period && (
+                {isLive && score?.period && (
                   <p className="text-[10px] text-muted-foreground bg-accent px-2 py-0.5 rounded-full">
-                    {period}
+                    {score?.period}
                   </p>
                 )}
               </div>
@@ -221,9 +204,7 @@ export const MatchCard: React.FC<MatchCardProps> = ({ game, expanded = false }) 
           <div className="flex items-center gap-1">
             <Clock className="h-3 w-3" />
             <span>
-              Updated {lastUpdate 
-                ? new Date(lastUpdate).toLocaleTimeString([], { timeZone: APP_TIME_ZONE, hour: 'numeric', minute: '2-digit' }) 
-                : new Date(game.lastUpdated).toLocaleTimeString([], { timeZone: APP_TIME_ZONE, hour: 'numeric', minute: '2-digit' })}
+              Updated {new Date(game.lastUpdated).toLocaleTimeString([], { timeZone: APP_TIME_ZONE, hour: 'numeric', minute: '2-digit' })}
             </span>
           </div>
           <div className="flex items-center gap-1 text-primary cursor-pointer hover:underline">

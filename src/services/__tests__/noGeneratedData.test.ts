@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { fetchESPNEvents } from "@/services/espnApi";
+import { fetchGames } from "@/services/espnApi";
 import { mapESPNEventToMatch } from "@/services/espnMappers";
 import { mapOddsApiToMatch } from "@/services/oddsApiMappers";
 
@@ -26,9 +26,9 @@ describe("no generated data", () => {
   it("skips unreadable games", () => {
     expect(mapESPNEventToMatch({ ...event, competitions: [{}] } as any, "NFL")).toBeNull();
   });
-  it("returns no games when ESPN is down", async () => {
+  it("says so when ESPN is down, instead of inventing games", async () => {
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("down")));
-    expect(await fetchESPNEvents("NFL")).toEqual([]);
+    await expect(fetchGames("NFL", [0])).rejects.toThrow("down");
   });
   it("attaches no prediction to a game", () => {
     expect(mapESPNEventToMatch(event, "NFL")).not.toHaveProperty("prediction");

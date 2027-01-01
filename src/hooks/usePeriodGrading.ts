@@ -7,7 +7,7 @@ import { UserBet } from "@/types/betting";
 import { gameFor, gradePeriodBet, isPeriodBet } from "@/utils/betting/periodBets";
 import { toDecimalOdds } from "@/utils/betting/realOdds";
 
-const CHECK_MS = 60_000;
+const CHECK_MS = 30_000;
 /** From the day before each bet, for games past midnight, to a week after it or today. */
 export function daysToCheck(bets: Pick<UserBet, "placed_at">[], now: number): string[] {
   const days = new Set<string>();
