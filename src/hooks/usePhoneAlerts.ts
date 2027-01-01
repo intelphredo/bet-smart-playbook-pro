@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useMySportsbooks } from "@/hooks/useMySportsbooks";
@@ -68,6 +68,19 @@ export function usePhoneAlerts() {
     return () => { current = false; };
   }, [userId, loading, bookList]);
 
+  // Fetched ahead, so the phone can register right after the tap
+  const serverKey = useRef<Promise<string> | null>(null);
+  const loadKey = useCallback(() => {
+    serverKey.current ??= call<{ key: string }>({ action: "key" }).then(r => r.key).catch(e => {
+      serverKey.current = null; // try again next time
+      throw e;
+    });
+    return serverKey.current;
+  }, []);
+  useEffect(() => {
+    if (status === "off") loadKey().catch(e => console.error("Loading the alert key failed:", e));
+  }, [status, loadKey]);
+
   const save = useCallback(async (next: AlertTopics) => {
     setBusy(true);
     try {
@@ -79,7 +92,7 @@ export function usePhoneAlerts() {
       const registration = await navigator.serviceWorker.register("/sw.js", { scope: "/" });
       await navigator.serviceWorker.ready;
       let subscription = await registration.pushManager.getSubscription();
-      const { key } = await call<{ key: string }>({ action: "key" });
+      const key = await loadKey();
       // An address made with another key can never receive anything
       const usedKey = subscription?.options.applicationServerKey;
       if (subscription && (!usedKey || String(new Uint8Array(usedKey)) !== String(keyBytes(key)))) {
@@ -97,7 +110,7 @@ export function usePhoneAlerts() {
     } finally {
       setBusy(false);
     }
-  }, [bookList]);
+  }, [bookList, loadKey]);
 
   const turnOff = useCallback(async () => {
     setBusy(true);
