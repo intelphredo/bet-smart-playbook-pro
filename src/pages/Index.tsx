@@ -7,6 +7,7 @@ import PageFooter from "@/components/PageFooter";
 import { useSportsData } from "@/hooks/useSportsData";
 import { useSharpEdges } from "@/hooks/useSharpEdges";
 import { scoreStripGames } from "@/utils/scoreStrip";
+import { SyncButton } from "@/components/Portfolio/SyncButton";
 import { PicksPanel } from "@/components/Picks/PicksPanel";
 import { toast } from "sonner";
 import { usePreferences } from "@/hooks/usePreferences";
@@ -126,6 +127,14 @@ const Index = () => {
         {/* Main Content - Command Center */}
         <main className="flex-1">
           <div className="container px-4 py-6">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-card p-4">
+              <div>
+                <p className="font-medium">Add your sportsbook bets</p>
+                <p className="text-sm text-muted-foreground">Upload screenshots of My Bets. No sportsbook password.</p>
+              </div>
+              <SyncButton className="min-h-[44px] w-full sm:w-auto" />
+            </div>
+
             {/* Prediction Disclaimer */}
             <PredictionDisclaimer className="mb-4" />
 

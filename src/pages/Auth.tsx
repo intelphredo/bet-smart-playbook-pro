@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
-import { Navigate } from "react-router-dom";
+import { Navigate, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
+import { safeNext } from "@/utils/safeNext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
@@ -8,6 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Session } from "@supabase/supabase-js";
 
 export default function Auth() {
+  const [params] = useSearchParams();
   const [loading, setLoading] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -43,7 +45,7 @@ export default function Auth() {
   }
 
   if (session) {
-    return <Navigate to="/" replace />;
+    return <Navigate to={safeNext(params.get("next"))} replace />;
   }
 
   const handleAuth = async (e: React.FormEvent) => {
