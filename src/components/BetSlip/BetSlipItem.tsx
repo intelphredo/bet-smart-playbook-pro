@@ -3,9 +3,10 @@ import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
-import { X, TrendingUp, AlertTriangle, Loader2 } from 'lucide-react';
+import { X, AlertTriangle, Loader2 } from 'lucide-react';
 import { BetSlipItem as BetSlipItemType } from '@/types/betting';
 import { useBetSlip } from './BetSlipContext';
+import { PriceCheckNote } from './PriceCheckNote';
 
 interface BetSlipItemProps {
   item: BetSlipItemType;
@@ -85,22 +86,7 @@ export default function BetSlipItem({ item, showLegNumber, legNumber }: BetSlipI
           </span>
         </div>
 
-        {/* Model insights */}
-        {(item.modelConfidence || item.modelEvPercentage) && (
-          <div className="flex items-center gap-2 text-xs">
-            {item.modelConfidence && (
-              <span className="flex items-center gap-1 text-muted-foreground">
-                <TrendingUp className="h-3 w-3" />
-                {item.modelConfidence}% conf
-              </span>
-            )}
-            {item.modelEvPercentage && item.modelEvPercentage > 0 && (
-              <Badge variant="outline" className="text-xs bg-green-500/10 text-green-600 border-green-500/20">
-                +{item.modelEvPercentage.toFixed(1)}% EV
-              </Badge>
-            )}
-          </div>
-        )}
+        <PriceCheckNote item={item} onUseStake={amount => setStake(amount.toFixed(2))} />
 
         {/* Stake input */}
         <div className="flex items-center gap-2">

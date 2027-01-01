@@ -5,6 +5,7 @@ import PageFooter from "@/components/PageFooter";
 import AppBreadcrumb from "@/components/layout/AppBreadcrumb";
 import { PredictionDisclaimer } from "@/components/legal";
 import { ArbitrageFindCard } from "@/components/Odds/ArbitrageFindCard";
+import { MiddleFindCard } from "@/components/Odds/MiddleFindCard";
 import { PriceBoardCard } from "@/components/Odds/PriceBoardCard";
 import { SportsbookFilter } from "@/components/Odds/SportsbookFilter";
 import { Button } from "@/components/ui/button";
@@ -14,7 +15,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useMySportsbooks } from "@/hooks/useMySportsbooks";
 import { useOddsApi } from "@/hooks/useOddsApi";
 import { League } from "@/types/sports";
-import { findArbitrage, priceBoards } from "@/utils/betting/lineShopping";
+import { findArbitrage, findMiddles, priceBoards } from "@/utils/betting/lineShopping";
 import { MAX_QUOTE_AGE_MINUTES, SharpMarket } from "@/utils/betting/sharpLine";
 
 const LEAGUES: League[] = ["NFL", "NBA", "NHL", "NCAAF", "NCAAB", "MLB"];
@@ -40,6 +41,7 @@ export default function OddsScreen() {
 
   const boards = useMemo(() => priceBoards(matches, market, { books, now: at }), [matches, market, books, at]);
   const finds = useMemo(() => findArbitrage(matches, { books, now: at, minProfitPercent: LOW_HOLD_LIMIT }), [matches, books, at]);
+  const middles = useMemo(() => findMiddles(matches, { books, now: at }), [matches, books, at]);
   const arbs = finds.filter(f => f.profitPercent > 0);
   const lowHold = finds.filter(f => f.profitPercent <= 0).slice(0, 12);
 
@@ -79,6 +81,7 @@ export default function OddsScreen() {
             <TabsList>
               <TabsTrigger value="compare">Compare prices</TabsTrigger>
               <TabsTrigger value="arbitrage">Arbitrage{arbs.length > 0 && ` (${arbs.length})`}</TabsTrigger>
+              <TabsTrigger value="middles">Middles{middles.length > 0 && ` (${middles.length})`}</TabsTrigger>
             </TabsList>
 
             <TabsContent value="compare" className="mt-4">
@@ -113,6 +116,16 @@ export default function OddsScreen() {
                   <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">{lowHold.map(f => <ArbitrageFindCard key={f.id} find={f} stake={STAKE} />)}</div>
                 </>
               )}
+            </TabsContent>
+
+            <TabsContent value="middles" className="mt-4">
+              <p className="mb-4 max-w-2xl text-sm text-muted-foreground">
+                Two opposite bets on different numbers. Most lose a little. When the result lands between the numbers, both
+                win. EdgeIQ shows how often that must happen to break even, not how often it will. In the NFL, gaps that
+                cover 3 or 7 hit most.
+              </p>
+              {middles.length === 0 && <p className="rounded-lg border p-6 text-sm">No {league} middles worth showing right now.</p>}
+              <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">{middles.slice(0, 12).map(f => <MiddleFindCard key={f.id} find={f} stake={STAKE} />)}</div>
             </TabsContent>
           </Tabs>
         )}

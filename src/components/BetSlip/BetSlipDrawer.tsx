@@ -9,6 +9,7 @@ import { Receipt, Trash2, DollarSign, TrendingUp, AlertCircle, Layers } from 'lu
 import { useBetSlip } from './BetSlipContext';
 import { useAuth } from '@/hooks/useAuth';
 import BetSlipItem from './BetSlipItem';
+import { ParlayCostNote } from './PriceCheckNote';
 import { useNavigate } from 'react-router-dom';
 import { isDevMode } from '@/utils/devMode';
 import { calculateParlayOdds, calculateParlayPayout } from '@/types/betting';
@@ -166,9 +167,7 @@ export default function BetSlipDrawer() {
               </div>
 
               {isParlayMode && (
-                <p className="text-xs text-muted-foreground">
-                  All {betSlip.length} legs must win to collect. Higher risk, higher reward!
-                </p>
+                <ParlayCostNote items={betSlip} />
               )}
 
               <div className="flex gap-2">

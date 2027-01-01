@@ -28,6 +28,7 @@ import { useBetSlip } from './BetSlipContext';
 import { useAuth } from '@/hooks/useAuth';
 import { useNavigate } from 'react-router-dom';
 import { isDevMode } from '@/utils/devMode';
+import { ParlayCostNote, PriceCheckNote } from './PriceCheckNote';
 import { calculateParlayOdds, calculateParlayPayout, BetSlipItem as BetSlipItemType } from '@/types/betting';
 import { cn } from '@/lib/utils';
 
@@ -103,22 +104,6 @@ export default function FloatingBetSlip() {
       delete next[key];
       return next;
     });
-  };
-
-  const handlePlaceAllBets = async () => {
-    if (isParlayMode) {
-      // For parlay, we'd need to implement parlay bet placement
-      // For now, show a message
-      return;
-    }
-
-    for (const item of betSlip) {
-      const key = `${item.matchId}-${item.betType}-${item.selection}`;
-      const stakeNum = parseFloat(stakes[key] || '0') || 0;
-      if (stakeNum > 0) {
-        await handlePlaceBet(item);
-      }
-    }
   };
 
   const handleStakeChange = (key: string, value: string) => {
@@ -288,6 +273,7 @@ export default function FloatingBetSlip() {
                                 </span>
                               </div>
                             )}
+                            <ParlayCostNote items={betSlip} />
                           </div>
                         )}
 
@@ -348,22 +334,7 @@ export default function FloatingBetSlip() {
                                     </span>
                                     </div>
 
-                                    {/* Model Insights */}
-                                    {(item.modelConfidence || item.modelEvPercentage) && (
-                                      <div className="flex items-center gap-2">
-                                        {item.modelConfidence && (
-                                          <Badge variant="outline" className="text-xs">
-                                            <Sparkles className="h-3 w-3 mr-1" />
-                                            {Math.round(item.modelConfidence)}% conf
-                                          </Badge>
-                                        )}
-                                        {item.modelEvPercentage && item.modelEvPercentage > 0 && (
-                                          <Badge className="text-xs bg-emerald-500/10 text-emerald-600 border-emerald-500/20">
-                                            +{item.modelEvPercentage.toFixed(1)}% EV
-                                          </Badge>
-                                        )}
-                                      </div>
-                                    )}
+                                    <PriceCheckNote item={item} onUseStake={isParlayMode ? undefined : amount => setQuickStake(key, amount)} />
 
                                     {/* Stake Input - Only show if not parlay mode */}
                                     {!isParlayMode && (
@@ -468,13 +439,6 @@ export default function FloatingBetSlip() {
                             <Trash2 className="h-4 w-4 mr-2" />
                             Clear
                           </Button>
-
-                          {isParlayMode && parlayStakeNum > 0 && (
-                            <Button className="flex-1" size="sm">
-                              <Layers className="h-4 w-4 mr-2" />
-                              Place Parlay - ${parlayStakeNum}
-                            </Button>
-                          )}
 
                           <Button
                             variant="ghost"

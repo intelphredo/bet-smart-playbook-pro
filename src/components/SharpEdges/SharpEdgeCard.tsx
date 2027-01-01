@@ -4,6 +4,7 @@ import { toDecimalOdds } from "@/utils/betting/realOdds";
 import { AlertTriangle } from "lucide-react";
 import AddToBetSlipButton from "@/components/BetSlip/AddToBetSlipButton";
 import { Badge } from "@/components/ui/badge";
+import { useBankrollSettings } from "@/hooks/useBankrollSettings";
 import { useOddsFormat } from "@/contexts/OddsFormatContext";
 import { SHARP_BOOK_ID, SharpEdge } from "@/utils/betting/sharpLine";
 
@@ -31,6 +32,7 @@ interface Props {
 
 export function SharpEdgeCard({ edge, openings = [], compact = false }: Props) {
   const { formatOdds } = useOddsFormat();
+  const { bankroll } = useBankrollSettings();
   const start = new Date(edge.startTime).toLocaleString("en-US", {
     timeZone: APP_TIME_ZONE,
     weekday: "short",
@@ -84,7 +86,7 @@ export function SharpEdgeCard({ edge, openings = [], compact = false }: Props) {
 
       {!compact && (
         <p className="mt-3 text-xs text-muted-foreground">
-          Max stake {edge.stakePercent.toFixed(2)}% of bankroll · Prices from {quoted}
+          Bet at most {bankroll ? `$${((bankroll * edge.stakePercent) / 100).toFixed(2)} (${edge.stakePercent.toFixed(2)}% of bankroll)` : `${edge.stakePercent.toFixed(2)}% of your bankroll`} · Prices from {quoted}
           {edge.canPush && " · Whole-number line can push, so the true edge is a bit smaller"}
         </p>
       )}

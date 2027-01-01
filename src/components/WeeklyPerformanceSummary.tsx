@@ -7,9 +7,6 @@ import {
   TrendingUp, 
   TrendingDown, 
   Trophy, 
-  AlertTriangle, 
-  Lightbulb, 
-  CheckCircle,
   Target,
   BarChart3,
   Calendar,
@@ -17,6 +14,7 @@ import {
   ChevronLeft,
   ChevronRight
 } from 'lucide-react';
+import { BetHabitsCard } from '@/components/Portfolio/BetHabitsCard';
 import { useBetSlip } from '@/components/BetSlip/BetSlipContext';
 import { 
   AreaChart, 
@@ -41,9 +39,6 @@ import {
   getBetTypeBreakdown,
   getOddsRangeBreakdown,
   getDayBreakdown,
-  generateInsights,
-  WeeklyStats,
-  Insight,
 } from '@/utils/betting/performanceAnalyzer';
 import { format, startOfWeek, endOfWeek, subWeeks } from '@/lib/appTime';
 import { ChartContainer, ChartTooltipContent } from '@/components/ui/chart';
@@ -69,7 +64,6 @@ export default function WeeklyPerformanceSummary() {
   const lastStats = useMemo(() => calculateWeeklyStats(lastWeekBets), [lastWeekBets]);
 
   const bestPicks = useMemo(() => getBestPicks(currentWeekBets, 3), [currentWeekBets]);
-  const insights = useMemo(() => generateInsights(currentWeekBets, currentStats), [currentWeekBets, currentStats]);
 
   const leagueBreakdown = useMemo(() => getLeagueBreakdown(currentWeekBets), [currentWeekBets]);
   const betTypeBreakdown = useMemo(() => getBetTypeBreakdown(currentWeekBets), [currentWeekBets]);
@@ -96,14 +90,6 @@ export default function WeeklyPerformanceSummary() {
         {diff > 0 ? '+' : ''}{diff.toFixed(1)}{suffix}
       </span>
     );
-  };
-
-  const InsightIcon = ({ type }: { type: Insight['type'] }) => {
-    switch (type) {
-      case 'warning': return <AlertTriangle className="h-4 w-4 text-yellow-500" />;
-      case 'success': return <CheckCircle className="h-4 w-4 text-green-500" />;
-      case 'tip': return <Lightbulb className="h-4 w-4 text-blue-500" />;
-    }
   };
 
   // Show loading state
@@ -210,12 +196,11 @@ export default function WeeklyPerformanceSummary() {
         <Card>
           <CardContent className="pt-4 pb-3">
             <div className="flex flex-col">
-              <span className="text-xs text-muted-foreground">Avg CLV</span>
+              <span className="text-xs text-muted-foreground">Vs closing price</span>
               <div className="flex items-baseline gap-2">
-                <span className={`text-2xl font-bold ${currentStats.avgCLV >= 0 ? 'text-green-500' : 'text-red-500'}`}>
-                  {currentStats.avgCLV >= 0 ? '+' : ''}{currentStats.avgCLV.toFixed(1)}%
+                <span className={`text-2xl font-bold ${currentStats.avgCLV === null ? '' : currentStats.avgCLV >= 0 ? 'text-green-500' : 'text-red-500'}`}>
+                  {currentStats.avgCLV === null ? '–' : `${currentStats.avgCLV >= 0 ? '+' : ''}${currentStats.avgCLV.toFixed(1)}%`}
                 </span>
-                <StatChange current={currentStats.avgCLV} previous={lastStats.avgCLV} suffix="%" />
               </div>
             </div>
           </CardContent>
@@ -269,7 +254,7 @@ export default function WeeklyPerformanceSummary() {
           <CardHeader className="pb-2">
             <CardTitle className="text-base flex items-center gap-2">
               <Trophy className="h-4 w-4 text-yellow-500" />
-              Best Picks This Week
+              Biggest wins this week
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -309,43 +294,7 @@ export default function WeeklyPerformanceSummary() {
           </CardContent>
         </Card>
 
-        {/* Insights */}
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-base flex items-center gap-2">
-              <Lightbulb className="h-4 w-4 text-blue-500" />
-              Improvement Insights
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            {insights.length > 0 ? (
-              <div className="space-y-3">
-                {insights.map((insight, idx) => (
-                  <div 
-                    key={idx} 
-                    className={`p-3 rounded-lg border ${
-                      insight.type === 'warning' ? 'border-yellow-500/30 bg-yellow-500/5' :
-                      insight.type === 'success' ? 'border-green-500/30 bg-green-500/5' :
-                      'border-blue-500/30 bg-blue-500/5'
-                    }`}
-                  >
-                    <div className="flex items-start gap-2">
-                      <InsightIcon type={insight.type} />
-                      <div>
-                        <p className="font-medium text-sm">{insight.title}</p>
-                        <p className="text-xs text-muted-foreground mt-0.5">{insight.description}</p>
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <div className="text-center py-8 text-muted-foreground text-sm">
-                Not enough data for insights yet
-              </div>
-            )}
-          </CardContent>
-        </Card>
+        <BetHabitsCard bets={allBets} />
       </div>
 
       {/* Breakdown Tabs */}

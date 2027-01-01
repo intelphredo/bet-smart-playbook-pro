@@ -2,13 +2,13 @@ import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import NavBar from "@/components/NavBar";
 import PageFooter from "@/components/PageFooter";
-import { SegmentedROI, StakingAudit, ValueRealization, WhatIfAnalysis } from "@/components/ROIAnalysis";
+import { BetHabitsCard } from "@/components/Portfolio/BetHabitsCard";
+import { SegmentedROI } from "@/components/ROIAnalysis";
 import { ClosingLineRecord } from "@/components/SharpEdges/ClosingLineRecord";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useBetTracking } from "@/hooks/useBetTracking";
 import { cn } from "@/lib/utils";
 import { betsSince, summarizeBets } from "@/utils/betting/betSummary";
@@ -68,18 +68,8 @@ export default function ROITracker() {
               <Stat label="Graded bets" value={`${s.graded}`} note={`${s.pending} waiting`} />
             </div>
             <ClosingLineRecord />
-            <Tabs defaultValue="breakdown" className="space-y-4">
-              <TabsList className="h-auto flex-wrap gap-1 p-1">
-                <TabsTrigger value="breakdown">Breakdown</TabsTrigger>
-                <TabsTrigger value="value">Expected vs actual</TabsTrigger>
-                <TabsTrigger value="staking">Bet sizes</TabsTrigger>
-                <TabsTrigger value="whatif">What if</TabsTrigger>
-              </TabsList>
-              <TabsContent value="breakdown"><SegmentedROI bets={shown} /></TabsContent>
-              <TabsContent value="value"><ValueRealization bets={shown} /></TabsContent>
-              <TabsContent value="staking"><StakingAudit bets={shown} /></TabsContent>
-              <TabsContent value="whatif"><WhatIfAnalysis bets={shown} startingBankroll={1000} /></TabsContent>
-            </Tabs>
+            <BetHabitsCard bets={shown} />
+            <SegmentedROI bets={shown} />
           </>
         )}
       </main>

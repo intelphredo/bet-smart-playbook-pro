@@ -17,9 +17,9 @@ export default function BankrollManager() {
             <Wallet className="h-6 w-6 text-primary" />
           </div>
           <div>
-            <h1 className="text-2xl font-bold">Bankroll Manager</h1>
+            <h1 className="text-2xl font-bold">Bankroll</h1>
             <p className="text-muted-foreground">
-              Professional bankroll management with Monte Carlo simulations
+              How much to bet, and when to stop
             </p>
           </div>
         </div>

@@ -22,9 +22,6 @@ import {
   RotateCcw,
   Loader2,
   X,
-  BellRing,
-  CheckCircle2,
-  XCircle,
   CreditCard,
   ChevronRight,
   Zap,
@@ -33,7 +30,6 @@ import {
 import { usePreferences } from '@/hooks/usePreferences';
 import { useAuth } from '@/hooks/useAuth';
 import { isDevMode } from '@/utils/devMode';
-import { usePushNotifications } from '@/hooks/usePushNotifications';
 import { SPORTSBOOKS, toBookIds } from '@/utils/betting/sportsbooks';
 import GitHubIntegrationStatus from '@/components/GitHubIntegrationStatus';
 
@@ -46,7 +42,6 @@ export default function SettingsPage() {
   const { preferences, isLoading, updatePreference, updatePreferences, resetPreferences } = usePreferences();
   const [isSaving, setIsSaving] = useState(false);
   const [localPrefs, setLocalPrefs] = useState(preferences);
-  const pushNotifications = usePushNotifications();
 
   // Sync local state when preferences load
   useState(() => {
@@ -150,14 +145,6 @@ export default function SettingsPage() {
             <TabsTrigger value="favorites" className="flex items-center gap-2">
               <Star className="h-4 w-4" />
               <span className="hidden sm:inline">Favorites</span>
-            </TabsTrigger>
-            <TabsTrigger value="notifications" className="flex items-center gap-2">
-              <Bell className="h-4 w-4" />
-              <span className="hidden sm:inline">Notifications</span>
-            </TabsTrigger>
-            <TabsTrigger value="bankroll" className="flex items-center gap-2">
-              <Wallet className="h-4 w-4" />
-              <span className="hidden sm:inline">Bankroll</span>
             </TabsTrigger>
             <TabsTrigger value="betting" className="flex items-center gap-2">
               <Settings2 className="h-4 w-4" />
@@ -285,170 +272,6 @@ export default function SettingsPage() {
                       ))
                     )}
                   </div>
-                </div>
-              </CardContent>
-            </Card>
-          </TabsContent>
-
-          {/* Notifications Settings */}
-          <TabsContent value="notifications">
-            <div className="space-y-6">
-              {/* Push Notifications Card */}
-              <Card className="border-2 border-primary/20">
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <BellRing className="h-5 w-5" />
-                    Push Notifications
-                  </CardTitle>
-                  <CardDescription>Get real-time alerts on your device even when the app is closed</CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  {!pushNotifications.isSupported ? (
-                    <div className="flex items-center gap-2 text-muted-foreground">
-                      <XCircle className="h-5 w-5 text-destructive" />
-                      <span>Push notifications are not supported in your browser</span>
-                    </div>
-                  ) : (
-                    <>
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-2">
-                          {pushNotifications.isSubscribed ? (
-                            <CheckCircle2 className="h-5 w-5 text-green-500" />
-                          ) : (
-                            <XCircle className="h-5 w-5 text-muted-foreground" />
-                          )}
-                          <div>
-                            <Label>Push Notifications</Label>
-                            <p className="text-sm text-muted-foreground">
-                              {pushNotifications.isSubscribed 
-                                ? "You're subscribed to push notifications" 
-                                : pushNotifications.permission === "denied"
-                                  ? "Notifications blocked - enable in browser settings"
-                                  : "Enable browser push notifications"}
-                            </p>
-                          </div>
-                        </div>
-                        <Switch
-                          checked={pushNotifications.isSubscribed}
-                          onCheckedChange={async (checked) => {
-                            if (checked) {
-                              await pushNotifications.subscribe();
-                            } else {
-                              await pushNotifications.unsubscribe();
-                            }
-                          }}
-                          disabled={pushNotifications.isLoading || pushNotifications.permission === "denied"}
-                        />
-                      </div>
-
-                      {pushNotifications.isSubscribed && (
-                        <Button 
-                          variant="outline" 
-                          size="sm"
-                          onClick={pushNotifications.sendTestNotification}
-                        >
-                          Send Test Notification
-                        </Button>
-                      )}
-                    </>
-                  )}
-                </CardContent>
-              </Card>
-
-            </div>
-          </TabsContent>
-
-          {/* Bankroll Settings */}
-          <TabsContent value="bankroll">
-            <Card>
-              <CardHeader>
-                <CardTitle>Bankroll Settings</CardTitle>
-                <CardDescription>Configure your bankroll management parameters</CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-6">
-                <div className="space-y-2">
-                  <Label>Current Bankroll ($)</Label>
-                  <Input
-                    type="number"
-                    value={localPrefs.bankroll.current_bankroll}
-                    onChange={(e) =>
-                      setLocalPrefs({
-                        ...localPrefs,
-                        bankroll: { ...localPrefs.bankroll, current_bankroll: parseFloat(e.target.value) || 0 },
-                      })
-                    }
-                    className="w-full md:w-[200px]"
-                    min="0"
-                    step="100"
-                  />
-                </div>
-
-                <div className="space-y-2">
-                  <Label>Unit Size ($)</Label>
-                  <Input
-                    type="number"
-                    value={localPrefs.bankroll.unit_size}
-                    onChange={(e) =>
-                      setLocalPrefs({
-                        ...localPrefs,
-                        bankroll: { ...localPrefs.bankroll, unit_size: parseFloat(e.target.value) || 0 },
-                      })
-                    }
-                    className="w-full md:w-[200px]"
-                    min="0"
-                    step="5"
-                  />
-                  <p className="text-sm text-muted-foreground">
-                    {localPrefs.bankroll.current_bankroll > 0
-                      ? `${((localPrefs.bankroll.unit_size / localPrefs.bankroll.current_bankroll) * 100).toFixed(1)}% of bankroll`
-                      : '0% of bankroll'}
-                  </p>
-                </div>
-
-                <div className="space-y-3">
-                  <div className="flex justify-between">
-                    <Label>Kelly Fraction</Label>
-                    <span className="text-sm font-medium">{(localPrefs.bankroll.kelly_fraction * 100).toFixed(0)}%</span>
-                  </div>
-                  <Slider
-                    value={[localPrefs.bankroll.kelly_fraction * 100]}
-                    onValueChange={([value]) =>
-                      setLocalPrefs({
-                        ...localPrefs,
-                        bankroll: { ...localPrefs.bankroll, kelly_fraction: value / 100 },
-                      })
-                    }
-                    min={10}
-                    max={100}
-                    step={5}
-                    className="w-full"
-                  />
-                  <p className="text-sm text-muted-foreground">
-                    Recommended: 25% (Quarter Kelly) for safer betting
-                  </p>
-                </div>
-
-                <div className="space-y-3">
-                  <div className="flex justify-between">
-                    <Label>Max Bet (% of Bankroll)</Label>
-                    <span className="text-sm font-medium">{localPrefs.bankroll.max_bet_percentage}%</span>
-                  </div>
-                  <Slider
-                    value={[localPrefs.bankroll.max_bet_percentage]}
-                    onValueChange={([value]) =>
-                      setLocalPrefs({
-                        ...localPrefs,
-                        bankroll: { ...localPrefs.bankroll, max_bet_percentage: value },
-                      })
-                    }
-                    min={1}
-                    max={20}
-                    step={1}
-                    className="w-full"
-                  />
-                  <p className="text-sm text-muted-foreground">
-                    Max single bet: ${((localPrefs.bankroll.max_bet_percentage / 100) * localPrefs.bankroll.current_bankroll).toFixed(0)}
-                  </p>
                 </div>
               </CardContent>
             </Card>

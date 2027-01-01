@@ -156,3 +156,61 @@ export function findArbitrage(
   }
   return finds.sort((a, b) => b.profitPercent - a.profitPercent);
 }
+
+export interface MiddleFind {
+  id: string;
+  match: Match;
+  market: "spread" | "total";
+  legs: [BestPrice, BestPrice];
+  split: [number, number];
+  /** Distance between the two numbers */
+  gap: number;
+  /** Lost on the total stake when only one side wins, in %. Zero or less means no risk. */
+  costPercent: number;
+  /** Won on the total stake when both sides win, in % */
+  bothWinPercent: number;
+  /** How often the result must land between the numbers to break even, in % */
+  breakEvenPercent: number;
+}
+
+const MAX_BREAK_EVEN_PERCENT = 8;
+
+/**
+ * Opposite bets at two books on different numbers, such as over 44.5 and under 47.5.
+ * Most games lose a little; if the result lands between the numbers, both bets win.
+ */
+export function findMiddles(matches: Match[], { books = [], now = Date.now() }: Options = {}): MiddleFind[] {
+  const finds: MiddleFind[] = [];
+  for (const match of matches) {
+    if (!isPregame(match, now)) continue;
+    for (const market of ["spread", "total"] as const) {
+      const pairs = freshPairs(match, market, now).filter(
+        p => p.bookId !== SHARP_BOOK_ID && (books.length === 0 || books.includes(p.bookId))
+      );
+      let best: MiddleFind | null = null;
+      for (const a of pairs) {
+        for (const b of pairs) {
+          if (a.bookId === b.bookId) continue;
+          const first = a.sides[0], second = b.sides[1];
+          const gap = market === "total" ? second.line! - first.line! : first.line! + second.line!;
+          if (!(gap >= 1)) continue;
+          const cost = 1 / first.price + 1 / second.price;
+          const back = 1 / cost; // returned per $1 when one side wins
+          const breakEvenPercent = Math.max(0, ((1 - back) / back) * 100);
+          if (breakEvenPercent > MAX_BREAK_EVEN_PERCENT) continue;
+          // Wider gaps hit more often, so judge the cost per point
+          if (best && best.breakEvenPercent / best.gap <= breakEvenPercent / gap) continue;
+          const share = (1 / first.price / cost) * 100;
+          best = {
+            id: `${match.id}-${market}-middle`, match, market, gap,
+            legs: [{ bookId: a.bookId, book: a.book, side: first }, { bookId: b.bookId, book: b.book, side: second }],
+            split: [share, 100 - share],
+            costPercent: (1 - back) * 100, bothWinPercent: (2 * back - 1) * 100, breakEvenPercent,
+          };
+        }
+      }
+      if (best) finds.push(best);
+    }
+  }
+  return finds.sort((a, b) => a.breakEvenPercent / a.gap - b.breakEvenPercent / b.gap);
+}

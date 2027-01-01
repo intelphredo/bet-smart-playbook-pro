@@ -50,3 +50,33 @@ export function bonusBetHedge(bonus: number, bonusOdds: number, hedgeOdds: numbe
   const cash = winnings - hedgeStake;
   return { hedgeStake, cash, conversionPercent: (cash / bonus) * 100 };
 }
+
+/** A profit boost raises the winnings, not the stake. `probability` is the true chance of winning. */
+export function boostedBet(odds: number, boostPercent: number, probability: number) {
+  if (!(odds > 1) || !(boostPercent > 0) || !(probability > 0 && probability < 1)) return null;
+  const boosted = 1 + (odds - 1) * (1 + boostPercent / 100);
+  return { boosted, evPercent: (probability * boosted - 1) * 100 };
+}
+
+/** What the book's cut does when bets are combined: each leg takes its share again. */
+export function parlayCost(legs: number, cutPercent: number) {
+  if (!Number.isInteger(legs) || legs < 2 || legs > 20 || !(cutPercent > 0 && cutPercent < 50)) return null;
+  return { singlePercent: cutPercent, parlayPercent: (1 - (1 - cutPercent / 100) ** legs) * 100 };
+}
+
+/** Area under the normal curve below z (Abramowitz and Stegun 26.2.17). */
+function normalBelow(z: number): number {
+  const t = 1 / (1 + 0.2316419 * Math.abs(z));
+  const tail = Math.exp((-z * z) / 2) / Math.sqrt(2 * Math.PI) *
+    t * (0.31938153 + t * (-0.356563782 + t * (1.781477937 + t * (-1.821255978 + t * 1.330274429))));
+  return z >= 0 ? 1 - tail : tail;
+}
+
+/** The spread of results from flat bets at one price with a given edge. */
+export function luckRange(bets: number, odds: number, edgePercent: number, stake: number) {
+  const winChance = (1 + edgePercent / 100) / odds;
+  if (!(bets >= 1) || !(odds > 1) || !(stake > 0) || !(winChance > 0 && winChance < 1)) return null;
+  const mean = (edgePercent / 100) * stake * bets;
+  const sd = stake * odds * Math.sqrt(winChance * (1 - winChance) * bets);
+  return { mean, low: mean - 1.96 * sd, high: mean + 1.96 * sd, chanceOfLoss: normalBelow(-mean / sd) };
+}

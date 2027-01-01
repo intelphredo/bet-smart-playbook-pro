@@ -1,7 +1,9 @@
 import { Badge } from "@/components/ui/badge";
+import { useBankrollSettings } from "@/hooks/useBankrollSettings";
 import { useOddsFormat } from "@/contexts/OddsFormatContext";
 import { SavedPick } from "@/hooks/usePicks";
 import { format, formatTimeWithZone } from "@/lib/appTime";
+import { safeStakePercent } from "@/utils/betting/priceCheck";
 import { pickProfit } from "@/utils/betting/pickRecord";
 import { toDecimalOdds } from "@/utils/betting/realOdds";
 
@@ -10,8 +12,10 @@ const RESULT: Record<string, string> = { won: "Won", lost: "Lost", push: "Push" 
 /** One saved pick: the bet, the price, and the reason for it. */
 export function PickCard({ pick }: { pick: SavedPick }) {
   const { formatOdds } = useOddsFormat();
+  const { bankroll } = useBankrollSettings();
   const fair = pick.fair_probability ? 1 / Number(pick.fair_probability) : null;
   const price = pick.odds_at_prediction ? toDecimalOdds(pick.odds_at_prediction) : null;
+  const size = price ? safeStakePercent(Number(pick.edge_percent), price) : 0;
   const profit = pickProfit(pick);
   const started = !!pick.game_start_time && Date.parse(pick.game_start_time) <= Date.now();
 
@@ -39,6 +43,7 @@ export function PickCard({ pick }: { pick: SavedPick }) {
           <span className="font-medium text-foreground">{pick.sportsbook} paid {formatOdds(price)}</span>, fair price {formatOdds(fair)}.
           {" "}Expected {Number(pick.edge_percent).toFixed(1)}% over the long run.
           {!started && ` Found ${format(pick.predicted_at, "MMM d, h:mm a")}; check it's still that price.`}
+          {!started && size > 0 && ` Bet at most ${bankroll ? `$${((bankroll * size) / 100).toFixed(2)}` : `${size.toFixed(2)}% of your bankroll`}.`}
           {pick.clv_percentage !== null && ` Against the closing price: ${Number(pick.clv_percentage) > 0 ? "+" : ""}${Number(pick.clv_percentage).toFixed(1)}%.`}
         </p>
       )}

@@ -20,7 +20,7 @@ const LEAGUES: (League | "ALL")[] = ["ALL", "NFL", "NBA", "NHL", "NCAAF", "NCAAB
 const MIN_EDGES = [1, 2, 3, 5];
 
 export default function SharpEdges() {
-  const [league, setLeague] = useState<League | "ALL">("NFL");
+  const [league, setLeague] = useState<League | "ALL">("ALL");
   const [minEv, setMinEv] = useState(2);
   const { edges, gamesChecked, gamesWithSharpLine, isStale, isLoading, isError, isFetching, refetch } = useSharpEdges(league, minEv);
   const openings = useOpeningOddsByBook(edges.map(e => e.matchId));
