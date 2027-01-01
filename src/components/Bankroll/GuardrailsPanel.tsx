@@ -15,6 +15,7 @@ import {
   Unlock, CheckCircle2, XCircle, Timer
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { pausePhoneAlerts } from '@/hooks/usePhoneAlerts';
 import { UserBet } from '@/types/betting';
 import { 
   evaluateGuardrails, 
@@ -68,11 +69,14 @@ export function GuardrailsPanel({ bets, bankroll }: GuardrailsPanelProps) {
   
   const handleManualLockout = () => {
     triggerLockout('Manual lockout requested', config.lockoutHours);
+    // Someone taking a break shouldn't be told about bets
+    pausePhoneAlerts(config.lockoutHours);
     setLockoutState(checkLockoutState());
   };
   
   const handleClearLockout = () => {
     clearLockout();
+    pausePhoneAlerts(0);
     setLockoutState(checkLockoutState());
   };
   

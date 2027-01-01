@@ -160,7 +160,7 @@ export default function NotificationCenter() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon-sm" className="relative">
+        <Button variant="ghost" size="icon-sm" className="relative" aria-label="Notifications">
           <Bell size={18} />
           {unreadCount > 0 && (
             <Badge 
@@ -187,6 +187,10 @@ export default function NotificationCenter() {
             </Button>
           )}
         </DropdownMenuLabel>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem className="min-h-[44px] cursor-pointer gap-2 font-medium text-primary" onSelect={() => navigate('/alerts')}>
+          <Bell size={16} /> Phone alerts
+        </DropdownMenuItem>
         <DropdownMenuSeparator />
         
         {isLoading ? (

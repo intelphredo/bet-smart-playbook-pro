@@ -1,7 +1,8 @@
 import { PinnacleExplainer } from "@/components/SharpEdges/PinnacleExplainer";
 import { useOpeningOddsByBook } from "@/hooks/useOpeningOdds";
 import { useState } from "react";
-import { RefreshCw } from "lucide-react";
+import { Link } from "react-router-dom";
+import { Bell, RefreshCw } from "lucide-react";
 import NavBar from "@/components/NavBar";
 import PageFooter from "@/components/PageFooter";
 import AppBreadcrumb from "@/components/layout/AppBreadcrumb";
@@ -62,6 +63,9 @@ export default function SharpEdges() {
           )}
         </div>
 
+        <Link to="/alerts" className="mb-4 flex min-h-[44px] items-center gap-2 rounded-lg border p-3 text-sm font-medium text-primary hover:bg-muted/50">
+          <Bell className="h-4 w-4 shrink-0" aria-hidden /> Get these on your phone as they appear
+        </Link>
         <PinnacleExplainer />
         <ClosingLineRecord />
 

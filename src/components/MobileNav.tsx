@@ -18,7 +18,7 @@ import {
   Scale,
   Wallet, 
   History,
-  Settings,
+  Bell, Settings,
   TrendingUp,
   Target,
   ImagePlus,
@@ -51,7 +51,7 @@ const navGroups = [
     { path: "/standings", label: "Standings", icon: Trophy },
     { path: "/injuries", label: "Injuries", icon: AlertTriangle },
   ] },
-  { title: "Account", items: [{ path: "/settings", label: "Settings", icon: Settings }] },
+  { title: "Account", items: [{ path: "/alerts", label: "Phone alerts", icon: Bell }, { path: "/settings", label: "Settings", icon: Settings }] },
 ];
 
 export function MobileNav() {

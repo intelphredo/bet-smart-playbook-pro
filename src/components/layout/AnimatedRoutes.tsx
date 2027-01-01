@@ -22,6 +22,7 @@ const RecentResultsPage = lazy(() => import("@/pages/RecentResultsPage"));
 const BankrollManager = lazy(() => import("@/pages/BankrollManager"));
 const BetHistory = lazy(() => import("@/pages/BetHistory"));
 const SavingsPage = lazy(() => import("@/pages/SavingsPage"));
+const Alerts = lazy(() => import("@/pages/Alerts"));
 const Settings = lazy(() => import("@/pages/Settings"));
 const Billing = lazy(() => import("@/pages/settings/Billing"));
 const Auth = lazy(() => import("@/pages/Auth"));
@@ -70,6 +71,7 @@ const AnimatedRoutes = () => {
         <Route path="/bankroll" element={<LazyPage><BankrollManager /></LazyPage>} />
         <Route path="/bet-history" element={<LazyPage><BetHistory /></LazyPage>} />
         <Route path="/savings" element={<LazyPage><SavingsPage /></LazyPage>} />
+        <Route path="/alerts" element={<LazyPage><Alerts /></LazyPage>} />
         <Route path="/settings" element={<LazyPage><Settings /></LazyPage>} />
         <Route path="/settings/billing" element={<LazyPage><Billing /></LazyPage>} />
         <Route path="/profile" element={<LazyPage><Profile /></LazyPage>} />

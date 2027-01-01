@@ -1,7 +1,9 @@
 {
   "name": "EdgeIQ",
   "short_name": "EdgeIQ",
+  "id": "/",
   "start_url": "/",
+  "scope": "/",
   "display": "standalone",
   "background_color": "#0a0f1a",
   "theme_color": "#00D4FF",
