@@ -115,5 +115,10 @@
     "typescript-eslint": "^8.0.1",
     "vite": "^6.4.1",
     "vitest": "^4.1.10"
+  },
+  "overrides": {
+    "openai": {
+      "zod": "$zod"
+    }
   }
 }
