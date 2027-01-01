@@ -8,18 +8,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-
-/** index.html reads the same key before the page draws, so dark mode doesn't flash white. */
-const THEME_KEY = "edgeiq-theme";
-
-function setTheme(theme: "light" | "dark") {
-  document.documentElement.classList.toggle("dark", theme === "dark");
-  try {
-    localStorage.setItem(THEME_KEY, theme);
-  } catch {
-    // private browsing can block storage; the choice then lasts for this visit
-  }
-}
+import { setTheme } from "@/hooks/useTheme";
 
 export function ModeToggle() {
   return (
@@ -32,8 +21,8 @@ export function ModeToggle() {
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
-        <DropdownMenuItem onClick={() => setTheme("light")}>Light</DropdownMenuItem>
         <DropdownMenuItem onClick={() => setTheme("dark")}>Dark</DropdownMenuItem>
+        <DropdownMenuItem onClick={() => setTheme("light")}>Light</DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
   );
