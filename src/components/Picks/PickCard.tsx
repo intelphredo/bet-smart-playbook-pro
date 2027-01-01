@@ -1,6 +1,8 @@
 import { Badge } from "@/components/ui/badge";
+import { MyBookPrice } from "./MyBookPrice";
 import { useBankrollSettings } from "@/hooks/useBankrollSettings";
 import { useOddsFormat } from "@/contexts/OddsFormatContext";
+import { useMySportsbooks } from "@/hooks/useMySportsbooks";
 import { SavedPick } from "@/hooks/usePicks";
 import { format, formatTimeWithZone } from "@/lib/appTime";
 import { safeStakePercent } from "@/utils/betting/priceCheck";
@@ -17,6 +19,7 @@ export function PickCard({ pick }: { pick: SavedPick }) {
   const price = pick.odds_at_prediction ? toDecimalOdds(pick.odds_at_prediction) : null;
   const size = price ? safeStakePercent(Number(pick.edge_percent), price) : 0;
   const profit = pickProfit(pick);
+  const { books } = useMySportsbooks();
   const started = !!pick.game_start_time && Date.parse(pick.game_start_time) <= Date.now();
 
   return (
@@ -47,6 +50,7 @@ export function PickCard({ pick }: { pick: SavedPick }) {
           {pick.clv_percentage !== null && ` Against the closing price: ${Number(pick.clv_percentage) > 0 ? "+" : ""}${Number(pick.clv_percentage).toFixed(1)}%.`}
         </p>
       )}
+      {!started && pick.status === "pending" && books.length > 0 && <MyBookPrice pick={pick} books={books} />}
     </div>
   );
 }

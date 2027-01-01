@@ -11,6 +11,7 @@ export interface SavedPick {
   league: string | null;
   prediction: string | null;
   bet_type: string | null;
+  selection_side: string | null;
   sportsbook: string | null;
   odds_at_prediction: number | null;
   fair_probability: number | null;
@@ -26,7 +27,7 @@ export interface SavedPick {
   actual_score_away: number | null;
 }
 
-const COLUMNS = "id, match_id, match_title, league, prediction, bet_type, sportsbook, odds_at_prediction, fair_probability, edge_percent, " +
+const COLUMNS = "id, match_id, match_title, league, prediction, bet_type, selection_side, sportsbook, odds_at_prediction, fair_probability, edge_percent, " +
   "clv_percentage, closing_odds, closing_line, line, status, predicted_at, game_start_time, actual_score_home, actual_score_away";
 
 /** Every pick EdgeIQ has made under the current rule, newest first. Losses included. */

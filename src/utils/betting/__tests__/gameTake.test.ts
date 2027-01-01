@@ -3,7 +3,7 @@ import { readInjuries, injuriesFor } from "@/hooks/useESPNInjuries";
 import { toScore } from "@/services/espnHeadToHead";
 import { Match, Team } from "@/types/sports";
 import { payoutWords, spreadWords, totalWords } from "../betWords";
-import { bestOfEachMarket, liveChance, totalForecast } from "../gameTake";
+import { bestOfEachMarket, liveChance, pickAtBooks, totalForecast } from "../gameTake";
 
 const NOW = Date.parse("2027-01-02T00:00:00Z");
 const ago = (minutes: number) => new Date(NOW - minutes * 60_000).toISOString();
@@ -90,5 +90,19 @@ describe("ESPN data", () => {
     expect(injuriesFor(reports, { name: "Predators" } as Team).map(i => i.id)).toEqual(["out", "dtd"]);
     expect(injuriesFor(reports, { name: "Predators" } as Team)[0].note).toBe("");
     expect(injuriesFor(reports, { name: "Panthers" } as Team)).toEqual([]);
+  });
+});
+
+describe("pickAtBooks", () => {
+  const pick = { bet_type: "moneyline", selection_side: "home" };
+  const m = game([quote("pinnacle", 1.95, 1.95), quote("hardrockbet", 2.1, 1.8), quote("fanduel", 1.9, 1.9), quote("draftkings", 1.94, 1.86)]);
+  it("finds the best price on the pick's side at the person's own books", () => {
+    const offer = pickAtBooks(m, pick, ["fanduel", "draftkings"], NOW);
+    expect(offer).toMatchObject({ bookId: "draftkings", side: "home" });
+    expect(offer!.evPercent).toBeCloseTo(-3, 1);
+  });
+  it("says nothing when those books have no price", () => {
+    expect(pickAtBooks(m, pick, ["betmgm"], NOW)).toBeNull();
+    expect(pickAtBooks(m, { bet_type: "total", selection_side: "over" }, ["fanduel"], NOW)).toBeNull();
   });
 });
