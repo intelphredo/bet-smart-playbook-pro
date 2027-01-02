@@ -279,15 +279,13 @@ export function findOffers(event: FeedEvent, now: number, league = ""): Offer[] 
 }
 
 /** The best bet on an upcoming game, or null. It must pay 2% to 10% more than Pinnacle's fair price. */
-export function findPick(event: FeedEvent, now: number, league = ""): Pick | null {
+export function findPick(event: FeedEvent, now: number, league = ""): Offer | null {
   let best: Offer | null = null;
   for (const offer of findOffers(event, now, league)) {
     if (!(offer.edgePercent >= MIN_EDGE_PERCENT && offer.edgePercent < MAX_EDGE_PERCENT)) continue;
     if (!best || offer.edgePercent > best.edgePercent) best = offer;
   }
-  if (!best) return null;
-  const { bookId: _bookId, sharpLine: _sharpLine, ...pick } = best;
-  return pick;
+  return best;
 }
 
 export interface OpeningRow {

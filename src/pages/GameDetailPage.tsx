@@ -17,6 +17,7 @@ import { motion } from "framer-motion";
 import {
   GameHeader,
   TeamSnapshots,
+  AlertedBet,
   PredictionCard,
   BetGuide,
 } from "@/components/GameDetail";
@@ -58,7 +59,7 @@ const GameDetailPage: React.FC = () => {
   });
 
   const found = useMemo(
-    () => [...upcomingMatches, ...liveMatches, ...finishedMatches].find((m) => m.id === id),
+    () => [...upcomingMatches, ...liveMatches, ...finishedMatches].find((m) => m.id === id || m.oddsEventId === id),
     [upcomingMatches, liveMatches, finishedMatches, id]
   );
   const match = useMemo(() => found && withTeamTitles(found), [found]);
@@ -139,6 +140,9 @@ const GameDetailPage: React.FC = () => {
         <div ref={(el) => { sectionRefs.current[sectionIndex++] = el; }}>
           <GameHeader match={match} league={league} />
         </div>
+
+        {/* The bet from a phone alert, if that's how this page was opened */}
+        <AlertedBet match={found} />
 
         {/* Who is likely to win, and what to bet */}
         <div ref={(el) => { sectionRefs.current[sectionIndex++] = el; }}>

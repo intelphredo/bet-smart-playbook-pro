@@ -1,7 +1,25 @@
 export type BetType = 'moneyline' | 'spread' | 'total' | 'parlay' | 'prop';
 export type BetStatus = 'pending' | 'won' | 'lost' | 'push' | 'cancelled';
 
+/** The parts of a parlay, read from a screenshot. */
+export interface ParlayDetails {
+  /** False when some legs weren't visible, or when not every leg has to win (round robins) */
+  complete: boolean;
+  legs: SlipLeg[];
+}
+
+export interface SlipLeg {
+  selection: string;
+  league: string | null;
+  homeTeam: string;
+  awayTeam: string;
+  /** ISO time of the day it is played */
+  gameDate: string | null;
+  isProp: boolean;
+}
+
 export interface UserBet {
+  parlay_details?: ParlayDetails | null;
   id: string;
   user_id: string;
   match_id: string;

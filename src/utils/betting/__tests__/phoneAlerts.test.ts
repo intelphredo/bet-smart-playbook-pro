@@ -73,6 +73,7 @@ describe("what gets sent", () => {
     const m = priceMessage(event, pickFor(event, ["fanduel"], now)!);
     expect(m.title).toBe("FanDuel: Kansas City Chiefs to win +122");
     expect(m.body).toBe("Fair price +115, a 3.2% edge. Kansas City Chiefs @ Denver Broncos, Sat 1:25 PM. Check the price before you bet.");
+    expect(m.url).toBe("/game/g1?bet=moneyline.away.fanduel");
   });
   it("stays quiet at night in Denver", () => {
     expect(isQuietTime(Date.parse("2027-01-01T05:59:00Z"))).toBe(false); // 10:59 PM

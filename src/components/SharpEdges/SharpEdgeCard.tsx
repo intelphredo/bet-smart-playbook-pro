@@ -99,6 +99,7 @@ export function SharpEdgeCard({ edge, openings = [], compact = false }: Props) {
       {!compact && (
         <AddToBetSlipButton
           className="mt-3 w-full"
+          label="Track this bet at"
           matchId={edge.matchId}
           matchTitle={`${edge.awayTeam} @ ${edge.homeTeam}`}
           league={edge.league}

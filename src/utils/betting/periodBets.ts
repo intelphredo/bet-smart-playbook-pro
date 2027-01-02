@@ -12,8 +12,8 @@ export interface PeriodScores {
   isFinal: boolean;
 }
 
-interface PeriodPick {
-  unit: "quarter" | "half" | "period";
+export interface ScorePick {
+  unit: "quarter" | "half" | "period" | "game";
   number: number;
   type: "moneyline" | "spread" | "total";
   team?: string;
@@ -23,14 +23,14 @@ interface PeriodPick {
 
 const ORDINAL: Record<string, number> = { "1st": 1, first: 1, "2nd": 2, second: 2, "3rd": 3, third: 3, "4th": 4, fourth: 4 };
 const PERIOD = /\b(1st|2nd|3rd|4th|first|second|third|fourth)\s+(quarter|qtr|half|period)\b|\b([1-4])(q|h|p)\b|\b(q|h|p)([1-4])\b/gi;
-const UNIT: Record<string, PeriodPick["unit"]> = { quarter: "quarter", qtr: "quarter", q: "quarter", half: "half", h: "half", period: "period", p: "period" };
+const UNIT: Record<string, ScorePick["unit"]> = { quarter: "quarter", qtr: "quarter", q: "quarter", half: "half", h: "half", period: "period", p: "period" };
 
 /**
  * Reads picks like "Iowa 2nd Quarter Winner", "Over 24.5 1st Half" or "1Q Broncos -0.5".
  * What is left after the period must be only a team, a team and spread, or over/under and a
  * number, so player props and team totals are never mistaken for these.
  */
-export function readPeriodPick(selection: string): PeriodPick | null {
+export function readPeriodPick(selection: string): ScorePick | null {
   const found = [...selection.matchAll(PERIOD)];
   if (found.length !== 1) return null;
   const m = found[0];
@@ -38,7 +38,17 @@ export function readPeriodPick(selection: string): PeriodPick | null {
   const number = m[1] ? ORDINAL[m[1].toLowerCase()] : Number(m[3] ?? m[6]);
   if (unit === "half" && number > 2) return null;
 
-  const rest = selection.replace(PERIOD, " ").replace(/[()|,:]|\s[-–]\s/g, " ")
+  return readPick(selection.replace(PERIOD, " "), unit, number);
+}
+
+/** Reads full-game picks the same way: "Denver Broncos -3.5", "Over 44.5", "Iowa Moneyline". */
+export function readGamePick(selection: string): ScorePick | null {
+  if (selection.match(PERIOD) || /\b(regulation|3-way|60 min|draw|tie|first|last|team total|race)\b/i.test(selection)) return null;
+  return readPick(selection, "game", 1);
+}
+
+function readPick(text: string, unit: ScorePick["unit"], number: number): ScorePick | null {
+  const rest = text.replace(/[()|,:]|\s[-–]\s/g, " ")
     .replace(/\b(winner|moneyline|money line|ml|to win|spread|total points|total goals|total|points|goals)\b/gi, " ")
     .replace(/\s+/g, " ").trim();
   const total = rest.match(/^(over|under)\s+(\d+(?:\.\d+)?)$/i);
@@ -85,7 +95,7 @@ export function gameFor(bet: Bet, games: PeriodScores[]): PeriodScores | null {
 }
 
 /** Which periods make up the bet, counted from 0. Null when the sport has no such thing. */
-function periodsIn(pick: PeriodPick, league: string): number[] | null {
+export function periodsIn(pick: ScorePick, league: string): number[] | null {
   const regulation = league === "NCAAB" ? 2 : league === "NHL" ? 3 : 4;
   if (pick.unit === "period") return regulation === 3 && pick.number <= 3 ? [pick.number - 1] : null;
   if (pick.unit === "quarter") return regulation === 4 ? [pick.number - 1] : null;
@@ -100,17 +110,22 @@ function periodsIn(pick: PeriodPick, league: string): number[] | null {
  */
 export function gradePeriodBet(bet: Bet, game: PeriodScores): { status: BetStatus; score: string } | null {
   const pick = readPeriodPick(bet.selection);
-  const league = bet.league ?? "";
-  const periods = pick && periodsIn(pick, league);
-  if (!pick || !periods || game.finished <= Math.max(...periods)) return null;
+  return pick && gradePick(pick, bet.league ?? "", game);
+}
+
+export function gradePick(pick: ScorePick, league: string, game: PeriodScores): { status: BetStatus; score: string } | null {
+  // A full-game bet counts every period played, overtime included
+  const periods = pick.unit === "game" ? (game.isFinal ? game.home.periods.map((_, i) => i) : null) : periodsIn(pick, league);
+  if (!periods?.length || game.finished <= Math.max(...periods)) return null;
   const sum = (list: number[]) => list.reduce((a, b) => a + b, 0);
   // While the two disagree, one of them is behind or being corrected
   if (sum(game.home.periods) !== game.home.score || sum(game.away.periods) !== game.away.score) return null;
   const last = Math.max(...periods);
   if (pick.unit === "half" && pick.number === 2 && (!game.isFinal || game.home.periods.length > last + 1)) return null;
 
-  const home = sum(periods.map(i => game.home.periods[i]));
-  const away = sum(periods.map(i => game.away.periods[i]));
+  // The final score, not the periods: a home team that is ahead skips baseball's last half inning
+  const home = pick.unit === "game" ? game.home.score : sum(periods.map(i => game.home.periods[i]));
+  const away = pick.unit === "game" ? game.away.score : sum(periods.map(i => game.away.periods[i]));
   if (!Number.isFinite(home) || !Number.isFinite(away)) return null;
   const score = `${game.away.name} ${away}, ${game.home.name} ${home}`;
   const by = (margin: number) => ({ status: (margin > 0 ? "won" : margin < 0 ? "lost" : "push") as BetStatus, score });
