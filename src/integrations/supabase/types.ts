@@ -973,7 +973,6 @@ export type Database = {
           odds_at_placement: number
           odds_event_id: string | null
           opening_odds: number | null
-          parlay_details: Json | null
           placed_at: string | null
           potential_payout: number
           result_profit: number | null
@@ -1011,7 +1010,6 @@ export type Database = {
           odds_at_placement: number
           odds_event_id?: string | null
           opening_odds?: number | null
-          parlay_details?: Json | null
           placed_at?: string | null
           potential_payout: number
           result_profit?: number | null
@@ -1048,7 +1046,6 @@ export type Database = {
           odds_at_placement?: number
           odds_event_id?: string | null
           opening_odds?: number | null
-          parlay_details?: Json | null
           placed_at?: string | null
           potential_payout?: number
           result_profit?: number | null
