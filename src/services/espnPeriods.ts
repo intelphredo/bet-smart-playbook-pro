@@ -22,8 +22,9 @@ export function toPeriodScores(event: ScoreboardEvent): PeriodScores | null {
   const side = (which: string) => {
     const c = competition?.competitors?.find(x => x.homeAway === which);
     const periods = c?.linescores?.map(l => Number(l.value));
-    if (!c?.team?.displayName || !periods?.length || !periods.every(Number.isFinite)) return null;
-    return { name: c.team.displayName, score: Number(c.score), periods };
+    // Games that haven't started are kept, so a team playing twice is never mistaken for once
+    if (!c?.team?.displayName || !(periods ?? []).every(Number.isFinite)) return null;
+    return { name: c.team.displayName, score: Number(c.score ?? 0), periods: periods ?? [] };
   };
   const home = side("home");
   const away = side("away");

@@ -63,7 +63,7 @@ export function useBetTracking() {
         .order('placed_at', { ascending: false });
 
       if (error) throw error;
-      setBets(data as UserBet[] || []);
+      setBets(data as unknown as UserBet[] || []);
     } catch (error: any) {
       console.error('Error fetching bets:', error);
       toast.error('Error loading bets', { description: error.message });
@@ -88,7 +88,7 @@ export function useBetTracking() {
         .maybeSingle();
 
       if (error) throw error;
-      setStats(data as UserBettingStats | null);
+      setStats(data as unknown as UserBettingStats | null);
     } catch (error: any) {
       console.error('Error fetching stats:', error);
     }
@@ -215,7 +215,7 @@ export function useBetTracking() {
       await fetchStats();
       removeFromBetSlip(item.matchId, item.betType, item.selection);
 
-      return data as UserBet;
+      return data as unknown as UserBet;
     } catch (error: any) {
       console.error('Error placing bet:', error);
       toast.error('Error placing bet', { description: error.message });
@@ -258,7 +258,7 @@ export function useBetTracking() {
       await fetchBets();
       await fetchStats();
 
-      return data as UserBet;
+      return data as unknown as UserBet;
     } catch (error: any) {
       console.error('Error updating bet:', error);
       toast.error('Error updating bet', { description: error.message });

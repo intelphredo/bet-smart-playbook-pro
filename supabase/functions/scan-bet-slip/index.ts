@@ -63,6 +63,7 @@ Copy only what is visible. Leave a field out when it isn't shown: never guess a 
 
 For each bet:
 - betType: "moneyline", "spread" (also run line and puck line) or "total" ONLY for a single bet on the full game's result including overtime. A parlay, same game parlay, teaser or round robin is ONE bet of type "parlay", not one per leg. Everything else is "prop": player props, team totals, halves, quarters, periods, regulation-time or 3-way results, futures.
+- For a parlay, also give legs, legCount and allMustWin. legs lists each visible leg with its own betType (same rules: quarters, halves, periods, player props and team totals are "prop"), selection (one pick, including words like "1st Half"), homeTeam, awayTeam, league and gameDate. legCount is how many legs the bet has in total, even if some are hidden. allMustWin is false for a round robin or any bet that still pays when a leg loses.
 - selection: the pick, like "Denver Broncos -3.5", "Over 44.5" or "Denver Broncos". For a parlay, join the legs with " + ".
 - pickTeam: the team picked, for moneyline and spread.
 - overUnder: "over" or "under", for a total.
@@ -138,6 +139,23 @@ For each bet:
                         gameDate: { type: "string" },
                         sportsbook: { type: "string" },
                         confidence: { type: "string", enum: ["high", "medium", "low"] },
+                        legCount: { type: "number" },
+                        allMustWin: { type: "boolean" },
+                        legs: {
+                          type: "array",
+                          items: {
+                            type: "object",
+                            properties: {
+                              betType: { type: "string", enum: ["moneyline", "spread", "total", "prop"] },
+                              selection: { type: "string" },
+                              homeTeam: { type: "string" },
+                              awayTeam: { type: "string" },
+                              league: { type: "string" },
+                              gameDate: { type: "string" },
+                            },
+                            required: ["betType", "selection"],
+                          },
+                        },
                       },
                       required: ["betType", "result", "confidence"],
                     },

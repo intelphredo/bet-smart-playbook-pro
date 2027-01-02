@@ -103,7 +103,7 @@ describe('PredictionDisclaimer', () => {
     it('renders inline version with minimal text', () => {
       const { getByText, getByRole } = renderWithRouter(<PredictionDisclaimer variant="inline" />);
       
-      expect(getByText(/For entertainment purposes only/i)).toBeInTheDocument();
+      expect(getByText(/For education and entertainment only/i)).toBeInTheDocument();
       expect(getByRole('link', { name: /Gamble responsibly/i })).toHaveAttribute('href', '/responsible-gambling');
     });
 

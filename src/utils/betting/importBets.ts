@@ -1,12 +1,13 @@
 import { format, parseISO } from "@/lib/appTime";
-import { BetStatus, BetType, UserBet } from "@/types/betting";
+import { BetStatus, BetType, ParlayDetails, UserBet } from "@/types/betting";
+import type { Json } from "@/integrations/supabase/types";
 import { toDecimalOdds } from "@/utils/betting/realOdds";
 import { SPORTSBOOKS } from "@/utils/betting/sportsbooks";
 
 /** A bet as read from a sportsbook screenshot by the scan-bet-slip function. Nothing in it is trusted. */
 export type ScannedBet = Partial<Record<
   "stake" | "odds" | "matchTitle" | "homeTeam" | "awayTeam" | "league" | "sportsbook" | "betType" | "selection" |
-  "pickTeam" | "overUnder" | "line" | "result" | "payout" | "bonusBet" | "placedAt" | "gameDate" | "confidence", unknown
+  "pickTeam" | "overUnder" | "line" | "result" | "payout" | "bonusBet" | "placedAt" | "gameDate" | "confidence" | "legs" | "legCount" | "allMustWin", unknown
 >>;
 
 /** A game from the odds feed. Rows of the opening_odds table fit. */
@@ -38,6 +39,7 @@ export interface ImportedBet {
   bonusBet: boolean;
   cashedOut: boolean;
   unsure: boolean;
+  parlay: ParlayDetails | null;
 }
 
 export type ImportAction =
@@ -62,6 +64,24 @@ function denverTime(value: unknown): string | null {
   const day = parseISO(m[1]).getTime();
   if (Number.isNaN(day)) return null;
   return new Date(day + (Number(m[2] ?? 0) * 60 + Number(m[3] ?? 0)) * 60_000).toISOString();
+}
+
+const MAX_LEGS = 25;
+
+/** The legs of a parlay. Incomplete ones can still lose, but are never marked won. */
+function readLegs(raw: ScannedBet): ParlayDetails {
+  const list = (Array.isArray(raw.legs) ? raw.legs : []).slice(0, MAX_LEGS) as ScannedBet[];
+  const legs = list.filter(l => l && typeof l === "object" && text(l.selection, 200)).map(l => ({
+    selection: text(l.selection, 200),
+    league: LEAGUES.find(x => x === text(l.league, 20).toUpperCase()) ?? null,
+    homeTeam: text(l.homeTeam, 100),
+    awayTeam: text(l.awayTeam, 100),
+    gameDate: denverTime(l.gameDate),
+    isProp: !["moneyline", "spread", "total"].includes(String(l.betType)),
+  }));
+  // A round robin can lose a leg and still pay, so its legs decide nothing
+  if (raw.allMustWin === false) return { complete: false, legs: [] };
+  return { complete: legs.length >= 2 && legs.length === list.length && number(raw.legCount) === legs.length, legs };
 }
 
 function bookName(value: unknown): string | null {
@@ -172,6 +192,7 @@ export function readScannedBet(raw: ScannedBet, key: string, games: KnownGame[],
     bonusBet: raw.bonusBet === true,
     cashedOut,
     unsure: raw.confidence === "low",
+    parlay: betType === "parlay" ? readLegs(raw) : null,
   };
 }
 
@@ -282,5 +303,6 @@ export function toBetRow(bet: ImportedBet, userId: string, now: number) {
     home_team: bet.game?.home_team ?? null,
     away_team: bet.game?.away_team ?? null,
     game_start_time: bet.game?.game_start_time ?? null,
+    ...(bet.parlay ? { parlay_details: bet.parlay as unknown as Json } : {}),
   };
 }

@@ -70,11 +70,11 @@ export function PredictionDisclaimer({
 
   if (variant === "inline") {
     return (
-      <p className={cn("text-xs text-muted-foreground italic", className)}>
-        ⚠️ For entertainment purposes only. No accuracy guaranteed.{" "}
-        <Link to="/responsible-gambling" className="text-primary hover:underline">
-          Gamble responsibly
-        </Link>
+      <p className={cn("text-xs text-muted-foreground", className)}>
+        For education and entertainment only, not gambling advice. No accuracy or profit is guaranteed, and past results don't predict future ones.{" "}
+        <Link to="/terms" className="underline">Terms</Link>. Problem gambling help:{" "}
+        <a href="tel:1-800-522-4700" className="underline">1-800-522-4700</a>{" "}or our{" "}
+        <Link to="/responsible-gambling" className="underline">gamble responsibly page</Link>.
       </p>
     );
   }

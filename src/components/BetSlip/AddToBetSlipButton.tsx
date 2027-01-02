@@ -19,6 +19,8 @@ interface AddToBetSlipButtonProps {
   tracking?: BetTracking;
   className?: string;
   variant?: 'default' | 'compact';
+  /** Words before the price, such as "Track" */
+  label?: string;
 }
 
 export default function AddToBetSlipButton({
@@ -35,6 +37,7 @@ export default function AddToBetSlipButton({
   tracking,
   className,
   variant = 'default',
+  label,
 }: AddToBetSlipButtonProps) {
   const { betSlip, addToBetSlip } = useBetSlip();
   // The slip stores American odds and works out payouts from them
@@ -108,7 +111,7 @@ export default function AddToBetSlipButton({
       ) : (
         <>
           <Plus className="h-4 w-4 mr-1" />
-          {odds > 0 ? '+' : ''}{odds}
+          {label && `${label} `}{odds > 0 ? '+' : ''}{odds}
         </>
       )}
     </Button>
