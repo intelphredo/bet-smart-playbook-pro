@@ -36,6 +36,13 @@
       "when": 1798847189215,
       "tag": "0004_edge_log",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798848430671,
+      "tag": "0005_parlay_details",
+      "breakpoints": true
     }
   ]
 }
